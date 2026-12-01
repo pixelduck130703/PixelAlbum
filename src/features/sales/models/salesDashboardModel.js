@@ -70,10 +70,20 @@ export function buildRows(month, dailyData) {
 export function calculateSummary(rows, targetVnd, rate, today) {
   const hasTarget = Number.isSafeInteger(targetVnd) && targetVnd > 0;
   const recordedDays = rows.filter((row) => row.recorded).length;
-  const daysLeft = rows.filter((row) => row.date > today).length;
+  // Ngày hiện tại vẫn còn thời gian làm việc, chỉ loại các ngày trước hôm nay.
+  // ISO YYYY-MM-DD so sánh đúng thứ tự ngày khi cùng định dạng.
+  const daysLeft = rows.filter((row) => row.date >= today).length;
+  // Chỉ lấy doanh thu của các ngày đã trọn vẹn để tính mức cần/ngày.
+  // Không tính hôm nay hay các khoản dự kiến nhập tạm cho tương lai.
+  const previousRevenueThb = rows.reduce(
+    (sum, row) => sum + (row.date < today ? (row.revenueThb ?? 0) : 0), 0,
+  );
+  const previousRemainingVnd = hasTarget ? Math.max(0, targetVnd - previousRevenueThb * rate) : null;
   if (!recordedDays) return {
     orders: null, revenueThb: null, revenueVnd: null, remainingVnd: null, remainingThb: null,
-    targetThb: hasTarget ? targetVnd / rate : null, ratio: null, daysLeft, needPerDay: null, needThbPerDay: null,
+    targetThb: hasTarget ? targetVnd / rate : null, ratio: null, daysLeft,
+    needPerDay: hasTarget && daysLeft > 0 ? previousRemainingVnd / daysLeft : null,
+    needThbPerDay: hasTarget && daysLeft > 0 ? previousRemainingVnd / rate / daysLeft : null,
     recordedDays, revenue750: null, revenue780: null,
   };
   const orders = rows.reduce((sum, row) => sum + (row.orders ?? 0), 0);
@@ -83,8 +93,8 @@ export function calculateSummary(rows, targetVnd, rate, today) {
   return {
     orders, revenueThb, revenueVnd, remainingVnd, remainingThb: hasTarget ? remainingVnd / rate : null,
     targetThb: hasTarget ? targetVnd / rate : null, ratio: hasTarget && targetVnd > 0 ? revenueVnd / targetVnd : null,
-    daysLeft, needPerDay: hasTarget && daysLeft > 0 ? remainingVnd / daysLeft : null,
-    needThbPerDay: hasTarget && daysLeft > 0 ? remainingVnd / rate / daysLeft : null,
+    daysLeft, needPerDay: hasTarget && daysLeft > 0 ? previousRemainingVnd / daysLeft : null,
+    needThbPerDay: hasTarget && daysLeft > 0 ? previousRemainingVnd / rate / daysLeft : null,
     recordedDays,
     revenue750: revenueThb * 750, revenue780: revenueThb * 780,
   };
