@@ -25,7 +25,7 @@ function isValidMetric(value, divisor) {
   return divisor !== 1 || (Number.isSafeInteger(value) && value >= 0);
 }
 function makeEmployee(id, name) {
-  return { employeeId: id, name, orders: 0, priceCents: 0,
+  return { employeeId: id, name, orders: 0, priceCents: 0, revenueCents: 0,
     productCount: 0, discountThb: 0, shippingFeeThb: 0,
     returnShippingFeeThb: 0, costThb: 0, avgTotal: 0,
     metricMissing: { productCount: false, discountThb: false, shippingFeeThb: false,
@@ -34,6 +34,7 @@ function makeEmployee(id, name) {
 function accumulate(person, success) {
   person.orders += success.order_count;
   person.priceCents += success.price;
+  person.revenueCents += success.revenue;
   for (const [key, rawKey, divisor] of EXTRA) {
     const value = success[rawKey];
     if (!isValidMetric(value, divisor)) person.metricMissing[key] = true;
@@ -43,11 +44,11 @@ function accumulate(person, success) {
   else person.avgMissing = true;
 }
 function prepare(person) {
-  const { employeeId, name, orders, priceCents, metricMissing, avgMissing, avgTotal } = person;
+  const { employeeId, name, orders, priceCents, revenueCents, metricMissing, avgMissing, avgTotal } = person;
   const shippingFeeThb = metricMissing.shippingFeeThb ? null : person.shippingFeeThb;
   return {
-    employeeId, name, orders, revenueThb: priceCents / 100,
-    // revenueThb là trường PRICE (= Tiền hàng), giữ tên cũ để tương thích V19.7.
+    employeeId, name, orders, revenueThb: revenueCents / 100,
+    // revenueThb lấy trực tiếp từ trường revenue (= Doanh thu) của Pancake.
     // Doanh số = tiền hàng + phí vận chuyển thu khách (khi đủ dữ liệu).
     salesThb: shippingFeeThb === null ? null : priceCents / 100 + shippingFeeThb,
     productCount: metricMissing.productCount ? null : person.productCount,
@@ -80,7 +81,8 @@ function normalizeSaleReport(raw, employees, { start, end, warehouseId = '' }) {
     const success = item.success;
     if (success == null) continue;
     if (typeof success !== 'object' || !Number.isSafeInteger(success.order_count) || success.order_count < 0 ||
-      typeof success.price !== 'number' || !Number.isFinite(success.price) || Math.abs(success.price) > 1e14) {
+      typeof success.price !== 'number' || !Number.isFinite(success.price) || Math.abs(success.price) > 1e14 ||
+      typeof success.revenue !== 'number' || !Number.isFinite(success.revenue) || Math.abs(success.revenue) > 1e14) {
       reportError('Pancake trả số đơn hoặc doanh số không hợp lệ.');
     }
     const id = groupId(item['User.id']) || '__unassigned__';
@@ -88,35 +90,36 @@ function normalizeSaleReport(raw, employees, { start, end, warehouseId = '' }) {
     if (!people.has(id)) people.set(id, makeEmployee(id, id === '__unassigned__' ? 'Chưa phân công' : `Nhân viên ngoài danh sách (${id.slice(-8)})`));
     const person = people.get(id);
     accumulate(person, success);
-    const daily = days.get(day) ?? { date: day, orders: 0, priceCents: 0, shippingCents: 0, shippingComplete: true };
-    daily.orders += success.order_count; daily.priceCents += success.price;
+    const daily = days.get(day) ?? { date: day, orders: 0, priceCents: 0, revenueCents: 0, shippingCents: 0, shippingComplete: true };
+    daily.orders += success.order_count; daily.priceCents += success.price; daily.revenueCents += success.revenue;
     if (isValidMetric(success.shipping_fee, 100)) daily.shippingCents += success.shipping_fee;
     else daily.shippingComplete = false;
     days.set(day, daily);
     // Báo cáo chi tiết Sale theo người/ngày. Không lấy tổng ngày toàn shop
     // gán cho một nhân viên (sẽ làm sai tiến độ và mục tiêu).
     const employeeDayKey = `${id}:${day}`;
-    const staffDay = employeeDays.get(employeeDayKey) ?? { employeeId:id, date:day, orders:0, priceCents:0, shippingCents:0, shippingComplete:true };
+    const staffDay = employeeDays.get(employeeDayKey) ?? { employeeId:id, date:day, orders:0, priceCents:0, revenueCents:0, shippingCents:0, shippingComplete:true };
     staffDay.orders += success.order_count;
     staffDay.priceCents += success.price;
+    staffDay.revenueCents += success.revenue;
     if (isValidMetric(success.shipping_fee,100)) staffDay.shippingCents += success.shipping_fee;
     else staffDay.shippingComplete = false;
     employeeDays.set(employeeDayKey,staffDay);
-    if (!Number.isSafeInteger(staffDay.orders) || !Number.isFinite(staffDay.priceCents) || Math.abs(staffDay.priceCents)>1e14)
+    if (!Number.isSafeInteger(staffDay.orders) || !Number.isFinite(staffDay.priceCents) || Math.abs(staffDay.priceCents)>1e14 || !Number.isFinite(staffDay.revenueCents) || Math.abs(staffDay.revenueCents)>1e14)
       reportError('Doanh số theo nhân viên/ngày vượt phạm vi an toàn.');
     if (!Number.isSafeInteger(person.orders) || !Number.isSafeInteger(daily.orders) ||
-      !Number.isFinite(person.priceCents) || Math.abs(person.priceCents) > 1e14 ||
-      !Number.isFinite(daily.priceCents) || Math.abs(daily.priceCents) > 1e14) reportError('Doanh số Sale vượt phạm vi xử lý an toàn.');
+      !Number.isFinite(person.priceCents) || Math.abs(person.priceCents) > 1e14 || !Number.isFinite(person.revenueCents) || Math.abs(person.revenueCents) > 1e14 ||
+      !Number.isFinite(daily.priceCents) || Math.abs(daily.priceCents) > 1e14 || !Number.isFinite(daily.revenueCents) || Math.abs(daily.revenueCents) > 1e14) reportError('Doanh số Sale vượt phạm vi xử lý an toàn.');
   }
-  const rows = [...people.values()].filter(person => person.orders !== 0 || person.priceCents !== 0)
+  const rows = [...people.values()].filter(person => person.orders !== 0 || person.revenueCents !== 0)
     .map(prepare).sort((a, b) => b.revenueThb - a.revenueThb || a.name.localeCompare(b.name, 'vi'));
-  const daily = [...days.values()].map(({ priceCents, shippingCents, shippingComplete, ...rest }) => ({
-    ...rest, revenueThb: priceCents / 100,
+  const daily = [...days.values()].map(({ priceCents, revenueCents, shippingCents, shippingComplete, ...rest }) => ({
+    ...rest, revenueThb: revenueCents / 100,
     salesThb: shippingComplete ? (priceCents + shippingCents) / 100 : null,
   }))
     .sort((a, b) => a.date.localeCompare(b.date));
-  const employeeDaily = [...employeeDays.values()].map(({priceCents,shippingCents,shippingComplete,...rest}) => ({
-    ...rest, revenueThb:priceCents/100,
+  const employeeDaily = [...employeeDays.values()].map(({priceCents,revenueCents,shippingCents,shippingComplete,...rest}) => ({
+    ...rest, revenueThb:revenueCents/100,
     salesThb:shippingComplete ? (priceCents+shippingCents)/100 : null,
   })).sort((a,b)=>a.date.localeCompare(b.date)||a.employeeId.localeCompare(b.employeeId));
   const totals = {

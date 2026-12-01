@@ -3,22 +3,21 @@ export function convertSaleReport(report) {
   if (!report || !Array.isArray(report.rows) || !Array.isArray(report.employeeDaily)) {
     throw new Error('Backend Sale chưa trả dữ liệu nhân viên theo ngày. Hãy cập nhật backend từ V19.9.');
   }
-  // Chỉ gọi là Doanh số khi mọi nhân viên có dữ liệu phí vận chuyển hợp lệ.
-  const hasSales = report.rows.every((row) => typeof row.salesThb === 'number' && Number.isFinite(row.salesThb));
-  const metric = hasSales ? 'salesThb' : 'revenueThb';
-  const measureLabel = hasSales ? 'Doanh số' : 'Tiền hàng';
+  // Khong suy ra Doanh thu tu price, salesThb hay shipping_fee.
+  // Backend V19.14 tra revenueThb truc tiep tu truong revenue cua Pancake.
   const rows = report.rows.map((row) => ({
     employeeId: row.employeeId, name: row.name, orders: row.orders,
-    revenueThb: row[metric],
+    revenueThb: row.revenueThb,
   }));
   const employeeDaily = report.employeeDaily.map((row) => ({
     date: row.date, employeeId: row.employeeId, orders: row.orders,
-    revenueThb: row[metric] == null ? (metric === 'salesThb' ? null : row.revenueThb) : row[metric],
+    revenueThb: row.revenueThb,
   }));
-  // Tránh cộng lẫn chỉ số không có: API không trả đủ doanh số thì báo rõ lỗi.
-  if (employeeDaily.some((row) => typeof row.revenueThb !== 'number' || !Number.isFinite(row.revenueThb))) {
-    throw new Error('Dữ liệu doanh số nhân viên/ngày chưa đủ; vui lòng kiểm tra API Pancake.');
+  if ([...rows, ...employeeDaily].some((row) =>
+    typeof row.revenueThb !== 'number' || !Number.isFinite(row.revenueThb))) {
+    throw new Error('Pancake không trả đủ trường Doanh thu (revenue); không tự thay bằng Tiền hàng.');
   }
+  const measureLabel = 'Doanh thu';
   return { rows, employeeDaily, measureLabel, updatedAt: report.updatedAt };
 }
 
