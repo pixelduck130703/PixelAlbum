@@ -863,3 +863,31 @@
   .sd-ranking-employee-name { font-size:13px; }
   .sd-ranking-chart-name { gap:7px; }
 }
+
+/* V19.23: Avatar trong Quản lý mục tiêu và tất cả bộ chọn nhân viên. */
+.sd-target-person,
+.sd-employee-trigger-person,
+.sd-employee-option-person { display:flex; align-items:center; gap:9px; min-width:0; }
+.sd-target-person-name,
+.sd-employee-trigger-name,
+.sd-employee-option-name,
+.sd-employee-picker-name { min-width:0; overflow-wrap:anywhere; }
+.sd-employee-trigger-person { flex:1 1 auto; overflow:hidden; white-space:nowrap; }
+.sd-employee-trigger-name { flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sd-employee-option-person { flex:1 1 auto; text-align:left; }
+.sd-employee-option .sd-ranking-avatar,
+.sd-employee-trigger .sd-ranking-avatar,
+.sd-ranking-options .sd-ranking-avatar { flex:0 0 30px; width:30px; height:30px; }
+.sd-employee-trigger .sd-ranking-avatar { flex-basis:28px; width:28px; height:28px; }
+.sd-employee-option .sd-ranking-avatar-fallback,
+.sd-employee-trigger .sd-ranking-avatar-fallback,
+.sd-ranking-options .sd-ranking-avatar-fallback { font-size:10px; }
+.sd-ranking-options label .sd-ranking-avatar { flex-shrink:0; }
+.sd-ranking-options .sd-employee-picker-name { flex:1 1 auto; }
+.sd-target-person .sd-ranking-avatar { flex:0 0 36px; width:36px; height:36px; }
+.sd-target-person-name { line-height:1.35; }
+@media (max-width:767px) {
+  .sd-target-person { gap:10px; }
+  .sd-target-person .sd-ranking-avatar { flex-basis:38px; width:38px; height:38px; }
+  .sd-employee-option-person { gap:10px; }
+}
