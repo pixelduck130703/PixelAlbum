@@ -100,23 +100,51 @@ export function calculateSummary(rows, targetVnd, rate, today) {
   };
 }
 
+// V19.17: Tuần tài chính luôn là Thứ Hai–Chủ Nhật, kể cả giáp hai tháng.
+// Các dòng ngoài tháng chỉ bổ sung tổng TUẦN, không ảnh hưởng tổng THÁNG.
+export function calendarDayShift(date, offset) {
+  const value = new Date(`${date}T00:00:00.000Z`);
+  if (Number.isNaN(value.getTime())) throw new Error('Ngày không hợp lệ');
+  value.setUTCDate(value.getUTCDate() + offset);
+  return value.toISOString().slice(0, 10);
+}
+export function fullWeekRange(date) {
+  const day = new Date(`${date}T00:00:00.000Z`).getUTCDay();
+  const startDate = calendarDayShift(date, -(day + 6) % 7);
+  return { startDate, endDate: calendarDayShift(startDate, 6) };
+}
 // Nhóm các ngày từ thứ Hai đến Chủ Nhật, cắt tại ranh giới tháng.
 // Tổng chỉ chứa doanh số thuộc tháng đang xem, không tính trùng tuần giáp tháng.
-export function groupWeeklyRows(rows, rate) {
+export function groupWeeklyRows(rows, rate, adjacentRows, adjacentReady = { previous: true, next: true }) {
+  // Hai tham số bổ sung là tùy chọn để giữ tương thích với các chỗ gọi cũ.
   const groups = [];
   let days = [];
-  let total = 0;
-  let hasData = false;
+  const expanded = adjacentRows === undefined ? null : new Map(adjacentRows.map((row) => [row.date, row]));
   rows.forEach((row, index) => {
     days.push(row);
-    total += (row.revenueThb ?? 0) * rate;
-    hasData ||= row.recorded;
-    if (row.weekday === 0 || index === rows.length - 1) {
-      groups.push({ startDate: days[0].date, endDate: row.date, rows: days, totalVnd: hasData ? total : null });
-      days = [];
-      total = 0;
-      hasData = false;
+    if (row.weekday !== 0 && index !== rows.length - 1) return;
+    if (expanded === null) {
+      const recorded = days.some((item) => item.recorded);
+      groups.push({ startDate: days[0].date, endDate: row.date, rows: days,
+        totalVnd: recorded ? days.reduce((sum, item) => sum + (item.revenueThb ?? 0) * rate, 0) : null });
+    } else {
+      const { startDate, endDate } = fullWeekRange(days[0].date);
+      const needsPrevious = startDate < rows[0].date;
+      const needsNext = endDate > rows[rows.length - 1].date;
+      const pending = (needsPrevious && !adjacentReady.previous) || (needsNext && !adjacentReady.next);
+      let sum = 0;
+      let recorded = false;
+      const inMonth = new Map(days.map((item) => [item.date, item]));
+      for (let date = startDate; date <= endDate; date = calendarDayShift(date, 1)) {
+        const value = inMonth.get(date) || expanded.get(date);
+        if (value?.recorded) {
+          recorded = true;
+          sum += (value.revenueThb ?? 0) * rate;
+        }
+      }
+      groups.push({ startDate, endDate, rows: days, totalVnd: pending || !recorded ? null : sum, pending });
     }
+    days = [];
   });
   return groups;
 }

@@ -179,19 +179,19 @@ function normalizeDailySales(data, employeeId, first, end, warehouseId = '') {
       if (actual !== warehouseId) throw new PancakeError('Pancake không trả dữ liệu đúng kho đã chọn.');
     }
     const date = row['Time.day'];
-    const revenue = row.success?.revenue;
+    const price = row.success?.price;
     const orders = row.success?.order_count;
-    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < first || date > end || !Number.isFinite(revenue) || !Number.isSafeInteger(orders) || orders < 0) {
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < first || date > end || !Number.isFinite(price) || !Number.isSafeInteger(orders) || orders < 0) {
       throw new PancakeError('Pancake trả dòng thống kê không hợp lệ.');
     }
-    const prev = result.get(date) || { date, orders: 0, revenue: 0 };
+    const prev = result.get(date) || { date, orders: 0, price: 0 };
     prev.orders += orders;
-    prev.revenue += revenue;
+    prev.price += price;
     result.set(date, prev);
   }
   if (data.length && !result.size) throw new PancakeError('Pancake không trả dữ liệu của đúng nhân viên được chọn.');
-  // Giống Apps Script đã đối chiếu với Sheet: revenue là đơn vị 1/100 THB.
-  return [...result.values()].sort((a, b) => a.date.localeCompare(b.date)).map(({ date, orders, revenue }) => ({ date, orders, revenueThb: revenue / 100 }));
+  // Giống Apps Script đã đối chiếu với Sheet: price (Tiền hàng) là đơn vị 1/100 THB.
+  return [...result.values()].sort((a, b) => a.date.localeCompare(b.date)).map(({ date, orders, price }) => ({ date, orders, revenueThb: price / 100 }));
 }
 
 async function getDailySales(month, employeeId, now = new Date(), warehouseId = '') {
@@ -206,7 +206,7 @@ async function getDailySales(month, employeeId, now = new Date(), warehouseId = 
     ['until', new Date(Math.min(now.getTime(), new Date(`${end}T23:59:59+07:00`).getTime())).toISOString()],
     ['split_by[]', 'Time.day'], ['split_by[]', 'User.id'], ['filter[User.id][]', employeeId],
     ...(warehouseId ? [['split_by[]', 'Order.warehouse_id'], ['filter[Order.warehouse_id][]', warehouseId]] : []),
-    ['select_fields[]', 'revenue'], ['select_fields[]', 'order_count'], ['user_type', 'marketer'],
+    ['select_fields[]', 'price'], ['select_fields[]', 'order_count'], ['user_type', 'marketer'],
     ['success_status', '1'], ['success_record', 'inserted_at'],
   ]);
   return normalizeDailySales(raw, employeeId, first, end, warehouseId);
@@ -220,7 +220,7 @@ function validateRankingRange(start, end, now = new Date()) {
 }
 
 function normalizeRanking(raw, employees) {
-  const totals = new Map(employees.map(({ id, name }) => [id, { employeeId: id, name, orders: 0, revenue: 0 }]));
+  const totals = new Map(employees.map(({ id, name }) => [id, { employeeId: id, name, orders: 0, price: 0 }]));
   for (const row of raw) {
     if (!row || !Object.hasOwn(row, 'User.id')) throw new PancakeError('Pancake không trả nhóm nhân viên hợp lệ.');
     const user = row?.['User.id'];
@@ -230,13 +230,13 @@ function normalizeRanking(raw, employees) {
     if (!id) throw new PancakeError('Pancake không trả nhóm nhân viên hợp lệ.');
     const total = totals.get(id);
     if (!total) continue;
-    const { revenue, order_count: orders } = row.success || {};
-    if (!Number.isFinite(revenue) || !Number.isSafeInteger(orders) || orders < 0) throw new PancakeError('Pancake trả dòng thống kê không hợp lệ.');
-    total.revenue += revenue;
+    const { price, order_count: orders } = row.success || {};
+    if (!Number.isFinite(price) || !Number.isSafeInteger(orders) || orders < 0) throw new PancakeError('Pancake trả dòng thống kê không hợp lệ.');
+    total.price += price;
     total.orders += orders;
-    if (!Number.isFinite(total.revenue) || !Number.isSafeInteger(total.orders)) throw new PancakeError('Tổng doanh số không hợp lệ.');
+    if (!Number.isFinite(total.price) || !Number.isSafeInteger(total.orders)) throw new PancakeError('Tổng doanh số không hợp lệ.');
   }
-  return [...totals.values()].map(({ revenue, ...row }) => ({ ...row, revenueThb: revenue / 100 }));
+  return [...totals.values()].map(({ price, ...row }) => ({ ...row, revenueThb: price / 100 }));
 }
 
 async function getRanking(start, end, now = new Date()) {
@@ -244,7 +244,7 @@ async function getRanking(start, end, now = new Date()) {
   const [employees, raw] = await Promise.all([getEmployees(), requestPancake('analytics/sale', [
     ['since', new Date(`${start}T00:00:00+07:00`).toISOString()],
     ['until', new Date(Math.min(now.getTime(), new Date(`${end}T23:59:59+07:00`).getTime())).toISOString()],
-    ['split_by[]', 'User.id'], ['select_fields[]', 'revenue'], ['select_fields[]', 'order_count'],
+    ['split_by[]', 'User.id'], ['select_fields[]', 'price'], ['select_fields[]', 'order_count'],
     ['user_type', 'marketer'], ['success_status', '1'], ['success_record', 'inserted_at'],
   ])]);
   return normalizeRanking(raw, employees);
@@ -278,7 +278,7 @@ async function getSaleReport(start, end, role = 'assign', warehouseId = '', succ
     ['until', new Date(Math.min(now.getTime(), new Date(`${end}T23:59:59+07:00`).getTime())).toISOString()],
     ['split_by[]','Time.day'], ['split_by[]','User.id'],
     ...(warehouseId ? [['split_by[]','Order.warehouse_id'], ['filter[Order.warehouse_id][]',warehouseId]] : []),
-    ['select_fields[]','price'], ['select_fields[]','revenue'], ['select_fields[]','order_count'],
+    ['select_fields[]','price'], ['select_fields[]','order_count'],
     ['select_fields[]','product_count'], ['select_fields[]','discount'], ['select_fields[]','shipping_fee'], ['select_fields[]','avg_price'],
     ['user_type',role], ['success_status',successStatus], ['success_record',successRecord]
   ];
@@ -287,3 +287,6 @@ async function getSaleReport(start, end, role = 'assign', warehouseId = '', succ
 }
 
 module.exports = { PancakeError, monthRange, normalizeEmployees, normalizeEmployeeRecords, normalizeDailySales, normalizeWarehouses, getEmployees, getWarehouses, validateWarehouseId, assertWarehouse, getDailySales, getWarehouseEmployees, getWarehouseEmployeesForRange, selectWarehouseEmployees, validateRankingRange, normalizeRanking, getRanking, getWarehouseReport, getSaleReport };
+
+// V19.17: hàm truy vấn nội bộ, không phải endpoint công khai.
+Object.assign(module.exports, { requestPancakeAnalytics: requestPancake });

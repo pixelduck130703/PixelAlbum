@@ -17,7 +17,7 @@ export function convertSaleReport(report) {
     typeof row.revenueThb !== 'number' || !Number.isFinite(row.revenueThb))) {
     throw new Error('Pancake không trả đủ trường Doanh thu (revenue); không tự thay bằng Tiền hàng.');
   }
-  const measureLabel = 'Doanh thu';
+  const measureLabel = 'Tiền hàng';
   return { rows, employeeDaily, measureLabel, updatedAt: report.updatedAt };
 }
 

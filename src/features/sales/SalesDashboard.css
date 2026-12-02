@@ -697,3 +697,147 @@
  .sd-day-drawer-metrics strong { font-size:13px; }
  .sd-day-drawer-tools>* { flex:1 1 42%; }
 }
+
+
+/* V19.17 – Cột Xếp hạng sau Tiền hàng VND; các số căn giữa. */
+.sd-week-data-warning {
+  margin:5px 0 9px; padding:8px 11px;
+  background:#fff8e7; border:1px solid #f0d6a2; border-radius:8px;
+  color:#845720; font-size:12px;
+}
+.sd-root .sd-table-desktop th,
+.sd-root .sd-table-desktop td { text-align:center; font-variant-numeric:tabular-nums; }
+.sd-root .sd-table-desktop th:first-child,
+.sd-root .sd-table-desktop td:first-child { text-align:left; }
+.sd-root .sd-table-desktop td.sd-daily-vnd,
+.sd-root .sd-table-desktop td.sd-month-total { text-align:center; }
+.sd-daily-rank { font-weight:800; color:#2662a7; font-size:13px; }
+.sd-root .sd-table-desktop td.sd-week-total { text-align:center; }
+.sd-root .sd-table-desktop tfoot td { text-align:center; }
+.sd-root .sd-table-desktop tfoot td:first-child { text-align:left; }
+@media (min-width:768px) {
+  .sd-root .sd-table-desktop { min-width:740px; }
+  .sd-table-desktop .sd-daily-col-date   { width:21%; }
+  .sd-table-desktop .sd-daily-col-orders { width:10%; }
+  .sd-table-desktop .sd-daily-col-thb    { width:17%; }
+  .sd-table-desktop .sd-daily-col-vnd    { width:22%; }
+  .sd-table-desktop .sd-daily-col-rank   { width:11%; }
+  .sd-table-desktop .sd-daily-col-week   { width:19%; }
+  .sd-root .sd-table-desktop th:nth-child(3),
+  .sd-root .sd-table-desktop th:nth-child(4) { text-align:center; }
+  .sd-root .sd-table-desktop th:last-child { text-align:center; }
+  .sd-root .sd-table-desktop td.sd-daily-rank { font-size:13px; }
+}
+@media (max-width:767px) {
+  .sd-root .sd-table-mobile { min-width:0; table-layout:fixed; width:100%; }
+  .sd-table-mobile .sd-mobile-col-day { width:15%; }
+  .sd-table-mobile .sd-mobile-col-thb { width:29%; }
+  .sd-table-mobile .sd-mobile-col-rank { width:15%; }
+  .sd-table-mobile .sd-mobile-col-week { width:41%; }
+  .sd-table-mobile th,.sd-table-mobile td { text-align:center; padding:7px 3px; }
+  .sd-table-mobile .sd-daily-rank { font-size:12px; }
+  .sd-table-mobile .sd-week-content strong { font-size:clamp(10px,2.8vw,12px); }
+  .sd-table-mobile .sd-week-content small { font-size:10px; }
+  .sd-table-mobile .sd-revenue-input { width:100%; min-width:0; max-width:100%; text-align:center; }
+  .sd-table-mobile .sd-revenue-edit-cell { min-width:0; width:100%; }
+  .sd-table-mobile tfoot td { font-size:10px; padding:10px 3px; }
+}
+@media (max-width:375px) {
+  .sd-table-mobile th { font-size:10px; }
+  .sd-table-mobile .sd-week-content strong { font-size:10px; letter-spacing:-.3px; }
+  .sd-table-mobile td.sd-week-total { padding:4px 2px; }
+}
+
+
+
+/* V19.18: Khôi phục toàn bộ CSS cho chuyển đổi Danh sách / Biểu đồ.
+   V19.17 đã ghi đè file CSS từ một phiên bản cũ khiến biểu đồ mất thanh ngang. */
+/* V19.5 - Chuyển bảng xếp hạng giữa danh sách / biểu đồ ngang THB. */
+.sd-ranking-heading-actions { flex-wrap:wrap; justify-content:flex-end; }
+.sd-ranking-view-toggle { display:inline-flex; align-items:center; gap:3px; padding:4px; border:1px solid #dde7f3; border-radius:11px; background:#f4f7fc; }
+.sd-ranking-view-toggle .sd-secondary { min-height:34px; padding:6px 11px; border:1px solid transparent; border-radius:8px; background:transparent; color:#50627c; font-size:12px!important; font-weight:750!important; }
+.sd-ranking-view-toggle .sd-secondary:hover { background:#e7effc; }
+.sd-ranking-view-toggle .sd-secondary.is-active { color:#1459cc; background:#fff; border-color:#d5e3ff; box-shadow:0 1px 4px #22345b12; }
+.sd-ranking-visualization { min-height:0; display:flex; flex:1 1 auto; flex-direction:column; }
+.sd-ranking-chart-wrap { overflow:auto; max-height:580px; min-height:125px; padding:16px; border:1px solid #dfe7f1; border-radius:11px; background:#fff; scrollbar-width:thin; }
+.sd-ranking-chart-summary { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:1px 3px 13px; color:#687b94; font-size:11px; font-weight:750; letter-spacing:.04em; }
+.sd-ranking-chart-summary strong { color:#1b4d8e; font-size:13px; letter-spacing:0; font-variant-numeric:tabular-nums; }
+.sd-ranking-chart-list { display:flex; flex-direction:column; gap:9px; }
+.sd-ranking-chart-row { display:grid; grid-template-columns:minmax(170px,260px) minmax(0,1fr) minmax(95px,130px); gap:13px; align-items:center; min-height:43px; border-bottom:1px solid #edf2f8; padding:5px 2px 10px; }
+.sd-ranking-chart-row:last-child { border-bottom:0; }
+.sd-ranking-chart-name { display:flex; align-items:center; gap:7px; min-width:0; }
+.sd-ranking-chart-name .sd-ranking-position { margin-right:2px; flex:none; }
+.sd-ranking-chart-name strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:#243650; }
+.sd-ranking-chart-track { position:relative; height:17px; background:repeating-linear-gradient(to right,#e9eff8 0,#e9eff8 calc(25% - 1px),#fff calc(25% - 1px),#fff 25%); border-radius:5px; overflow:hidden; }
+.sd-ranking-chart-fill { display:block; height:100%; background:linear-gradient(90deg,#235ed5,#5a96ec); border-radius:5px; transition:width .25s ease; }
+.sd-ranking-chart-row:nth-child(1) .sd-ranking-chart-fill { background:linear-gradient(90deg,#0e8c9d,#18b3c2); }
+.sd-ranking-chart-row:nth-child(2) .sd-ranking-chart-fill { background:linear-gradient(90deg,#2363d2,#5790ea); }
+.sd-ranking-chart-row:nth-child(3) .sd-ranking-chart-fill { background:linear-gradient(90deg,#6c72c8,#9597e8); }
+.sd-ranking-chart-value { text-align:right; color:#1e5fc8; font-size:12px; font-weight:800; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.sd-ranking-chart-empty { padding:24px; text-align:center; color:#64748b; }
+@media (min-width:768px) {
+  .sd-ranking-expanded .sd-ranking-visualization { min-height:0; overflow:hidden; }
+  .sd-ranking-expanded .sd-ranking-chart-wrap { flex:1 1 auto; min-height:130px; max-height:none; overscroll-behavior:contain; }
+}
+@media (max-width:767px) {
+  .sd-ranking-panel .sd-section-heading { flex-wrap:wrap; align-items:center; }
+  .sd-ranking-heading-actions { width:100%; justify-content:space-between; gap:6px; }
+  .sd-ranking-view-toggle { flex:1 1 auto; }
+  .sd-ranking-view-toggle .sd-secondary { flex:1; padding:8px 7px; min-height:40px; font-size:12px!important; }
+  .sd-ranking-chart-wrap { max-height:min(65dvh,540px); padding:12px; }
+  .sd-ranking-chart-row { grid-template-columns:minmax(0,1fr) minmax(88px,auto); gap:7px 10px; padding:6px 0 10px; }
+  .sd-ranking-chart-name { grid-column:1/2; }
+  .sd-ranking-chart-track { grid-column:1/2; grid-row:2; }
+  .sd-ranking-chart-value { grid-column:2; grid-row:2; }
+  .sd-ranking-chart-name strong { white-space:normal; overflow-wrap:anywhere; font-size:12px; }
+  .sd-ranking-chart-summary { font-size:10px; }
+}
+@media (prefers-reduced-motion:reduce) { .sd-ranking-chart-fill { transition:none; } }
+
+/* V19.18: Căn giữa cột số trong bảng xếp hạng, giữ tên nhân viên căn trái.
+   Chỉ áp dụng desktop để bảo toàn layout thẻ trên mobile. */
+@media (min-width:768px) {
+  .sd-root .sd-ranking-panel .sd-ranking-table th:not(:first-child),
+  .sd-root .sd-ranking-panel .sd-ranking-table td:not(:first-child) {
+    text-align:center;
+    vertical-align:middle;
+    font-variant-numeric:tabular-nums;
+  }
+  .sd-root .sd-ranking-panel .sd-ranking-table td:first-child,
+  .sd-root .sd-ranking-panel .sd-ranking-table th:first-child {
+    text-align:left;
+  }
+  .sd-ranking-panel .sd-ranking-progress {
+    margin-left:auto;
+    margin-right:auto;
+    max-width:235px;
+  }
+  .sd-ranking-panel .sd-ranking-table td.sd-ranking-money strong {
+    display:inline-block;
+    white-space:nowrap;
+  }
+}
+
+/* Đảm bảo cột biểu đồ thực sự có bề ngang, kể cả trong chế độ Mở rộng. */
+.sd-root .sd-ranking-visualization,
+.sd-root .sd-ranking-chart-wrap { min-width:0; width:100%; box-sizing:border-box; }
+.sd-root .sd-ranking-chart-track { min-width:0; }
+.sd-root .sd-ranking-chart-fill { width:0; }
+.sd-root .sd-ranking-chart-value { justify-self:end; }
+.sd-root .sd-ranking-chart-wrap:focus-visible {
+  outline:2px solid #7ba9ed; outline-offset:2px;
+}
+
+/* Mobile: nút chuyển chế độ không tràn dòng, thanh và giá trị vẫn thẳng hàng. */
+@media (max-width:767px) {
+  .sd-root .sd-ranking-view-toggle { min-width:0; }
+  .sd-root .sd-ranking-chart-row { min-width:0; }
+  .sd-root .sd-ranking-chart-track { width:100%; }
+  .sd-root .sd-ranking-chart-value { text-align:right; }
+  .sd-root .sd-ranking-table tbody td:not(:first-child),
+  .sd-root .sd-ranking-table tfoot td:not(:first-child) {
+    text-align:center;
+    font-variant-numeric:tabular-nums;
+  }
+  .sd-root .sd-ranking-panel .sd-ranking-progress { margin-inline:auto; }
+}

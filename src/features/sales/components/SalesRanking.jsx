@@ -150,7 +150,7 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
   function changeWarehouse(value) { setWarehouse(value); setSelected(null); }
   function changeSelected(value) { setWarehouse(warehouseId); setSelected(value); }
   const maxChartRevenue = Math.max(0, ...rows.map((row) => Number(row.revenueThb) || 0));
-  const measureLabel = 'Doanh thu';
+  const measureLabel = 'Tiền hàng';
   const totalOrders = rows.reduce((sum, row) => sum + row.orders, 0);
   const totalRevenue = rows.reduce((sum, row) => sum + row.revenueThb, 0);
   const assignedTargets = rows.filter((row) => row.targetVnd > 0);

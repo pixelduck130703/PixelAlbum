@@ -116,14 +116,14 @@ export default function DayOrdersDrawer({date,onClose,employeeId,employeeName,te
       </div>
       <div className="sd-day-drawer-body">
         {daySummary && <div className="sd-day-drawer-metrics">
-          <div><small>Doanh số bảng ngày</small><strong>{daySummary.recorded ? `฿${money.format(daySummary.revenueThb||0)}` : '—'}</strong></div>
+          <div><small>Tiền hàng bảng ngày</small><strong>{daySummary.recorded ? `฿${money.format(daySummary.revenueThb||0)}` : '—'}</strong></div>
           <div><small>Số đơn báo cáo</small><strong>{daySummary.orders??'—'}</strong></div>
           <div><small>Đã điều chỉnh</small><strong>{daySummary.temporaryForecast ? 'Dự kiến' : daySummary.temporaryAdjusted ? 'Tạm' : 'Không'}</strong></div>
         </div>}
         {isFuture ? <div className="sd-day-drawer-empty">
           <strong>Ngày chưa tới</strong><p>Chỉ có doanh số dự kiến nếu anh đã chỉnh tạm; Pancake chưa phát sinh đơn hàng thực tế.</p>
         </div> : <>
-          <p className="sd-day-drawer-explain">Danh sách lấy từ <strong>đơn tạo đúng ngày, đang gắn với nhân viên được chọn</strong> trên Pancake. Đơn đã hủy, mới tạo hoặc đổi người phụ trách có thể khiến số lượng khác báo cáo doanh số. Giờ hiển thị theo Asia/Bangkok.</p>
+          <p className="sd-day-drawer-explain">Danh sách lấy từ <strong>đơn tạo đúng ngày, đang gắn với nhân viên được chọn</strong> trên Pancake. Đơn đã hủy, mới tạo hoặc đổi người phụ trách có thể khiến số lượng khác báo cáo tiền hàng. Giờ hiển thị theo Asia/Bangkok.</p>
           {state.loading && <p className="sd-day-drawer-info" role="status">Đang lấy đơn hàng từ Pancake…</p>}
           {state.error && <div className="sd-day-drawer-error" role="alert"><p>{state.error}</p><button type="button" onClick={()=>setRetry(n=>n+1)}>Thử lại</button></div>}
           {!state.loading&&!state.error&&state.data && <>
@@ -133,7 +133,7 @@ export default function DayOrdersDrawer({date,onClose,employeeId,employeeName,te
               <div><small>Giá trị đơn có chi tiết (THB)</small><strong>{missingAmount?'Chưa đủ dữ liệu':`฿${money.format(summaryAmount)}`}</strong></div>
             </div>
             <p className="sd-day-drawer-info" role="status">
-              Số đơn từ danh sách theo ngày tạo có thể khác số đơn doanh số do trạng thái, thời điểm ghi nhận hoặc thay đổi nhân viên phụ trách. Không tự thêm hoặc xóa đơn để làm khớp số.
+              Số đơn từ danh sách theo ngày tạo có thể khác số đơn báo cáo do trạng thái, thời điểm ghi nhận hoặc thay đổi nhân viên phụ trách. Không tự thêm hoặc xóa đơn để làm khớp số.
               {state.data.expectedCount!=null && daySummary?.orders!=null && daySummary.orders!==state.data.expectedCount && <> Báo cáo API đang ghi {state.data.expectedCount} đơn, trong khi bảng ngày ghi {daySummary.orders} đơn.</>}
             </p>
             {(state.data.truncated||state.data.outsideDate>0||state.data.unknownDate>0) && <p className="sd-day-drawer-info" role="status">

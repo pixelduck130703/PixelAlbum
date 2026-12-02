@@ -1,3 +1,4 @@
+const { createDailyEmployeeRanksRouter } = require('./dailyEmployeeRanks');
 const { registerDayOrderDetailsRoute } = require('./dayOrderDetails');
 const { createSaleTargetsRouter } = require('./saleTargets');
 const { registerSaleReportRoute } = require('./saleReport');
@@ -69,6 +70,7 @@ router.get('/api/sales/exchange-rate', salesReadAccess, async (_req, res) => {
 registerWarehouseReportRoute(router, salesReadAccess, handleError);
 registerSaleReportRoute(router, salesReadAccess, handleError);
 registerDayOrderDetailsRoute(router, verifyAdminToken);
+router.use(createDailyEmployeeRanksRouter(salesReadAccess));
 router.use(createSalesTargetsRouter(salesReadAccess));
 router.use(createSaleTargetsRouter(salesReadAccess));
 module.exports = router;
