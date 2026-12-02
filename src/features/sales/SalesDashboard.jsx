@@ -353,7 +353,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
       lastDailyAutoScrollKey.current = '';
       return;
     }
-    if (!employee || !hasCurrentData || !rows.length) return;
+    if (!rows.length) return;
     const scrollKey = `${team}:${month}:${employee}`;
     if (lastDailyAutoScrollKey.current === scrollKey) return;
     const wrap = dailyTableScrollRef.current;
@@ -371,7 +371,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
       - wrap.getBoundingClientRect().top + wrap.scrollTop - headerHeight;
     wrap.scrollTop = Math.max(0, targetTop);
     lastDailyAutoScrollKey.current = scrollKey;
-  }, [month, today, team, employee, hasCurrentData, rows.length]);
+  }, [month, today, team, employee, rows.length]);
 
   const dailyRanks = dailyRanksState.key === requestKey ? dailyRanksState.ranks : {};
   const dailyRanksError = dailyRanksState.key === requestKey ? dailyRanksState.error : '';
