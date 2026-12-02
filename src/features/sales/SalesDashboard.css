@@ -841,3 +841,25 @@
   }
   .sd-root .sd-ranking-panel .sd-ranking-progress { margin-inline:auto; }
 }
+
+/* V19.22: Avatar thật từ Pancake, fallback ký tự đầu cho desktop/mobile. */
+.sd-ranking-person { display:flex; align-items:center; gap:10px; min-width:0; }
+.sd-ranking-person .sd-ranking-position { flex:none; margin-right:0; }
+.sd-ranking-employee-name { min-width:0; overflow-wrap:anywhere; line-height:1.35; }
+.sd-ranking-avatar {
+  display:inline-flex; flex:0 0 36px; width:36px; height:36px;
+  align-items:center; justify-content:center; border-radius:50%;
+  overflow:hidden; background:linear-gradient(145deg,#dce9fb,#bed4f4);
+  border:2px solid #fff; box-shadow:0 0 0 1px #cddceb; color:#315b96;
+}
+.sd-ranking-avatar img { display:block; width:100%; height:100%; object-fit:cover; }
+.sd-ranking-avatar-fallback { font-size:12px; font-weight:800; letter-spacing:-.03em; user-select:none; }
+.sd-ranking-chart-name .sd-ranking-avatar { flex-basis:30px; width:30px; height:30px; }
+.sd-ranking-chart-name .sd-ranking-avatar-fallback { font-size:10px; }
+@media (max-width:767px) {
+  .sd-ranking-person { gap:8px; }
+  .sd-ranking-person .sd-ranking-avatar { flex-basis:38px; width:38px; height:38px; }
+  .sd-ranking-table tbody tr td:first-child:not(.sd-ranking-empty) { display:block; }
+  .sd-ranking-employee-name { font-size:13px; }
+  .sd-ranking-chart-name { gap:7px; }
+}
