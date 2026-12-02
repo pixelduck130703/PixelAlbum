@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import EmployeeSearch from './EmployeeSearch';
+import EmployeeAvatar from './EmployeeAvatar';
 import { DEFAULT_EMPLOYEE_ID, employeeTargetKey, getEmployeeTarget, normalizeEmployeeSearch, parseTargetDraft } from '../models/salesDashboardModel';
 import { SALES_FILTER_KEYS, readTargetFilter, saveSalesFilters } from '../utils/salesFilterStorage';
 
@@ -70,7 +71,10 @@ export default function EmployeeTargetManager({ employees, month, onMonthChange,
           const value = edited ? drafts[key] : saved > 0 ? format.format(saved) : '';
           const amount = edited ? parseTargetDraft(value) : saved;
           return <tr key={person.id}>
-            <td><strong>{person.name}</strong></td>
+            <td><div className="sd-target-person">
+              <EmployeeAvatar name={person.name} src={person.avatarUrl}/>
+              <strong className="sd-target-person-name">{person.name}</strong>
+            </div></td>
             <td><input aria-label={`Mục tiêu ${person.name} tháng ${month}`} aria-invalid={edited && amount == null} disabled={!editable} placeholder="Chưa đặt" inputMode="numeric" value={value} onChange={(event) => { setDrafts((previous) => ({ ...previous, [key]: event.target.value })); setNotice(null); }}/></td>
             <td className="sd-target-thb">{amount > 0 ? `฿${format.format(amount / rate)}` : '—'}</td>
             <td><span className={`sd-target-badge ${edited && amount == null ? 'sd-target-invalid' : edited ? 'sd-target-pending' : !saved ? 'sd-target-unset' : ''}`}>{edited ? amount == null ? 'Không hợp lệ' : amount === 0 ? 'Bỏ mục tiêu (chưa lưu)' : 'Chưa lưu' : !targets ? 'Chưa tải' : saved > 0 ? 'Đã lưu CSDL' : 'Chưa đặt'}</span></td>

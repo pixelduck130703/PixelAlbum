@@ -6,7 +6,7 @@ export function convertSaleReport(report) {
   // Khong suy ra Doanh thu tu price, salesThb hay shipping_fee.
   // Backend V19.14 tra revenueThb truc tiep tu truong revenue cua Pancake.
   const rows = report.rows.map((row) => ({
-    employeeId: row.employeeId, name: row.name, orders: row.orders,
+    employeeId: row.employeeId, name: row.name, avatarUrl: row.avatarUrl || null, orders: row.orders,
     revenueThb: row.revenueThb,
   }));
   const employeeDaily = report.employeeDaily.map((row) => ({
@@ -22,7 +22,7 @@ export function convertSaleReport(report) {
 }
 
 export function saleEmployeesFromReport(converted) {
-  return converted.rows.filter((row) => row.revenueThb > 0).map(({ employeeId, name }) => ({ id: employeeId, name }));
+  return converted.rows.filter((row) => row.revenueThb > 0).map(({ employeeId, name, avatarUrl }) => ({ id: employeeId, name, avatarUrl: avatarUrl || null }));
 }
 
 export function saleRankingWithTargets(converted, targets = {}, month = '') {

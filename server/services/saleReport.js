@@ -24,8 +24,8 @@ function isValidMetric(value, divisor) {
   if (value === null || typeof value !== 'number' || !Number.isFinite(value) || Math.abs(value) > 1e14) return false;
   return divisor !== 1 || (Number.isSafeInteger(value) && value >= 0);
 }
-function makeEmployee(id, name) {
-  return { employeeId: id, name, orders: 0, priceCents: 0,
+function makeEmployee(id, name, avatarUrl = null) {
+  return { employeeId: id, name, avatarUrl, orders: 0, priceCents: 0,
     productCount: 0, discountThb: 0, shippingFeeThb: 0,
     returnShippingFeeThb: 0, costThb: 0, avgTotal: 0,
     metricMissing: { productCount: false, discountThb: false, shippingFeeThb: false,
@@ -43,10 +43,10 @@ function accumulate(person, success) {
   else person.avgMissing = true;
 }
 function prepare(person) {
-  const { employeeId, name, orders, priceCents, metricMissing, avgMissing, avgTotal } = person;
+  const { employeeId, name, avatarUrl, orders, priceCents, metricMissing, avgMissing, avgTotal } = person;
   const shippingFeeThb = metricMissing.shippingFeeThb ? null : person.shippingFeeThb;
   return {
-    employeeId, name, orders, revenueThb: priceCents / 100,
+    employeeId, name, avatarUrl, orders, revenueThb: priceCents / 100,
     // revenueThb giữ tên API cũ để tương thích; giá trị là success.price (= Tiền hàng).
     // Doanh số = tiền hàng + phí vận chuyển thu khách (khi đủ dữ liệu).
     salesThb: shippingFeeThb === null ? null : priceCents / 100 + shippingFeeThb,
@@ -60,7 +60,7 @@ function prepare(person) {
 }
 function normalizeSaleReport(raw, employees, { start, end, warehouseId = '' }) {
   if (!Array.isArray(raw) || !Array.isArray(employees)) reportError('Báo cáo Sale không hợp lệ.');
-  const people = new Map(employees.map(({ id, name }) => [String(id), makeEmployee(String(id), name)]));
+  const people = new Map(employees.map(({ id, name, avatarUrl }) => [String(id), makeEmployee(String(id), name, avatarUrl || null)]));
   const days = new Map();
   const employeeDays = new Map();
   let unassigned = false;
