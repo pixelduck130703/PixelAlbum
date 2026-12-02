@@ -49,19 +49,28 @@ async function requestPancake(path, params = [], allowMissingSuccess = false) {
   return result.data;
 }
 
+// Chỉ công bố URL ảnh HTTPS, không chuyển tiếp các trường riêng tư của tài khoản Pancake.
+function normalizeAvatarUrl(value) {
+  if (typeof value !== 'string' || value.length > 2048) return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
+  } catch { return null; }
+}
+
 function normalizeEmployeeRecords(users) {
   const byId = new Map();
   for (const row of users) {
     const id = String(row?.user_id || row?.user?.id || '');
     const name = String(row?.user?.name || row?.name || '').trim().replace(/\s+/g, ' ');
-    if (id && name) byId.set(id, { id, name, departmentName: typeof row?.department?.name === 'string' ? row.department.name : '' });
+    if (id && name) byId.set(id, { id, name, avatarUrl: normalizeAvatarUrl(row?.user?.avatar_url || row?.avatar_url), departmentName: typeof row?.department?.name === 'string' ? row.department.name : '' });
   }
   const counts = new Map();
   for (const { name } of byId.values()) counts.set(name, (counts.get(name) || 0) + 1);
   return [...byId.values()].map((u) => ({ ...u, name: counts.get(u.name) > 1 ? `${u.name} (${u.id.slice(-8)})` : u.name })).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
 }
 
-function publicEmployees(records) { return records.map(({ id, name }) => ({ id, name })); }
+function publicEmployees(records) { return records.map(({ id, name, avatarUrl }) => ({ id, name, avatarUrl: avatarUrl || null })); }
 
 function normalizeEmployees(users) { return publicEmployees(normalizeEmployeeRecords(users)); }
 
@@ -220,7 +229,7 @@ function validateRankingRange(start, end, now = new Date()) {
 }
 
 function normalizeRanking(raw, employees) {
-  const totals = new Map(employees.map(({ id, name }) => [id, { employeeId: id, name, orders: 0, price: 0 }]));
+  const totals = new Map(employees.map(({ id, name, avatarUrl }) => [id, { employeeId: id, name, avatarUrl: avatarUrl || null, orders: 0, price: 0 }]));
   for (const row of raw) {
     if (!row || !Object.hasOwn(row, 'User.id')) throw new PancakeError('Pancake không trả nhóm nhân viên hợp lệ.');
     const user = row?.['User.id'];
