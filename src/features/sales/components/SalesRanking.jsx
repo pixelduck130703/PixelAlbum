@@ -10,6 +10,17 @@ const format = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 const money = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 const displayDate = (d) => d.split('-').reverse().join('/');
 
+function EmployeeAvatar({ name, src }) {
+  const [failedUrl, setFailedUrl] = useState('');
+  const url = typeof src === 'string' && src.startsWith('https://') ? src : '';
+  const initials = (name || '?').trim().split(/\s+/).slice(-2).map((part) => part.charAt(0)).join('').toLocaleUpperCase('vi-VN') || '?';
+  return <span className="sd-ranking-avatar" aria-hidden="true">
+    {url && failedUrl !== url
+      ? <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailedUrl(url)} />
+      : <span className="sd-ranking-avatar-fallback">{initials}</span>}
+  </span>;
+}
+
 function MultiEmployees({ employees, selected, onChange, disabled }) {
   const [query, setQuery] = useState('');
   const ids = selected === null ? employees.map((p) => p.id) : selected;
@@ -78,6 +89,8 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
     [data, activeEmployees, selected],
   );
   const loading = !invalid && (!employeeReady || report.version !== version);
+  // Ưu tiên ảnh từ danh sách nhân viên đã lọc; Sale cũng có thể trả ảnh trong báo cáo.
+  const avatarById = useMemo(() => new Map(activeEmployees.map((person) => [person.id, person.avatarUrl])), [activeEmployees]);
 
   // Chỉ mở toàn màn hình trên desktop; Esc hoặc nút Thu gọn để thoát.
   // Không lưu chế độ mở rộng vào localStorage để tránh chiếm màn hình lần sau.
@@ -206,7 +219,11 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
         // Kết quả API có thể dùng tỷ giá mặc định khác; tính lại theo lựa chọn hiện tại.
         const completion = row.targetVnd > 0 ? row.revenueThb * rate / row.targetVnd : null;
         return <tr key={row.employeeId}>
-            <td><span className={`sd-ranking-position sd-rank-${index + 1}`}>{String(index + 1).padStart(2, '0')}</span><strong>{row.name}</strong></td>
+            <td><div className="sd-ranking-person">
+              <span className={`sd-ranking-position sd-rank-${index + 1}`}>{String(index + 1).padStart(2, '0')}</span>
+              <EmployeeAvatar name={row.name} src={avatarById.get(row.employeeId) || row.avatarUrl} />
+              <strong className="sd-ranking-employee-name">{row.name}</strong>
+            </div></td>
             <td>{format.format(row.orders)}</td>
             <td className="sd-ranking-money"><strong className="sd-ranking-revenue">฿{format.format(row.revenueThb)}</strong></td>
             <td className="sd-ranking-money"><strong className="sd-ranking-revenue-vnd">{money.format(row.revenueThb * rate)} ₫</strong></td>
@@ -226,6 +243,7 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
             {rows.map((row, index) => <div className="sd-ranking-chart-row" key={row.employeeId}>
               <div className="sd-ranking-chart-name" title={row.name}>
                 <span className={`sd-ranking-position sd-rank-${index + 1}`}>{String(index + 1).padStart(2, '0')}</span>
+                <EmployeeAvatar name={row.name} src={avatarById.get(row.employeeId) || row.avatarUrl} />
                 <strong>{row.name}</strong>
               </div>
               <div className="sd-ranking-chart-track" role="img" aria-label={`${row.name}: ${format.format(row.revenueThb)} baht`}>
