@@ -44,8 +44,10 @@ export default function SaleTargetManager({ month, onMonthChange, rate, refresh,
       // Lấy đủ nhân viên Sale từ dữ liệu phân công, không phụ thuộc nhân viên Marketing.
       const people=new Map(employees.map(person=>[person.id,person]));
       for (const row of report.rows) {
-        if (row.employeeId && row.employeeId !== '__unassigned__' && !people.has(row.employeeId)) {
-          people.set(row.employeeId,{id:row.employeeId,name:row.name});
+        if (row.employeeId && row.employeeId !== '__unassigned__') {
+          const existing = people.get(row.employeeId);
+          if (!existing) people.set(row.employeeId, { id: row.employeeId, name: row.name, avatarUrl: row.avatarUrl || null });
+          else if (!existing.avatarUrl && row.avatarUrl) people.set(row.employeeId, { ...existing, avatarUrl: row.avatarUrl });
         }
       }
       setRoster([...people.values()]);

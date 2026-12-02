@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import EmployeeSearch from './EmployeeSearch';
+import EmployeeAvatar from './EmployeeAvatar';
 import { normalizeEmployeeSearch, progressColor, todayInBangkok } from '../models/salesDashboardModel';
 import { PERIODS, rankingRange, rankingRangeError, filterRanking, rankingShowsCompletion } from '../models/salesRankingModel';
 import { fetchSalesEmployees, fetchSalesRanking, salesErrorMessage } from '../../../services/salesService';
@@ -24,7 +25,7 @@ function MultiEmployees({ employees, selected, onChange, disabled }) {
       <div className="sd-ranking-menu">
         <input type="search" placeholder="Tìm tên nhân viên..." aria-label="Tìm nhiều nhân viên" value={query} onChange={(e) => setQuery(e.target.value)} />
         <div className="sd-ranking-actions"><button type="button" disabled={disabled} onClick={() => onChange(null)}>Chọn tất cả</button><button type="button" disabled={disabled} onClick={() => onChange([])}>Bỏ chọn tất cả</button></div>
-        <div className="sd-ranking-options">{visible.length ? visible.map((p) => <label key={p.id}><input type="checkbox" disabled={disabled} checked={active.has(p.id)} onChange={() => toggle(p.id)}/><span>{p.name}</span></label>) : <p>Không tìm thấy nhân viên.</p>}</div>
+        <div className="sd-ranking-options">{visible.length ? visible.map((p) => <label key={p.id}><input type="checkbox" disabled={disabled} checked={active.has(p.id)} onChange={() => toggle(p.id)}/><EmployeeAvatar name={p.name} src={p.avatarUrl}/><span className="sd-employee-picker-name">{p.name}</span></label>) : <p>Không tìm thấy nhân viên.</p>}</div>
         <small>{count} nhân viên được chọn · Bấm tiêu đề để đóng</small>
       </div>
     </details>
@@ -78,6 +79,8 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
     [data, activeEmployees, selected],
   );
   const loading = !invalid && (!employeeReady || report.version !== version);
+  // Ưu tiên ảnh từ danh sách nhân viên đã lọc; Sale cũng có thể trả ảnh trong báo cáo.
+  const avatarById = useMemo(() => new Map(activeEmployees.map((person) => [person.id, person.avatarUrl])), [activeEmployees]);
 
   // Chỉ mở toàn màn hình trên desktop; Esc hoặc nút Thu gọn để thoát.
   // Không lưu chế độ mở rộng vào localStorage để tránh chiếm màn hình lần sau.
@@ -206,7 +209,11 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
         // Kết quả API có thể dùng tỷ giá mặc định khác; tính lại theo lựa chọn hiện tại.
         const completion = row.targetVnd > 0 ? row.revenueThb * rate / row.targetVnd : null;
         return <tr key={row.employeeId}>
-            <td><span className={`sd-ranking-position sd-rank-${index + 1}`}>{String(index + 1).padStart(2, '0')}</span><strong>{row.name}</strong></td>
+            <td><div className="sd-ranking-person">
+              <span className={`sd-ranking-position sd-rank-${index + 1}`}>{String(index + 1).padStart(2, '0')}</span>
+              <EmployeeAvatar name={row.name} src={avatarById.get(row.employeeId) || row.avatarUrl} />
+              <strong className="sd-ranking-employee-name">{row.name}</strong>
+            </div></td>
             <td>{format.format(row.orders)}</td>
             <td className="sd-ranking-money"><strong className="sd-ranking-revenue">฿{format.format(row.revenueThb)}</strong></td>
             <td className="sd-ranking-money"><strong className="sd-ranking-revenue-vnd">{money.format(row.revenueThb * rate)} ₫</strong></td>
@@ -226,6 +233,7 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
             {rows.map((row, index) => <div className="sd-ranking-chart-row" key={row.employeeId}>
               <div className="sd-ranking-chart-name" title={row.name}>
                 <span className={`sd-ranking-position sd-rank-${index + 1}`}>{String(index + 1).padStart(2, '0')}</span>
+                <EmployeeAvatar name={row.name} src={avatarById.get(row.employeeId) || row.avatarUrl} />
                 <strong>{row.name}</strong>
               </div>
               <div className="sd-ranking-chart-track" role="img" aria-label={`${row.name}: ${format.format(row.revenueThb)} baht`}>

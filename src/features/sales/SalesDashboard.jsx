@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import EmployeeSearch from './components/EmployeeSearch';
 import EmployeeTargetManager from './components/EmployeeTargetManager';
 import SalesRanking from './components/SalesRanking';
@@ -91,6 +91,8 @@ export default function SalesDashboard({ team = 'marketing' }) {
   const [legacySettings] = useState(readSettings);
   const [targetState, setTargetState] = useState({ month: '', targets: null, canEdit: false, error: '' });
   const targetRequest = useRef(null);
+  const dailyTableScrollRef = useRef(null);
+  const lastDailyAutoScrollKey = useRef('');
   const [refresh, setRefresh] = useState(0);
   const [employeeState, setEmployeeState] = useState({ scope: '', items: [], error: '', version: -1 });
   const [activeSalesState, setActiveSalesState] = useState({ month: '', ids: null, error: '', version: -1 });
@@ -344,6 +346,33 @@ export default function SalesDashboard({ team = 'marketing' }) {
     }), [rows, rate, adjacentReady, adjacentState.rows, adjacentState.previous, adjacentState.next]);
   // Tổng tuần CSV ghi vào ngày cuối cùng xuất hiện trong bảng của tháng hiện tại.
   const weeks = useMemo(() => new Map(weekGroups.map((week) => [week.rows.at(-1).date, week.totalVnd])), [weekGroups]);
+  // Khi vào báo cáo tháng hiện tại, đặt hôm nay ở hàng thứ ba (hiện cả 2 ngày trước).
+  // Chỉ cuộn vùng bảng, KHÔNG cuộn trang; không tự nhảy lại mỗi phút khi đồng bộ.
+  useLayoutEffect(() => {
+    if (month !== today.slice(0, 7)) {
+      lastDailyAutoScrollKey.current = '';
+      return;
+    }
+    if (!rows.length) return;
+    const scrollKey = `${team}:${month}:${employee}`;
+    if (lastDailyAutoScrollKey.current === scrollKey) return;
+    const wrap = dailyTableScrollRef.current;
+    if (!wrap) return;
+    const selector = window.matchMedia('(max-width: 767px)').matches
+      ? '.sd-table-mobile' : '.sd-table-desktop';
+    const table = wrap.querySelector(selector);
+    if (!table) return;
+    const dayRows = Array.from(table.querySelectorAll('tbody tr[data-date]'));
+    const todayIndex = dayRows.findIndex((row) => row.dataset.date === today);
+    if (todayIndex < 0) return;
+    const firstVisible = dayRows[Math.max(0, todayIndex - 2)];
+    const headerHeight = table.tHead?.getBoundingClientRect().height || 0;
+    const targetTop = firstVisible.getBoundingClientRect().top
+      - wrap.getBoundingClientRect().top + wrap.scrollTop - headerHeight;
+    wrap.scrollTop = Math.max(0, targetTop);
+    lastDailyAutoScrollKey.current = scrollKey;
+  }, [month, today, team, employee, rows.length]);
+
   const dailyRanks = dailyRanksState.key === requestKey ? dailyRanksState.ranks : {};
   const dailyRanksError = dailyRanksState.key === requestKey ? dailyRanksState.error : '';
   const rankLabel = (date) => Number.isSafeInteger(dailyRanks[date]) && dailyRanks[date] > 0 ? `#${dailyRanks[date]}` : '—';
@@ -510,7 +539,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
           {temporaryNotice?.scope === key && <p className={`sd-revenue-feedback ${temporaryNotice.error ? 'sd-revenue-validation' : ''}`} role="status">{temporaryNotice.message}</p>}
           {adjacentReady && adjacentState.error && <p className="sd-week-data-warning" role="status">{adjacentState.error}</p>}
           {dailyRanksError && <p className="sd-week-data-warning" role="status">Xếp hạng theo ngày chưa tải được: {dailyRanksError}</p>}
-          <div className="sd-table-wrap"><table className="sd-table sd-table-desktop">
+          <div className="sd-table-wrap" ref={dailyTableScrollRef}><table className="sd-table sd-table-desktop">
             <colgroup>
               <col className="sd-daily-col-date" />
               <col className="sd-daily-col-orders" />
@@ -521,7 +550,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
             </colgroup>
             <thead><tr><th>Ngày</th><th>Số đơn</th><th>Tiền hàng THB</th><th>Tiền hàng VND</th><th title="Xếp hạng theo tiền hàng gốc của nhân viên trong ngày">Xếp hạng</th><th>Tổng tuần VND</th></tr></thead>
             {weekGroups.map((week, weekIndex) => <tbody key={week.startDate} className={`sd-week-group ${weekIndex % 2 ? 'sd-week-alt' : ''}`}>
-              {week.rows.map((r, index) => <tr key={r.date} className={`${r.date === today ? 'sd-today' : ''} ${!r.recorded ? 'sd-future' : ''} ${r.temporaryAdjusted ? 'sd-temp-row' : ''} {r.temporaryForecast ? 'sd-forecast-row' : ''}`}>
+              {week.rows.map((r, index) => <tr key={r.date} data-date={r.date} className={`${r.date === today ? 'sd-today' : ''} ${!r.recorded ? 'sd-future' : ''} ${r.temporaryAdjusted ? 'sd-temp-row' : ''} {r.temporaryForecast ? 'sd-forecast-row' : ''}`}>
                 <td><div className="sd-date"><b><button type="button" className="sd-day-details-btn" disabled={!employee || !hasCurrentData} onClick={() => openDayOrders(r.date)} title={`Xem đơn hàng ngày ${r.date}`} aria-label={`Xem chi tiết đơn hàng ngày ${r.date}`}>{String(r.day).padStart(2, '0')}</button></b><span>{dayNames[r.weekday]}{r.date === today && <small>Hôm nay</small>}</span></div></td>
                 <td className={r.recorded ? 'sd-daily-orders' : ''}>{number(r.orders)}</td>
                 <td className={r.temporaryAdjusted ? 'sd-temp-thb-cell' : ''}>{renderRevenueCell(r)}</td><td className={r.recorded ? 'sd-daily-vnd' : ''}>{vnd(r.recorded ? r.revenueThb * rate : null)}</td>
@@ -536,7 +565,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
             <colgroup><col className="sd-mobile-col-day"/><col className="sd-mobile-col-thb"/><col className="sd-mobile-col-rank"/><col className="sd-mobile-col-week"/></colgroup>
             <thead><tr><th scope="col">Ngày</th><th scope="col">Tiền hàng THB</th><th scope="col">Xếp hạng</th><th scope="col">Tổng tuần VND</th></tr></thead>
             {weekGroups.map((week, weekIndex) => <tbody key={week.startDate} className={`sd-week-group ${weekIndex % 2 ? 'sd-week-alt' : ''}`}>
-              {week.rows.map((r, index) => <tr key={r.date} className={`${r.date === today ? 'sd-today' : ''} ${!r.recorded ? 'sd-future' : ''} ${r.temporaryAdjusted ? 'sd-temp-row' : ''} {r.temporaryForecast ? 'sd-forecast-row' : ''}`}>
+              {week.rows.map((r, index) => <tr key={r.date} data-date={r.date} className={`${r.date === today ? 'sd-today' : ''} ${!r.recorded ? 'sd-future' : ''} ${r.temporaryAdjusted ? 'sd-temp-row' : ''} {r.temporaryForecast ? 'sd-forecast-row' : ''}`}>
                 <td><div className="sd-date"><b><button type="button" className="sd-day-details-btn" disabled={!employee || !hasCurrentData} onClick={() => openDayOrders(r.date)} aria-label={`Xem chi tiết đơn hàng ngày ${r.date}`}>{String(r.day).padStart(2, '0')}</button></b></div></td>
                 <td className="sd-mobile-daily-thb">{renderRevenueCell(r, true)}</td>
                 <td className="sd-daily-rank" title="Hạng theo Tiền hàng thực tế">{rankLabel(r.date)}</td>
