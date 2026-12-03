@@ -37,7 +37,7 @@ function downloadCsv(date,items){
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function errorMessage(error){
-  if(error?.response?.status===401||error?.response?.status===403) return 'Chi tiết đơn hàng chỉ dành cho quản trị viên đã đăng nhập. Hãy đăng nhập lại rồi thử.';
+  if(error?.response?.status===401||error?.response?.status===403) return 'Backend chưa bật quyền xem báo cáo công khai (SALES_PUBLIC_READ=true) hoặc phiên truy cập chưa hợp lệ.';
   if(error?.response?.status===404) return 'Backend chưa được cài API chi tiết ngày V19.13. Cần deploy backend.';
   return error?.response?.data?.message || (error?.code==='ERR_NETWORK' ? 'Không thể kết nối backend.' : (error?.message||'Không tải được đơn hàng.'));
 }
