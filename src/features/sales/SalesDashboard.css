@@ -897,3 +897,156 @@
 .sd-detail-hint::before { content:'ⓘ'; color:#2563eb; font-size:13px; margin-right:3px; }
 .sd-detail-hint strong { color:#245a9a; font-weight:750; }
 @media (max-width:767px) { .sd-detail-hint { font-size:11px; line-height:1.45; flex-wrap:wrap; } }
+
+/* V19.26: Mobile ranking cards exactly as approved: rank + portrait + name,
+   then only SỐ ĐƠN / TIỀN HÀNG THB. Desktop keeps every original column. */
+.sd-ranking-stat-label { display:none; }
+.sd-ranking-order-value { font-weight:600; }
+
+@media (max-width:767px) {
+  .sd-root .sd-ranking-panel .sd-ranking-table-wrap {
+    background:#f7f9fc;
+    border:1px solid #e0e6ee;
+    border-radius:13px;
+    padding:8px;
+  }
+  .sd-root .sd-ranking-panel .sd-ranking-table tbody tr.sd-ranking-employee-row,
+  .sd-root .sd-ranking-panel .sd-ranking-table tfoot tr {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:0;
+    margin:0 0 10px;
+    padding:14px 13px 15px;
+    background:#fff;
+    border:1px solid #e2e7ef;
+    border-radius:14px;
+    box-shadow:0 2px 6px rgba(22,40,68,.035);
+  }
+  .sd-root .sd-ranking-panel .sd-ranking-table tbody tr.sd-ranking-employee-row:nth-child(even),
+  .sd-root .sd-ranking-panel .sd-ranking-table tbody tr.sd-ranking-employee-row:hover {
+    background:#fff;
+  }
+  .sd-root .sd-ranking-panel .sd-ranking-table tbody tr.sd-ranking-employee-row > td:first-child,
+  .sd-root .sd-ranking-panel .sd-ranking-table tfoot tr > td:first-child {
+    display:block;
+    grid-column:1/-1;
+    padding:0 0 13px;
+    margin-bottom:13px;
+    border:0;
+    border-bottom:1px solid #e5eaf0;
+    text-align:left;
+    background:transparent;
+  }
+  .sd-root .sd-ranking-panel .sd-ranking-person {
+    display:flex;
+    flex-direction:row;
+    align-items:center;
+    gap:11px;
+    width:100%;
+    min-width:0;
+  }
+  .sd-root .sd-ranking-panel .sd-ranking-person .sd-ranking-position {
+    display:flex;
+    flex:0 0 43px;
+    width:43px;
+    height:43px;
+    border-radius:12px;
+    margin:0;
+    font-size:17px;
+    font-weight:850;
+  }
+  .sd-root .sd-ranking-panel .sd-ranking-person .sd-ranking-avatar {
+    flex:0 0 50px;
+    width:50px;
+    height:50px;
+    border-radius:50%;
+  }
+  .sd-root .sd-ranking-panel .sd-ranking-person .sd-ranking-avatar-fallback { font-size:16px; }
+  .sd-root .sd-ranking-panel .sd-ranking-person .sd-ranking-employee-name {
+    flex:1 1 auto;
+    min-width:0;
+    color:#111827;
+    font-size:clamp(15px,4vw,19px);
+    line-height:1.35;
+    font-weight:850;
+    overflow-wrap:anywhere;
+  }
+  .sd-root .sd-ranking-panel .sd-ranking-table tbody tr.sd-ranking-employee-row > td.sd-ranking-orders,
+  .sd-root .sd-ranking-panel .sd-ranking-table tbody tr.sd-ranking-employee-row > td.sd-ranking-money-thb,
+  .sd-root .sd-ranking-panel .sd-ranking-table tfoot tr > td.sd-ranking-orders,
+  .sd-root .sd-ranking-panel .sd-ranking-table tfoot tr > td.sd-ranking-money-thb {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:11px;
+    min-width:0;
+    padding:4px 8px;
+    text-align:center;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    background:transparent;
+  }
+  .sd-root .sd-ranking-panel .sd-ranking-table tbody tr.sd-ranking-employee-row > td.sd-ranking-orders,
+  .sd-root .sd-ranking-panel .sd-ranking-table tfoot tr > td.sd-ranking-orders {
+    border-right:1px solid #e0e6ee;
+  }
+  .sd-root .sd-ranking-panel .sd-ranking-table tbody tr.sd-ranking-employee-row > td:nth-child(n+4),
+  .sd-root .sd-ranking-panel .sd-ranking-table tfoot tr > td:nth-child(n+4) {
+    display:none!important;
+  }
+  .sd-root .sd-ranking-panel .sd-ranking-stat-label {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    color:#6b7280;
+    font-size:clamp(10px,2.9vw,13px);
+    line-height:1.25;
+    font-weight:750;
+    white-space:nowrap;
+    letter-spacing:-.02em;
+  }
+  .sd-root .sd-ranking-panel .sd-ranking-stat-label svg {
+    width:20px;
+    height:20px;
+    flex:none;
+    color:#707b8b;
+  }
+  .sd-root .sd-ranking-panel .sd-ranking-money-thb .sd-ranking-stat-label svg { color:#1673ee; }
+  .sd-root .sd-ranking-panel .sd-ranking-order-value {
+    display:block;
+    color:#0b1020;
+    font-size:clamp(23px,6.4vw,30px);
+    line-height:1.2;
+    font-weight:900;
+    font-variant-numeric:tabular-nums;
+  }
+  .sd-root .sd-ranking-panel .sd-ranking-money-thb .sd-ranking-revenue {
+    display:block;
+    color:#0865ea;
+    font-size:clamp(21px,6vw,30px);
+    line-height:1.2;
+    font-weight:900;
+    white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  .sd-root .sd-ranking-panel .sd-ranking-table tfoot tr {
+    background:#ecf3ff;
+    border-color:#d7e5fb;
+  }
+  .sd-root .sd-ranking-panel .sd-ranking-table tfoot tr > td:first-child {
+    color:#234c7a;
+    font-weight:850;
+  }
+}
+@media (max-width:359px) {
+  .sd-root .sd-ranking-panel .sd-ranking-table-wrap { padding:5px; }
+  .sd-root .sd-ranking-panel .sd-ranking-table tbody tr.sd-ranking-employee-row,
+  .sd-root .sd-ranking-panel .sd-ranking-table tfoot tr { padding:11px 7px 12px; }
+  .sd-root .sd-ranking-panel .sd-ranking-person { gap:7px; }
+  .sd-root .sd-ranking-panel .sd-ranking-person .sd-ranking-position { flex-basis:36px; width:36px; height:36px; font-size:15px; }
+  .sd-root .sd-ranking-panel .sd-ranking-person .sd-ranking-avatar { flex-basis:44px; width:44px; height:44px; }
+  .sd-root .sd-ranking-panel .sd-ranking-stat-label { gap:4px; }
+  .sd-root .sd-ranking-panel .sd-ranking-stat-label svg { width:17px; height:17px; }
+}
