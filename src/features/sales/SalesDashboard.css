@@ -1060,3 +1060,56 @@
   .sd-root .sd-mobile-rank-label svg { width:17px; height:17px; flex-basis:17px; }
   .sd-root .sd-mobile-rank-number,.sd-root .sd-mobile-rank-amount { font-size:clamp(19px,6vw,24px); }
 }
+
+
+/* V19.33 — Đồng bộ ô chọn nhiều nhân viên với ô kho và thời gian. */
+.sd-root .sd-ranking-filters .sd-employee-trigger,
+.sd-root .sd-ranking-filters .sd-ranking-picker > summary,
+.sd-root .sd-ranking-filters .sd-field > select {
+  box-sizing: border-box;
+  width: 100%;
+  height: 54px;
+  min-height: 54px;
+  padding: 0 13px;
+  border: 1px solid #dfe5ee;
+  border-radius: 10px;
+  background: #fbfcfe;
+  color: #182538;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.sd-root .sd-ranking-filters .sd-ranking-picker > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sd-root .sd-ranking-filters .sd-ranking-picker[open] > summary {
+  border-color: #dfe5ee;
+}
+.sd-root .sd-ranking-filters .sd-ranking-picker > summary:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.sd-ranking-picker-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sd-ranking-picker-chevron {
+  flex: 0 0 16px;
+  color: #65748a;
+}
+@media (max-width: 767px) {
+  .sd-root .sd-ranking-filters .sd-employee-trigger,
+  .sd-root .sd-ranking-filters .sd-ranking-picker > summary,
+  .sd-root .sd-ranking-filters .sd-field > select {
+    height: 50px;
+    min-height: 50px;
+    padding: 0 12px;
+    font-size: 16px;
+  }
+}
