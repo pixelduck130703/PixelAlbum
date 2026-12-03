@@ -96,7 +96,7 @@ export default function GoalsDashboard() {
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
-    if (MONTH_RE.test(requestedMonth || '') && requestedMonth !== month) setMonth(requestedMonth);
+    if (MONTH_RE.test(requestedMonth || '')) setMonth((previous) => previous === requestedMonth ? previous : requestedMonth);
   }, [requestedMonth]); // Chỉ phản hồi khi URL thay đổi từ nút điều hướng.
 
   useEffect(() => {
