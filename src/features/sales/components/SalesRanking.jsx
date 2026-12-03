@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import EmployeeSearch from './EmployeeSearch';
 import EmployeeAvatar from './EmployeeAvatar';
+import { ShoppingCart, Coins } from 'lucide-react';
 import { normalizeEmployeeSearch, progressColor, todayInBangkok } from '../models/salesDashboardModel';
 import { PERIODS, rankingRange, rankingRangeError, filterRanking, rankingShowsCompletion } from '../models/salesRankingModel';
 import { fetchSalesEmployees, fetchSalesRanking, salesErrorMessage } from '../../../services/salesService';
@@ -208,21 +209,35 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
           {rows.map((row, index) => {
         // Kết quả API có thể dùng tỷ giá mặc định khác; tính lại theo lựa chọn hiện tại.
         const completion = row.targetVnd > 0 ? row.revenueThb * rate / row.targetVnd : null;
-        return <tr key={row.employeeId}>
+        return <tr key={row.employeeId} className="sd-ranking-employee-row">
             <td><div className="sd-ranking-person">
               <span className={`sd-ranking-position sd-rank-${index + 1}`}>{String(index + 1).padStart(2, '0')}</span>
               <EmployeeAvatar name={row.name} src={avatarById.get(row.employeeId) || row.avatarUrl} />
               <strong className="sd-ranking-employee-name">{row.name}</strong>
             </div></td>
-            <td>{format.format(row.orders)}</td>
-            <td className="sd-ranking-money"><strong className="sd-ranking-revenue">฿{format.format(row.revenueThb)}</strong></td>
+            <td className="sd-ranking-orders">
+              <span className="sd-ranking-stat-label"><ShoppingCart size={19} strokeWidth={1.9} aria-hidden="true"/> SỐ ĐƠN</span>
+              <strong className="sd-ranking-order-value">{format.format(row.orders)}</strong>
+            </td>
+            <td className="sd-ranking-money sd-ranking-money-thb">
+              <span className="sd-ranking-stat-label"><Coins size={19} strokeWidth={1.9} aria-hidden="true"/> TIỀN HÀNG THB</span>
+              <strong className="sd-ranking-revenue">฿{format.format(row.revenueThb)}</strong>
+            </td>
             <td className="sd-ranking-money"><strong className="sd-ranking-revenue-vnd">{money.format(row.revenueThb * rate)} ₫</strong></td>
             {showCompletion && <td className="sd-ranking-money">{row.targetVnd > 0 ? <strong className="sd-ranking-target">{money.format(row.targetVnd)} ₫</strong> : <span className="sd-ranking-unset">{data.targetError ? 'Không tải được' : 'Chưa đặt'}</span>}</td>}
             {showCompletion && <td>{completion === null ? <span className="sd-ranking-unset">{data.targetError ? 'Không tải được' : 'Chưa đặt'}</span> : <div className="sd-ranking-progress" title={`Mục tiêu: ${money.format(row.targetVnd)} ₫`}><span style={{ width: `${Math.max(0, Math.min(100, completion * 100))}%`, background: progressColor(completion) }}/><strong>{format.format(completion * 100)}%</strong></div>}</td>}
           </tr>; })}
           {!rows.length && <tr><td colSpan={showCompletion ? 6 : 4} className="sd-ranking-empty">{invalid || error || employeeError ? 'Chưa có dữ liệu hiển thị.' : loading ? 'Đang tải dữ liệu...' : 'Chưa chọn nhân viên hoặc không có nhân viên phù hợp.'}</td></tr>}
         </tbody>
-        {rows.length > 0 && <tfoot><tr><td>TỔNG ({rows.length})</td><td>{format.format(totalOrders)}</td><td className="sd-ranking-money">฿{format.format(totalRevenue)}</td><td className="sd-ranking-money">{money.format(totalRevenue * rate)} ₫</td>{showCompletion && <><td className="sd-ranking-money">{data.targetError ? 'Không tải được' : assignedTargets.length ? <>{money.format(totalTarget)} ₫{assignedTargets.length < rows.length && <small className="sd-ranking-target-count">{assignedTargets.length}/{rows.length} đã đặt</small>}</> : 'Chưa đặt'}</td><td>—</td></>}</tr></tfoot>}
+        {rows.length > 0 && <tfoot><tr><td>TỔNG ({rows.length})</td>
+          <td className="sd-ranking-orders">
+            <span className="sd-ranking-stat-label"><ShoppingCart size={19} strokeWidth={1.9} aria-hidden="true"/> SỐ ĐƠN</span>
+            <strong className="sd-ranking-order-value">{format.format(totalOrders)}</strong>
+          </td>
+          <td className="sd-ranking-money sd-ranking-money-thb">
+            <span className="sd-ranking-stat-label"><Coins size={19} strokeWidth={1.9} aria-hidden="true"/> TIỀN HÀNG THB</span>
+            <strong className="sd-ranking-revenue">฿{format.format(totalRevenue)}</strong>
+          </td><td className="sd-ranking-money">{money.format(totalRevenue * rate)} ₫</td>{showCompletion && <><td className="sd-ranking-money">{data.targetError ? 'Không tải được' : assignedTargets.length ? <>{money.format(totalTarget)} ₫{assignedTargets.length < rows.length && <small className="sd-ranking-target-count">{assignedTargets.length}/{rows.length} đã đặt</small>}</> : 'Chưa đặt'}</td><td>—</td></>}</tr></tfoot>}
       </table>
       </div> : <div className="sd-ranking-chart-wrap" role="region" aria-label="Biểu đồ doanh số THB theo nhân viên" tabIndex={0}>
         {!rows.length ? <div className="sd-ranking-chart-empty">
