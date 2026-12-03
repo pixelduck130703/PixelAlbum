@@ -20,6 +20,7 @@ import NewYear2027 from "./pages/NewYear2027";
 import SalesDashboard from "./features/sales/SalesDashboard";
 import SaleDashboard from './features/sale/SaleDashboard';
 import WarehouseDashboard from './features/warehouse/WarehouseDashboard';
+import GoalsDashboard from './features/goals/GoalsDashboard';
 import VisitorLocationDialog from "./components/VisitorLocationDialog";
 import { getVisitorLocationPreference, saveVisitorLocationPreference, clearVisitorLocation, getVisitorLocation, VISITOR_LOCATION_KEY } from "./services/visitorLocation";
 
@@ -63,6 +64,7 @@ function App() {
         <Route path="/sales-dashboard" element={<SalesDashboard />} />
         <Route path="/sale-dashboard" element={<SaleDashboard />} />
         <Route path="/warehouse-dashboard" element={<WarehouseDashboard />} />
+        <Route path="/targets-dashboard" element={<GoalsDashboard />} />
         <Route path="/" element={<Home locationChoice={locationChoice} onReviewLocation={openLocationSettings} />} />
 
         <Route
