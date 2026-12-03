@@ -79,7 +79,7 @@ export default function SaleTargetManager({ month, onMonthChange, rate, refresh,
       <label><input type="checkbox" checked={all} onChange={event=>setAll(event.target.checked)}/> Hiện cả nhân viên chưa có đơn</label>
     </div>
     {loadError && <p className="sa-alert" role="alert">Không tải được nhân viên Sale: {loadError}</p>}
-    <EmployeeTargetManager key="sale-target-manager" employees={employees} month={month} onMonthChange={onMonthChange}
+    <EmployeeTargetManager key="sale-target-manager" team="sale" employees={employees} month={month} onMonthChange={onMonthChange}
       warehouseId={warehouse} warehouseOptions={warehouses} onWarehouseChange={setWarehouse}
       targets={state.month===month?state.targets:null} legacyTargets={{}}
       error={state.month===month?state.error:''}
