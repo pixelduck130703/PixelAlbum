@@ -891,3 +891,9 @@
   .sd-target-person .sd-ranking-avatar { flex-basis:38px; width:38px; height:38px; }
   .sd-employee-option-person { gap:10px; }
 }
+
+/* V19.25: Chú thích tương tác mở chi tiết đơn hàng. */
+.sd-detail-hint { display:flex; align-items:center; gap:4px; margin:5px 0 0; font-size:12px; line-height:1.5; color:#64748b; }
+.sd-detail-hint::before { content:'ⓘ'; color:#2563eb; font-size:13px; margin-right:3px; }
+.sd-detail-hint strong { color:#245a9a; font-weight:750; }
+@media (max-width:767px) { .sd-detail-hint { font-size:11px; line-height:1.45; flex-wrap:wrap; } }
