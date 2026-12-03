@@ -24,6 +24,8 @@ import GoalsDashboard from './features/goals/GoalsDashboard';
 import VisitorLocationDialog from "./components/VisitorLocationDialog";
 import { getVisitorLocationPreference, saveVisitorLocationPreference, clearVisitorLocation, getVisitorLocation, VISITOR_LOCATION_KEY } from "./services/visitorLocation";
 
+import './features/dashboard-shared/LiquidGlass.css';
+
 function App() {
   const location = useLocation();
 

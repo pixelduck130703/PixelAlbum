@@ -154,7 +154,7 @@ export default function GoalsDashboard() {
         </label>
         <p className="sd-goals-rate-notice">{rateMode === 'online' && !(onlineRate > 0)
           ? 'Không lấy được tỷ giá trực tuyến; đang tạm quy đổi 750 VND/THB.'
-          : `Mục tiêu Marketing và Sale được lưu độc lập. Tỷ giá hiển thị: ${rate.toLocaleString('vi-VN')} VND/THB.`}</p>
+          : ``}</p>
       </div>
       {team === 'marketing'
         ? <MarketingGoals key="marketing" month={month} onMonthChange={changeMonth} rate={rate} refresh={refresh}/>

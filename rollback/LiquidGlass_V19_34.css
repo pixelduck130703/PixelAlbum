@@ -1,0 +1,374 @@
+/*
+ * PIXELALBUM V19.34 — LIQUID GLASS
+ * Light glass system shared by Marketing, Sale, Warehouse and Goals dashboards.
+ * Pure presentation: no JSX, no API changes, no changes to dashboard calculations.
+ * Load LAST from src/App.jsx. Scoped to .sd-root — other pages remain untouched.
+ */
+
+.sd-root {
+  --lg-ink: #182b45;
+  --lg-subtle: #59708e;
+  --lg-border: rgba(255, 255, 255, .76);
+  --lg-outline: rgba(117, 156, 217, .27);
+  --lg-panel: linear-gradient(145deg, rgba(255,255,255,.81) 0%, rgba(250,253,255,.65) 52%, rgba(235,245,255,.67) 100%);
+  --lg-panel-strong: linear-gradient(135deg, rgba(255,255,255,.93), rgba(243,249,255,.83));
+  --lg-shadow: 0 17px 40px rgba(50,80,126,.10), 0 4px 11px rgba(41,70,120,.045), inset 0 1px 0 rgba(255,255,255,.93);
+  --lg-shadow-small: 0 8px 20px rgba(50,85,137,.08), inset 0 1px 0 rgba(255,255,255,.9);
+  --lg-blue: #2368e8;
+  --lg-green: #117c69;
+  --sd-text: #182b45;
+  --sd-muted: #667b93;
+  --sd-line: rgba(122,154,197,.20);
+  color: var(--lg-ink);
+  background-color: #e8f0fc;
+  background-image:
+    radial-gradient(ellipse 57% 48% at 0% 3%, rgba(173,208,255,.62), transparent 77%),
+    radial-gradient(ellipse 48% 38% at 101% 4%, rgba(203,191,255,.49), transparent 75%),
+    radial-gradient(ellipse 42% 45% at 74% 68%, rgba(191,234,226,.52), transparent 84%),
+    radial-gradient(ellipse 55% 37% at 10% 94%, rgba(238,207,247,.38), transparent 78%),
+    linear-gradient(145deg, #eef5ff 0%, #f6f9ff 47%, #e6f3f9 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+/* Shared glass primitives: defined on containers, not every table cell, for speed. */
+.sd-root :is(
+  .sd-metric, .sd-progress-card, .sd-panel, .sd-filterbar,
+  .sd-ranking-filters, .sd-target-toolbar, .sd-goals-toolbar,
+  .sa-panel, .sa-stat, .sa-advanced, .sa-filter-row,
+  .wh-filters, .wh-kpi, .wh-panel, .wh-analytics
+) {
+  background: var(--lg-panel);
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--lg-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(1.36);
+  backdrop-filter: blur(20px) saturate(1.36);
+  border-radius: 20px;
+}
+.sd-root :is(.sd-metric, .wh-kpi, .sa-stat) {
+  background: var(--lg-panel-strong);
+  box-shadow: var(--lg-shadow-small);
+  border-radius: 18px;
+}
+.sd-root :is(.sd-panel, .wh-panel, .sa-panel, .sd-progress-card, .wh-analytics) {
+  border-radius: 22px;
+}
+.sd-root :is(.sd-metric, .sd-panel, .wh-kpi, .sa-panel, .sa-stat, .wh-panel) {
+  transition: box-shadow .22s ease, border-color .22s ease;
+}
+.sd-root :is(.sd-metric, .wh-kpi, .sa-stat):hover {
+  border-color: rgba(255,255,255,.96);
+  box-shadow: 0 14px 36px rgba(50,88,143,.14), inset 0 1px 0 #fff;
+}
+
+/* Floating, translucent navigation. Preserve mobile wrap and page navigation. */
+.sd-root .sd-dashboard-topbar {
+  background: linear-gradient(113deg, rgba(255,255,255,.86), rgba(240,248,255,.76));
+  border-bottom: 1px solid rgba(255,255,255,.85);
+  box-shadow: 0 6px 26px rgba(62,95,146,.09), inset 0 1px 0 rgba(255,255,255,.96);
+  -webkit-backdrop-filter: blur(28px) saturate(1.4);
+  backdrop-filter: blur(28px) saturate(1.4);
+}
+.sd-root .sd-dashboard-brand strong {
+  color: #182a45;
+  text-shadow: 0 1px 0 rgba(255,255,255,.7);
+}
+.sd-root .sd-dashboard-tabs {
+  background: rgba(225,236,254,.54);
+  border: 1px solid rgba(255,255,255,.9);
+  border-radius: 17px;
+  box-shadow: inset 0 1px 2px rgba(72,112,172,.08), 0 4px 13px rgba(79,109,155,.06);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.sd-root .sd-dashboard-tab {
+  border-radius: 12px;
+  color: #4b607d;
+}
+.sd-root .sd-dashboard-tab:hover:not(.is-active) {
+  background: rgba(255,255,255,.66);
+  color: #2459b7;
+}
+.sd-root .sd-dashboard-tab:is(.is-active,[aria-current="page"]) {
+  background: linear-gradient(145deg, #3885ff 0%, #2263e8 62%, #345ce2 100%);
+  box-shadow: 0 8px 18px rgba(37,100,224,.27), inset 0 1px 1px rgba(255,255,255,.42);
+  color: white;
+}
+.sd-root .sd-dashboard-back { color: #425a7d; }
+.sd-root .sd-heading h1,
+.sd-root .wh-heading h1,
+.sd-root :is(.sa-page-heading, .sa-topbar h1),
+.sd-root .sd-section-heading h2 { color: #192b46; }
+.sd-root :is(.sd-overline, .sd-detail-hint, .wh-date-meta) { color: #3c67a3; }
+
+/* Buttons and pills: soft glass, blue light edge, good text contrast. */
+.sd-root :is(.sd-primary, .sa-btn-primary) {
+  color: #fff;
+  background: linear-gradient(142deg, #3585fd, #2468ed 55%, #1c58d2);
+  border: 1px solid rgba(100,164,255,.70);
+  border-radius: 12px;
+  box-shadow: 0 9px 17px rgba(30,95,208,.24), inset 0 1px 0 rgba(255,255,255,.31);
+}
+.sd-root :is(.sd-primary, .sa-btn-primary):hover:not(:disabled) {
+  background: linear-gradient(145deg, #448ffe, #2468eb 65%, #1759d2);
+  box-shadow: 0 12px 22px rgba(30,95,208,.29), inset 0 1px 0 rgba(255,255,255,.34);
+}
+.sd-root :is(.sd-secondary, .sa-btn, .wh-outline-btn, .sd-month button,
+             .sd-ranking-view-toggle button, .sd-mobile-nav a) {
+  background: linear-gradient(145deg, rgba(255,255,255,.92), rgba(230,241,255,.74));
+  border: 1px solid rgba(147,181,225,.36);
+  color: #304f75;
+  border-radius: 11px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 3px 9px rgba(44,82,135,.045);
+}
+.sd-root :is(.sd-secondary, .sa-btn, .wh-outline-btn, .sd-month button):hover:not(:disabled) {
+  background: rgba(244,250,255,.98);
+  border-color: rgba(74,136,225,.48);
+}
+.sd-root :is(.sd-ranking-view-toggle .is-active, .sd-goals-team-tabs .is-active,
+             .sa-ranking-view .is-active) {
+  background: linear-gradient(135deg, rgba(85,153,253,.19), rgba(221,237,255,.81));
+  border-color: rgba(82,137,219,.35);
+  color: #1755b8;
+}
+.sd-root :is(.sd-goals-team-tabs, .sd-goal-team-tabs) {
+  background: rgba(232,242,255,.64);
+  border: 1px solid rgba(255,255,255,.90);
+  border-radius: 15px;
+  padding: 5px;
+  box-shadow: inset 0 1px 0 #fff;
+}
+.sd-root .sd-goals-team-tabs button.is-active {
+  background: linear-gradient(145deg,#3a85fa,#2362e5);
+  box-shadow: 0 6px 15px rgba(29,94,206,.20);
+  color: #fff;
+}
+
+/* Input surfaces / selectors; menus retain their own stacking and sizing. */
+.sd-root :is(.sd-field input:not([type="checkbox"]):not([type="radio"]), .sd-field select,
+  .sd-employee-trigger, .sd-ranking-picker > summary,
+  .wh-field input, .wh-field select,
+  .sa-filter-row input, .sa-filter-row select, .sa-advanced-grid select,
+  .sd-target-table input, .sd-goals-toolbar input, .sd-goals-toolbar select) {
+  background: rgba(255,255,255,.77);
+  border: 1px solid rgba(143,173,215,.35);
+  color: #1d3656;
+  border-radius: 12px;
+  box-shadow: inset 0 1px 2px rgba(60,100,159,.035), 0 1px 0 rgba(255,255,255,.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.sd-root :is(.sd-field input:not([type="checkbox"]):not([type="radio"]), .sd-field select,
+  .sd-employee-trigger, .sd-ranking-picker > summary, .wh-field input,
+  .wh-field select, .sa-filter-row input, .sa-filter-row select):focus-visible {
+  outline: 3px solid rgba(74,143,255,.26);
+  outline-offset: 1px;
+  border-color: #568ced;
+}
+.sd-root :is(.sd-employee-menu, .sd-ranking-menu) {
+  background: linear-gradient(155deg, rgba(255,255,255,.96), rgba(232,243,255,.92));
+  border: 1px solid rgba(255,255,255,.96);
+  border-radius: 16px;
+  box-shadow: 0 18px 42px rgba(43,77,132,.18), inset 0 1px 0 rgba(255,255,255,.98);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}
+.sd-root :is(.sd-employee-option, .sd-ranking-options label):hover {
+  background: rgba(219,234,255,.80);
+}
+.sd-root :is(.sd-employee-selected, .sd-ranking-picker[open] > summary) {
+  background: rgba(223,236,255,.78);
+  border-color: rgba(104,151,227,.42);
+}
+
+/* KPI numbers and status chips remain solid/high contrast. */
+.sd-root :is(.sd-metric-value, .wh-kpi > strong, .sa-stat > strong) {
+  color: #183354;
+  text-shadow: 0 1px 0 rgba(255,255,255,.60);
+}
+.sd-root :is(.sd-metric-head, .wh-kpi > span, .sa-stat > span) { color: #647992; }
+.sd-root :is(.sd-icon, .sd-chart-unit, .sd-target-count, .wh-analysis-count) {
+  background: rgba(218,233,255,.74);
+  border: 1px solid rgba(255,255,255,.66);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
+  border-radius: 12px;
+}
+.sd-root :is(.sd-progress-track, .sa-monthly-progress, .sa-bar-track) {
+  background: rgba(211,228,249,.56);
+  box-shadow: inset 0 2px 7px rgba(40,90,152,.085);
+  border: 1px solid rgba(255,255,255,.65);
+}
+.sd-root :is(.sd-converted > div, .sd-stats-row, .sa-target-conversions > div) {
+  border-radius: 13px;
+  border: 1px solid rgba(255,255,255,.76);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.77);
+}
+.sd-root .sd-stats-target { background: rgba(227,240,255,.68); }
+.sd-root .sd-stats-revenue { background: rgba(224,246,238,.69); }
+.sd-root .sd-stats-remaining { background: rgba(255,239,217,.72); }
+.sd-root .sd-stats-daily { background: rgba(244,248,255,.69); }
+.sd-root :is(.sd-status, .sd-alert, .wh-warning, .sa-alert) {
+  border-radius: 13px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.52);
+}
+
+/* Tables: blur at outer frame, opaque-enough cells for numbers and sticky headers. */
+.sd-root :is(.sd-table-wrap, .sd-ranking-table-wrap, .sd-target-table-wrap,
+             .sa-table-scroll, .sa-monthly-table-wrap, .sa-rank-table-wrap, .wh-table-scroll) {
+  border: 1px solid rgba(145,177,218,.23);
+  border-radius: 15px;
+  background: rgba(244,249,255,.39);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.76);
+}
+.sd-root :is(.sd-table th, .sd-ranking-table thead th, .sd-target-table th,
+             .sa-table thead th, .sa-monthly-table thead th, .wh-table thead th) {
+  background: rgba(225,236,251,.94);
+  color: #355475;
+  border-color: rgba(121,153,198,.20);
+}
+.sd-root :is(.sd-table tbody td, .sd-ranking-table tbody td, .sd-target-table tbody td,
+             .sa-table tbody td, .sa-monthly-table tbody td, .wh-table tbody td) {
+  border-color: rgba(116,153,204,.14);
+}
+.sd-root :is(.sd-table tbody tr, .sd-ranking-table tbody tr, .wh-table tbody tr,
+             .sa-table tbody tr) { transition: background-color .16s ease; }
+.sd-root :is(.sd-table tbody tr:hover, .sd-ranking-table tbody tr:hover,
+             .wh-table tbody tr:hover, .sa-table tbody tr:hover) {
+  background: rgba(217,233,255,.50);
+}
+.sd-root :is(.sd-table tfoot td, .sd-ranking-table tfoot td, .sa-table tfoot td,
+             .wh-table tfoot td, .wh-table tfoot th) {
+  background: #294b70;
+  color: #fff;
+}
+.sd-root :is(.sd-today, .sd-table tbody tr.sd-today) { background: rgba(206,229,255,.63) !important; }
+.sd-root .sd-table td.sd-week-total { background: rgba(225,238,250,.79); }
+.sd-root .sd-table .sd-week-alt td.sd-week-total { background: rgba(212,228,245,.80); }
+.sd-root :is(.sd-table td.sd-month-total, .wh-table tfoot td:last-child) {
+  background: #146f71;
+  color: #fff;
+}
+/* Sticky first-column cells cannot be highly transparent without ghosting numbers below. */
+.sd-root .wh-table tbody th.wh-name,
+.sd-root .sa-table tbody .sa-sticky-name { background: rgba(252,254,255,.96); }
+.sd-root .wh-table tbody tr:nth-child(even) th.wh-name,
+.sd-root .sa-table tbody tr:nth-child(even) .sa-sticky-name { background: rgba(245,250,255,.97); }
+.sd-root .wh-table tbody tr:hover th.wh-name,
+.sd-root .sa-table tbody tr:hover .sa-sticky-name { background: rgba(223,238,255,.96); }
+.sd-root .wh-table thead .wh-name { background: rgba(225,236,251,.97); }
+.sd-root .sa-table thead th:first-child { background: rgba(225,236,251,.97); }
+
+/* Ranking and mobile cards. Keep existing card/grid logic, adjust only materials. */
+.sd-root :is(.sd-mobile-rank-card, .sd-ranking-table tbody tr,
+             .sd-ranking-options label, .wh-bar-row, .sa-bar-row) {
+  border-color: rgba(146,180,223,.25);
+}
+.sd-root .sd-mobile-rank-card {
+  background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(238,247,255,.82));
+  border: 1px solid rgba(255,255,255,.95);
+  border-radius: 18px;
+  box-shadow: 0 8px 22px rgba(59,89,136,.085), inset 0 1px 0 rgba(255,255,255,.98);
+}
+.sd-root .sd-mobile-rank-list { background: rgba(231,241,255,.43); border-radius: 16px; }
+.sd-root .sd-mobile-rank-total { background: rgba(220,235,254,.87); }
+.sd-root :is(.sd-ranking-position, .sd-mobile-rank-position, .sa-position, .wh-bar-rank) {
+  border: 1px solid rgba(255,255,255,.73);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.82);
+}
+.sd-root :is(.sd-ranking-position.sd-rank-1, .sd-mobile-rank-position.sd-rank-1) {
+  background: linear-gradient(145deg,#fff1c5,#ffe6a8);
+}
+.sd-root :is(.sd-ranking-avatar, .sd-mobile-rank-head .sd-ranking-avatar) {
+  box-shadow: 0 0 0 1px rgba(156,183,220,.5), 0 4px 10px rgba(45,75,126,.10);
+}
+
+/* Charts: soft panels, crisp bar values, strong accessible chart contrast. */
+.sd-root :is(.sd-bar-space, .sa-monthly-chart-track, .wh-bar-track) {
+  border-color: rgba(120,160,208,.20);
+}
+.sd-root .sd-bar { border-radius: 7px 7px 0 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.32); }
+.sd-root :is(.wh-bar-fill, .sa-bar-fill) {
+  background: linear-gradient(90deg,#7cbbf9,#448bfa 70%,#3474e9);
+  border-radius: inherit;
+}
+.sd-root .sd-chart-unit { color: #225d9f; }
+.sd-root :is(.sd-goals-rate-notice, .sd-rate-source, .sd-detail-hint) { color: #57718f; }
+
+/* Modal/drawer: glass only on shell; preserve position, pointer behavior and scrolling. */
+.sd-root .sd-day-drawer-backdrop {
+  background: rgba(20,39,71,.32);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+.sd-root .sd-day-drawer {
+  background: linear-gradient(148deg, rgba(255,255,255,.96), rgba(233,244,255,.91));
+  border-left: 1px solid rgba(255,255,255,.90);
+  box-shadow: -17px 0 42px rgba(33,57,93,.20), inset 1px 0 0 rgba(255,255,255,.70);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}
+.sd-root :is(.sd-day-drawer-header, .sd-day-drawer-tools, .sd-day-drawer-metrics) {
+  background: rgba(233,243,255,.50);
+}
+
+/* Sale specific detail panels, warehouse analysis and Goals controls. */
+.sd-root :is(.sa-advanced, .sa-filter-row, .sa-monthly-panel,
+             .sa-monthly-progress-card, .sa-goal-admin, .wh-analytics) {
+  border-color: var(--lg-border);
+}
+.sd-root :is(.sa-monthly-progress-card, .sa-goal-admin, .sa-monthly-panel) {
+  background: var(--lg-panel);
+  border-radius: 20px;
+  box-shadow: var(--lg-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  backdrop-filter: blur(20px) saturate(1.3);
+}
+.sd-root :is(.wh-kpi-blue, .sa-stat-blue) { background: linear-gradient(135deg,rgba(238,247,255,.89),rgba(221,237,255,.74)); }
+.sd-root :is(.wh-kpi-green, .sa-stat-green) { background: linear-gradient(135deg,rgba(234,251,245,.91),rgba(215,245,234,.73)); }
+.sd-root :is(.wh-analysis-ranking, .wh-analysis-share, .wh-donut-unavailable) { background: rgba(255,255,255,.30); }
+.sd-root .wh-date-meta { border-radius: 999px; background: rgba(224,237,255,.8); }
+.sd-root .wh-panel-heading, .sd-root .wh-analytics-topline { border-color: rgba(135,169,212,.19); }
+.sd-root .wh-donut-hole { background: #f5faff; }
+.sd-root :is(.sd-target-badge, .sd-target-count, .sa-target-warning) { border-radius: 999px; }
+
+/* Scrollbars support the floating-glass language without hiding affordances. */
+.sd-root :is(.sd-table-wrap, .sd-ranking-table-wrap, .sd-mobile-rank-list,
+             .sd-employee-results, .wh-table-scroll, .sa-table-scroll) { scrollbar-color: rgba(118,158,206,.58) transparent; scrollbar-width: thin; }
+.sd-root ::-webkit-scrollbar { width: 9px; height: 9px; }
+.sd-root ::-webkit-scrollbar-track { background: transparent; }
+.sd-root ::-webkit-scrollbar-thumb { background: rgba(131,164,205,.49); border-radius: 9px; border: 2px solid rgba(245,250,255,.7); }
+.sd-root ::-webkit-scrollbar-thumb:hover { background: rgba(88,136,198,.60); }
+
+/* Retain contrast, mobile keyboard behavior, date-autoscroll and table overflow. */
+@media (max-width: 767px) {
+  .sd-root {
+    background-attachment: scroll;
+    background-image:
+      radial-gradient(ellipse 115% 52% at 4% 1%, rgba(181,214,255,.60),transparent 77%),
+      radial-gradient(ellipse 90% 38% at 110% 59%,rgba(218,202,255,.41),transparent 79%),
+      linear-gradient(157deg,#f0f6ff,#eaf4fa);
+  }
+  .sd-root .sd-dashboard-topbar {
+    background: rgba(248,252,255,.88);
+    -webkit-backdrop-filter: blur(13px);
+    backdrop-filter: blur(13px);
+  }
+  .sd-root :is(.sd-panel, .sd-metric, .sd-progress-card, .sd-filterbar,
+    .sd-ranking-filters, .sa-panel, .sa-stat, .wh-filters, .wh-kpi, .wh-panel,
+    .wh-analytics, .sd-goals-toolbar) { border-radius: 16px; }
+  .sd-root .sd-dashboard-tabs { border-radius: 14px; }
+  .sd-root .sd-dashboard-tab { border-radius: 10px; }
+  .sd-root :is(.sd-employee-menu, .sd-ranking-menu) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* Accessibility and browser fallback. Effects are decoration, information remains legible. */
+@media (prefers-reduced-motion: reduce) {
+  .sd-root :is(.sd-metric, .sd-panel, .sd-dashboard-tab, .wh-kpi, .sa-stat) { transition: none; }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .sd-root :is(.sd-panel, .sd-metric, .sd-progress-card, .sd-filterbar,
+    .sd-ranking-filters, .sd-target-toolbar, .wh-panel, .wh-analytics,
+    .wh-filters, .wh-kpi, .sa-panel, .sa-stat, .sd-goals-toolbar,
+    .sd-dashboard-topbar) { background: #f6faff; }
+  .sd-root :is(.sd-employee-menu, .sd-ranking-menu) { background: #fff; }
+}
