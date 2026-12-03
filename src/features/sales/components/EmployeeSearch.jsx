@@ -16,7 +16,10 @@ export default function EmployeeSearch({ employees, value, onChange, label = 'NH
 
   useEffect(() => {
     if (!open) return;
-    searchInput.current?.focus();
+    // Mobile: mở danh sách trước, chỉ bật bàn phím khi chạm ô tìm kiếm.
+    // Desktop vẫn có thể tự focus để tìm nhanh bằng bàn phím.
+    const mobileOrTouch = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches;
+    if (!mobileOrTouch) searchInput.current?.focus();
     const outside = (event) => {
       if (!wrap.current?.contains(event.target)) setOpen(false);
     };
