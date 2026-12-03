@@ -1,0 +1,164 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import DashboardHeader from '../dashboard-shared/DashboardHeader';
+import EmployeeTargetManager from '../sales/components/EmployeeTargetManager';
+import SaleTargetManager from '../sale/SaleTargetManager';
+import { todayInBangkok } from '../sales/models/salesDashboardModel';
+import { resolveWarehouseChoice } from '../sales/utils/salesFilterStorage';
+import { fetchSalesEmployees, fetchSalesWarehouses, fetchEmployeeTargets, saveEmployeeTargets, fetchExchangeRate, salesErrorMessage } from '../../services/salesService';
+import '../sales/SalesDashboard.css';
+import './GoalsDashboard.css';
+
+const MONTH_RE = /^(20\d{2}|2100)-(0[1-9]|1[0-2])$/;
+const RATE_MODE_KEY = 'pixelalbum-sales-dashboard-rate-mode';
+
+function readRateMode() {
+  try {
+    const mode = localStorage.getItem(RATE_MODE_KEY);
+    return ['750', '780', 'online'].includes(mode) ? mode : '750';
+  } catch { return '750'; }
+}
+
+// Marketing dùng API /sales/targets, tách hẳn mục tiêu Sale.
+function MarketingGoals({ month, onMonthChange, rate, refresh }) {
+  const [warehouses, setWarehouses] = useState([]);
+  const [warehouseError, setWarehouseError] = useState('');
+  const [warehouseChoice, setWarehouseChoice] = useState(null);
+  const warehouseOptions = useMemo(() => [{ id: '', name: 'Tất cả các kho' }, ...warehouses], [warehouses]);
+  const warehouseId = resolveWarehouseChoice(warehouseChoice, warehouseOptions);
+  const [employeeState, setEmployeeState] = useState({ key: '', items: [], error: '' });
+  const [targetState, setTargetState] = useState({ month: '', targets: null, canEdit: false, error: '' });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchSalesWarehouses(controller.signal).then((items) => {
+      if (!controller.signal.aborted) { setWarehouses(items); setWarehouseError(''); }
+    }).catch((error) => {
+      if (!controller.signal.aborted) setWarehouseError(salesErrorMessage(error));
+    });
+    return () => controller.abort();
+  }, [refresh]);
+
+  useEffect(() => {
+    if (warehouseId === null) return;
+    const controller = new AbortController();
+    const key = `${warehouseId}:${month}`;
+    fetchSalesEmployees(warehouseId, month, controller.signal).then((items) => {
+      if (!controller.signal.aborted) setEmployeeState({ key, items, error: '' });
+    }).catch((error) => {
+      if (!controller.signal.aborted) setEmployeeState({ key, items: [], error: salesErrorMessage(error) });
+    });
+    return () => controller.abort();
+  }, [month, warehouseId, refresh]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchEmployeeTargets(month, controller.signal).then((result) => {
+      if (!controller.signal.aborted) setTargetState({ month, ...result, error: '' });
+    }).catch((error) => {
+      if (!controller.signal.aborted) setTargetState({ month, targets: null, canEdit: false, error: salesErrorMessage(error) });
+    });
+    return () => controller.abort();
+  }, [month, refresh]);
+
+  async function onSave(targetMonth, changes) {
+    const result = await saveEmployeeTargets(targetMonth, changes);
+    setTargetState((previous) => previous.month === targetMonth
+      ? { ...previous, targets: { ...previous.targets, ...result.targets } } : previous);
+    return result;
+  }
+
+  const rosterKey = `${warehouseId}:${month}`;
+  const employees = employeeState.key === rosterKey ? employeeState.items : [];
+  const employeeError = employeeState.key === rosterKey ? employeeState.error : '';
+  const currentTargets = targetState.month === month ? targetState : { targets: null, canEdit: false, error: '' };
+
+  return <>
+    {warehouseError && <p className="sd-alert" role="alert">Không tải được danh sách kho: {warehouseError}</p>}
+    {warehouseId === null && <p className="sd-alert sd-alert-neutral">Chưa tìm được kho VALLEY. Hãy kiểm tra danh sách kho hoặc tải lại.</p>}
+    {employeeError && <p className="sd-alert" role="alert">Không tải được nhân viên: {employeeError}</p>}
+    <EmployeeTargetManager team="marketing" employees={employees}
+      month={month} onMonthChange={onMonthChange}
+      warehouseId={warehouseId} warehouseOptions={warehouseOptions} onWarehouseChange={setWarehouseChoice}
+      targets={currentTargets.targets} legacyTargets={{}} error={currentTargets.error}
+      canEdit={currentTargets.canEdit && !currentTargets.error} onSave={onSave} rate={rate} />
+  </>;
+}
+
+export default function GoalsDashboard() {
+  const today = todayInBangkok();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const team = searchParams.get('team') === 'sale' ? 'sale' : 'marketing';
+  const requestedMonth = searchParams.get('goalMonth');
+  const [month, setMonth] = useState(() => MONTH_RE.test(requestedMonth || '') ? requestedMonth : today.slice(0, 7));
+  const [rateMode, setRateMode] = useState(readRateMode);
+  const [onlineRate, setOnlineRate] = useState(null);
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    if (MONTH_RE.test(requestedMonth || '')) setMonth((previous) => previous === requestedMonth ? previous : requestedMonth);
+  }, [requestedMonth]); // Chỉ phản hồi khi URL thay đổi từ nút điều hướng.
+
+  useEffect(() => {
+    if (rateMode !== 'online') return;
+    const controller = new AbortController();
+    fetchExchangeRate(controller.signal)
+      .then((result) => { if (!controller.signal.aborted) setOnlineRate(result.rate); })
+      .catch(() => { if (!controller.signal.aborted) setOnlineRate(null); });
+    return () => controller.abort();
+  }, [rateMode, refresh]);
+
+  const rate = rateMode === '780' ? 780 : rateMode === 'online' && onlineRate > 0 ? onlineRate : 750;
+
+  function changeTeam(value) {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.set('team', value);
+      next.set('goalMonth', month);
+      return next;
+    });
+  }
+
+  function changeMonth(value) {
+    if (!MONTH_RE.test(value)) return;
+    setMonth(value);
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.set('goalMonth', value);
+      return next;
+    }, { replace: true });
+  }
+
+  function changeRateMode(value) {
+    setRateMode(value);
+    try { localStorage.setItem(RATE_MODE_KEY, value); } catch { /* storage unavailable */ }
+  }
+
+  return <main className="sd-root sd-goals-page">
+    <DashboardHeader active="targets" />
+    <div className="sd-shell">
+      <div className="sd-heading">
+        <div><div className="sd-overline">MỤC TIÊU DOANH SỐ</div><h1>Quản lý mục tiêu nhân viên</h1></div>
+        <button type="button" className="sd-primary" onClick={() => setRefresh((n) => n + 1)}>↻ Đồng bộ mục tiêu</button>
+      </div>
+      <div className="sd-goals-team-tabs" role="group" aria-label="Chọn đội quản lý mục tiêu">
+        <button type="button" className={team === 'marketing' ? 'is-active' : ''} aria-pressed={team === 'marketing'} onClick={() => changeTeam('marketing')}>Marketing</button>
+        <button type="button" className={team === 'sale' ? 'is-active' : ''} aria-pressed={team === 'sale'} onClick={() => changeTeam('sale')}>Sale</button>
+      </div>
+      <div className="sd-goals-toolbar">
+        <label className="sd-field"><span>THÁNG MỤC TIÊU</span><input type="month" value={month} onChange={(event) => changeMonth(event.target.value)} /></label>
+        <label className="sd-field"><span>TỈ GIÁ QUY ĐỔI (VND/THB)</span>
+          <select value={rateMode} onChange={(event) => changeRateMode(event.target.value)}>
+            <option value="750">750</option><option value="780">780</option><option value="online">Trực tuyến</option>
+          </select>
+        </label>
+        <p className="sd-goals-rate-notice">{rateMode === 'online' && !(onlineRate > 0)
+          ? 'Không lấy được tỷ giá trực tuyến; đang tạm quy đổi 750 VND/THB.'
+          : `Mục tiêu Marketing và Sale được lưu độc lập. Tỷ giá hiển thị: ${rate.toLocaleString('vi-VN')} VND/THB.`}</p>
+      </div>
+      {team === 'marketing'
+        ? <MarketingGoals key="marketing" month={month} onMonthChange={changeMonth} rate={rate} refresh={refresh}/>
+        : <SaleTargetManager key="sale" month={month} onMonthChange={changeMonth} rate={rate} refresh={refresh}/>}
+    </div>
+  </main>;
+}

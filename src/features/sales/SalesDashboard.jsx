@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import EmployeeSearch from './components/EmployeeSearch';
-import EmployeeTargetManager from './components/EmployeeTargetManager';
 import SalesRanking from './components/SalesRanking';
 import DayOrdersDrawer from './components/DayOrdersDrawer';
 import {
   PROGRESS_COLORS, todayInBangkok, shiftMonth, daysInMonth, progressColor,
   buildRows, calculateSummary, groupWeeklyRows, fullWeekRange, formatChartRevenue, getEmployeeTarget,
 } from './models/salesDashboardModel';
-import { fetchSalesEmployees, fetchSalesWarehouses, fetchSalesRanking, fetchDailySales, fetchExchangeRate, fetchEmployeeTargets, saveEmployeeTargets, salesErrorMessage } from '../../services/salesService';
+import { fetchSalesEmployees, fetchSalesWarehouses, fetchSalesRanking, fetchDailySales, fetchExchangeRate, fetchEmployeeTargets, salesErrorMessage } from '../../services/salesService';
 import { SALES_FILTER_KEYS, readPersonalFilters, saveSalesFilters, resolveWarehouseChoice } from './utils/salesFilterStorage';
 import {
   readTemporaryRevenue, writeTemporaryRevenue, normalizeTemporaryRevenue,
@@ -18,7 +18,7 @@ import { fetchDailyRanks } from './dailyRanksService';
 import './SalesDashboard.css';
 import './V19_10_GOAL_MARKETING.css';
 import DashboardHeader from '../dashboard-shared/DashboardHeader';
-import { fetchSaleMarketingEmployees, fetchSaleMarketingRanking, fetchSaleMarketingDaily, fetchSaleMarketingTargets, saveSaleMarketingTargets } from '../sale/saleMarketingAdapter';
+import { fetchSaleMarketingEmployees, fetchSaleMarketingRanking, fetchSaleMarketingDaily, fetchSaleMarketingTargets } from '../sale/saleMarketingAdapter';
 
 const vi = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 const rateFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
@@ -39,11 +39,6 @@ const shortWeekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 // Cùng cách chia tuần thứ Hai–Chủ Nhật như bảng doanh số từng ngày.
 const WEEK_CHART_COLORS = ['#759BB8', '#45A199', '#9784BD', '#D29A50', '#C9757B', '#6489BD'];
 const shortDate = (date) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
-
-function readSettings() {
-  try { return JSON.parse(localStorage.getItem('pixelalbum-sales-dashboard-v1')) || {}; }
-  catch { return {}; }
-}
 
 function Icon({ type, size = 19 }) {
   const paths = {
@@ -88,7 +83,6 @@ export default function SalesDashboard({ team = 'marketing' }) {
   const [chosenEmployee, setEmployee] = useState(initialFilters.chosenEmployee);
   const [warehouseChoice, setWarehouseChoice] = useState(initialFilters.warehouseChoice);
   const [warehouseState, setWarehouseState] = useState({ items: [], error: '', loaded: false });
-  const [legacySettings] = useState(readSettings);
   const [targetState, setTargetState] = useState({ month: '', targets: null, canEdit: false, error: '' });
   const targetRequest = useRef(null);
   const dailyTableScrollRef = useRef(null);
@@ -324,13 +318,6 @@ export default function SalesDashboard({ team = 'marketing' }) {
     setEmployee(value);
   }
 
-  async function saveTargets(targetMonth, changes) {
-    const result = await (isSale ? saveSaleMarketingTargets : saveEmployeeTargets)(targetMonth, changes);
-    targetRequest.current?.abort();
-    setTargetState((previous) => previous.month === targetMonth ? { ...previous, targets: { ...previous.targets, ...result.targets } } : previous);
-    setRefresh((previous) => previous + 1);
-  }
-
   const originalRows = useMemo(() => buildRows(month, hasCurrentData && !error ? salesState.rows : []), [month, hasCurrentData, error, salesState.rows]);
   const normalizedDrafts = useMemo(() => normalizeTemporaryRevenue(currentDrafts, originalRows), [currentDrafts, originalRows]);
   const activeOverrides = isEditingRevenue ? normalizedDrafts.entries : storedOverrides;
@@ -484,13 +471,13 @@ export default function SalesDashboard({ team = 'marketing' }) {
         <button type="button" className="sd-primary" disabled={loading} onClick={() => setRefresh((n) => n + 1)}><Icon type="refresh"/> {loading ? 'Đang tải...' : 'Đồng bộ ngay'}</button>
       </div>
       <nav className="sd-mobile-only sd-mobile-nav" aria-label="Đi nhanh đến báo cáo">
-        <a href="#sd-summary">Thống kê</a><a href="#sd-daily">Theo ngày</a><a href="#sd-chart">Biểu đồ</a><a href="#sd-ranking">Xếp hạng</a><a href="#sd-goal-center">Mục tiêu</a>
+        <a href="#sd-summary">Thống kê</a><a href="#sd-daily">Theo ngày</a><a href="#sd-chart">Biểu đồ</a><a href="#sd-ranking">Xếp hạng</a><Link to={`/targets-dashboard?team=${team}&goalMonth=${month}`}>Mục tiêu</Link>
       </nav>
       <div className="sd-filterbar">
         <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={changeWarehouse} label="KHO HÀNG" noun="kho" emptyLabel="VALLEY" disabled={!warehouseState.loaded && !warehouseState.error}/>
         <EmployeeSearch employees={selectableEmployees} value={employee} onChange={changeEmployee} emptyLabel={activeError ? 'Lỗi lọc nhân viên' : noEmployees ? 'Không có doanh thu tháng này' : listReady && activeReady ? 'Chọn nhân viên' : 'Đang lọc nhân viên...'}/>
         <label className="sd-field"><span>THÁNG BÁO CÁO</span><div className="sd-month"><button aria-label="Tháng trước" type="button" onClick={() => setMonth(shiftMonth(month, -1))}><Icon type="left"/></button><input aria-label="Tháng báo cáo" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)}/><button aria-label="Tháng sau" type="button" onClick={() => setMonth(shiftMonth(month, 1))}><Icon type="right"/></button></div></label>
-        <div className="sd-field"><span>MỤC TIÊU (VND)</span><a className="sd-target-link" href="#sd-goal-center"><span>{goalLabel}</span><small>Chỉnh sửa ↓</small></a></div>
+        <div className="sd-field"><span>MỤC TIÊU (VND)</span><Link className="sd-target-link" to={`/targets-dashboard?team=${team}&goalMonth=${month}`}><span>{goalLabel}</span><small>Quản lý mục tiêu →</small></Link></div>
         <label className="sd-field sd-rate-group"><span>TỈ GIÁ (VND/THB)</span><select aria-label="Chọn tỉ giá quy đổi" value={selectedRateMode} onChange={(event) => setSelectedRateMode(event.target.value)}><option value="750">750</option><option value="online">Trực tuyến</option><option value="780">780</option></select>{onlineRateOffline && <small className="sd-fx-inline-status" role="status">{exchange?.unavailable ? 'Mất kết nối tỉ giá · đang tạm tính 750' : 'Đang tải tỉ giá · tạm tính 750'}</small>}{selectedRateMode === 'online' && hasLiveRate && exchange?.stale && <small className="sd-fx-inline-status" role="status">Đang dùng tỉ giá cũ đã lưu</small>}</label>
         <div className={`sd-status ${error ? 'sd-status-error' : ready ? 'sd-status-ok' : ''}`} role="status"><span className="sd-dot"/> {error ? 'Lỗi kết nối' : loading ? 'Đang đồng bộ' : 'Pancake POS'}<small>{hasCurrentData && !error && salesState.updatedAt ? new Date(salesState.updatedAt).toLocaleString('vi-VN', {timeZone:'Asia/Bangkok'}) : 'Tự tải mỗi 1 phút'}</small></div>
       </div>
@@ -524,7 +511,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
 
       <div className="sd-main-grid">
         <section className="sd-panel sd-table-panel" id="sd-daily">
-          <div className="sd-section-heading sd-revenue-header"><div><h2>Tiền hàng từng ngày</h2>{(isEditingRevenue || adjustedDates > 0) && <small className="sd-temporary-subtitle">{isEditingRevenue ? 'Đang nhập thử · chưa lưu' : `${adjustedDates} ngày đã chỉnh tạm`}</small>}</div>
+          <div className="sd-section-heading sd-revenue-header"><div><h2>Tiền hàng từng ngày</h2><p className="sd-detail-hint">Nhấn vào <strong>ngày</strong> để xem chi tiết đơn hàng.</p>{(isEditingRevenue || adjustedDates > 0) && <small className="sd-temporary-subtitle">{isEditingRevenue ? 'Đang nhập thử · chưa lưu' : `${adjustedDates} ngày đã chỉnh tạm`}</small>}</div>
             <div className="sd-revenue-actions">
               {canEditTemporaryRevenue && (isEditingRevenue ? <>
                 <button type="button" className="sd-primary sd-revenue-save" disabled={normalizedDrafts.invalidDates.length > 0} onClick={saveTemporaryEdits}><Icon type="check" size={16}/> Lưu tạm</button>
@@ -594,7 +581,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
           </section>
       </div>
       <section className="sd-panel sd-chart-panel" id="sd-chart">
-        <div className="sd-section-heading"><div><h2>Biểu đồ tiền hàng</h2></div><span className="sd-chart-unit">฿</span></div>
+        <div className="sd-section-heading"><div><h2>Biểu đồ tiền hàng</h2><p className="sd-detail-hint">Nhấn vào <strong>cột</strong> để xem chi tiết đơn hàng theo ngày.</p></div><span className="sd-chart-unit">฿</span></div>
         <div className="sd-chart-guides" aria-label="Đường tham chiếu biểu đồ (THB)">
           {chartGuides.averageThb !== null && <span className="sd-chart-guide-key"><i className="sd-chart-guide-swatch sd-chart-guide-average"/><span>Trung bình tiền hàng/ngày</span><strong>{thb(Math.round(chartGuides.averageThb))}</strong></span>}
           {chartGuides.neededThb !== null && <span className="sd-chart-guide-key"><i className="sd-chart-guide-swatch sd-chart-guide-needed"/><span>Mỗi ngày cần</span><strong>{thb(Math.round(chartGuides.neededThb))}</strong></span>}
@@ -626,14 +613,6 @@ export default function SalesDashboard({ team = 'marketing' }) {
         </div>
       </section>
       <SalesRanking key={team} team={team} warehouseOptions={warehouseOptions} refresh={refresh} rate={rate}/>
-      <div className="sd-goal-center" id="sd-goal-center">
-        <div className="sd-goal-center-top"><strong>Quản lý mục tiêu {isSale ? 'Sale' : 'Marketing'}</strong></div>
-        <EmployeeTargetManager key={team} team={team} employees={isSale ? employees.filter((person) => person.id !== '__unassigned__') : employees} month={month} onMonthChange={setMonth}
-          warehouseId={warehouseId} warehouseOptions={warehouseOptions} onWarehouseChange={changeWarehouse}
-          targets={monthTargets} legacyTargets={isSale ? {} : legacySettings.targets} error={targetError}
-          canEdit={targetState.month === month && targetState.canEdit && !targetError}
-          onSave={saveTargets} rate={rate}/>
-      </div>
     </div>
     <DayOrdersDrawer date={selectedDay} onClose={closeDayOrders} employeeId={employee} employeeName={detailEmployee?.name || ''}
       team={team} today={today} warehouseOptions={warehouseOptions} daySummary={detailRow}/>

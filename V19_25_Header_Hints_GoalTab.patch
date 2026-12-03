@@ -1,0 +1,405 @@
+diff --git a/src/App.jsx b/src/App.jsx
+--- a/src/App.jsx
++++ b/src/App.jsx
+@@ -20,6 +20,7 @@
+ import SalesDashboard from "./features/sales/SalesDashboard";
+ import SaleDashboard from './features/sale/SaleDashboard';
+ import WarehouseDashboard from './features/warehouse/WarehouseDashboard';
++import GoalsDashboard from './features/goals/GoalsDashboard';
+ import VisitorLocationDialog from "./components/VisitorLocationDialog";
+ import { getVisitorLocationPreference, saveVisitorLocationPreference, clearVisitorLocation, getVisitorLocation, VISITOR_LOCATION_KEY } from "./services/visitorLocation";
+ 
+@@ -63,6 +64,7 @@
+         <Route path="/sales-dashboard" element={<SalesDashboard />} />
+         <Route path="/sale-dashboard" element={<SaleDashboard />} />
+         <Route path="/warehouse-dashboard" element={<WarehouseDashboard />} />
++        <Route path="/targets-dashboard" element={<GoalsDashboard />} />
+         <Route path="/" element={<Home locationChoice={locationChoice} onReviewLocation={openLocationSettings} />} />
+ 
+         <Route
+diff --git a/src/features/dashboard-shared/DashboardHeader.jsx b/src/features/dashboard-shared/DashboardHeader.jsx
+--- a/src/features/dashboard-shared/DashboardHeader.jsx
++++ b/src/features/dashboard-shared/DashboardHeader.jsx
+@@ -4,7 +4,7 @@
+ export default function DashboardHeader({ active = 'marketing' }) {
+   return <header className="sd-topbar sd-dashboard-topbar">
+     <div className="sd-brand sd-dashboard-brand">
+-      <strong>DASHBOARD</strong>
++      <strong className="sd-dashboard-desktop-title">DASHBOARD BY NGUYỄN TUẤN HÙNG (PIXEL)</strong><strong className="sd-dashboard-mobile-title">DASHBOARD</strong>
+     </div>
+     <nav className="sd-dashboard-tabs" aria-label="Chuyển tab báo cáo">
+       <NavLink to="/sales-dashboard" end className={({ isActive }) => `sd-dashboard-tab ${isActive || (active === 'marketing' && typeof window === 'undefined') ? 'is-active' : ''}`}>
+@@ -16,6 +16,9 @@
+       <NavLink to="/sale-dashboard" end className={({ isActive }) => `sd-dashboard-tab ${isActive || (active === 'sale' && typeof window === 'undefined') ? 'is-active' : ''}`}>
+         <span className="sd-tab-icon" aria-hidden="true">▥</span> Sale
+       </NavLink>
++      <NavLink to="/targets-dashboard" className={({ isActive }) => `sd-dashboard-tab ${isActive || (active === 'targets' && typeof window === 'undefined') ? 'is-active' : ''}`}>
++        <span className="sd-tab-icon" aria-hidden="true">◎</span> Mục tiêu
++      </NavLink>
+     </nav>
+     <Link className="sd-back sd-dashboard-back" to="/admin"><span aria-hidden="true">←</span> Quản trị</Link>
+   </header>;
+diff --git a/src/features/dashboard-shared/DashboardHeader.css b/src/features/dashboard-shared/DashboardHeader.css
+--- a/src/features/dashboard-shared/DashboardHeader.css
++++ b/src/features/dashboard-shared/DashboardHeader.css
+@@ -8,3 +8,21 @@
+ .sd-tab-icon { font-size:15px; font-weight:800; line-height:1; }
+ .sd-dashboard-back { flex-shrink:0; }
+ @media (max-width:740px) { .sd-dashboard-topbar { column-gap:10px; row-gap:10px; } .sd-dashboard-brand { flex:1; } .sd-dashboard-back { font-size:12px; } .sd-dashboard-tabs { order:3; width:100%; margin-left:0; } .sd-dashboard-tab { flex:1; padding:11px 8px; font-size:13px; } }
++
++/* V19.25: Tên đầy đủ chỉ xuất hiện trên desktop; màn hình hẹp hiển thị DASHBOARD. */
++.sd-dashboard-brand { min-width:0; }
++.sd-dashboard-desktop-title { display:block; white-space:normal; font-size:clamp(12px,1.1vw,16px)!important; font-weight:800; letter-spacing:-.025em; }
++.sd-dashboard-mobile-title { display:none; }
++.sd-dashboard-tabs { min-width:0; }
++@media (min-width:741px) and (max-width:1090px) {
++  .sd-dashboard-topbar { gap:10px; }
++  .sd-dashboard-tab { padding:8px 10px; font-size:12px; gap:4px; }
++  .sd-dashboard-brand { max-width:310px; }
++}
++@media (max-width:740px) {
++  .sd-dashboard-desktop-title { display:none; }
++  .sd-dashboard-mobile-title { display:block; font-size:16px!important; }
++  .sd-dashboard-tab { gap:4px; padding:10px 5px; font-size:clamp(10px,2.8vw,13px); }
++  .sd-dashboard-tabs { width:100%; }
++  .sd-tab-icon { font-size:12px; }
++}
+diff --git a/src/features/sales/SalesDashboard.jsx b/src/features/sales/SalesDashboard.jsx
+--- a/src/features/sales/SalesDashboard.jsx
++++ b/src/features/sales/SalesDashboard.jsx
+@@ -1,13 +1,13 @@
+ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
++import { Link } from 'react-router-dom';
+ import EmployeeSearch from './components/EmployeeSearch';
+-import EmployeeTargetManager from './components/EmployeeTargetManager';
+ import SalesRanking from './components/SalesRanking';
+ import DayOrdersDrawer from './components/DayOrdersDrawer';
+ import {
+   PROGRESS_COLORS, todayInBangkok, shiftMonth, daysInMonth, progressColor,
+   buildRows, calculateSummary, groupWeeklyRows, fullWeekRange, formatChartRevenue, getEmployeeTarget,
+ } from './models/salesDashboardModel';
+-import { fetchSalesEmployees, fetchSalesWarehouses, fetchSalesRanking, fetchDailySales, fetchExchangeRate, fetchEmployeeTargets, saveEmployeeTargets, salesErrorMessage } from '../../services/salesService';
++import { fetchSalesEmployees, fetchSalesWarehouses, fetchSalesRanking, fetchDailySales, fetchExchangeRate, fetchEmployeeTargets, salesErrorMessage } from '../../services/salesService';
+ import { SALES_FILTER_KEYS, readPersonalFilters, saveSalesFilters, resolveWarehouseChoice } from './utils/salesFilterStorage';
+ import {
+   readTemporaryRevenue, writeTemporaryRevenue, normalizeTemporaryRevenue,
+@@ -18,7 +18,7 @@
+ import './SalesDashboard.css';
+ import './V19_10_GOAL_MARKETING.css';
+ import DashboardHeader from '../dashboard-shared/DashboardHeader';
+-import { fetchSaleMarketingEmployees, fetchSaleMarketingRanking, fetchSaleMarketingDaily, fetchSaleMarketingTargets, saveSaleMarketingTargets } from '../sale/saleMarketingAdapter';
++import { fetchSaleMarketingEmployees, fetchSaleMarketingRanking, fetchSaleMarketingDaily, fetchSaleMarketingTargets } from '../sale/saleMarketingAdapter';
+ 
+ const vi = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
+ const rateFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+@@ -40,11 +40,6 @@
+ const WEEK_CHART_COLORS = ['#759BB8', '#45A199', '#9784BD', '#D29A50', '#C9757B', '#6489BD'];
+ const shortDate = (date) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+ 
+-function readSettings() {
+-  try { return JSON.parse(localStorage.getItem('pixelalbum-sales-dashboard-v1')) || {}; }
+-  catch { return {}; }
+-}
+-
+ function Icon({ type, size = 19 }) {
+   const paths = {
+     chart: <><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-7"/></>,
+@@ -88,7 +83,6 @@
+   const [chosenEmployee, setEmployee] = useState(initialFilters.chosenEmployee);
+   const [warehouseChoice, setWarehouseChoice] = useState(initialFilters.warehouseChoice);
+   const [warehouseState, setWarehouseState] = useState({ items: [], error: '', loaded: false });
+-  const [legacySettings] = useState(readSettings);
+   const [targetState, setTargetState] = useState({ month: '', targets: null, canEdit: false, error: '' });
+   const targetRequest = useRef(null);
+   const dailyTableScrollRef = useRef(null);
+@@ -324,13 +318,6 @@
+     setEmployee(value);
+   }
+ 
+-  async function saveTargets(targetMonth, changes) {
+-    const result = await (isSale ? saveSaleMarketingTargets : saveEmployeeTargets)(targetMonth, changes);
+-    targetRequest.current?.abort();
+-    setTargetState((previous) => previous.month === targetMonth ? { ...previous, targets: { ...previous.targets, ...result.targets } } : previous);
+-    setRefresh((previous) => previous + 1);
+-  }
+-
+   const originalRows = useMemo(() => buildRows(month, hasCurrentData && !error ? salesState.rows : []), [month, hasCurrentData, error, salesState.rows]);
+   const normalizedDrafts = useMemo(() => normalizeTemporaryRevenue(currentDrafts, originalRows), [currentDrafts, originalRows]);
+   const activeOverrides = isEditingRevenue ? normalizedDrafts.entries : storedOverrides;
+@@ -484,13 +471,13 @@
+         <button type="button" className="sd-primary" disabled={loading} onClick={() => setRefresh((n) => n + 1)}><Icon type="refresh"/> {loading ? 'Đang tải...' : 'Đồng bộ ngay'}</button>
+       </div>
+       <nav className="sd-mobile-only sd-mobile-nav" aria-label="Đi nhanh đến báo cáo">
+-        <a href="#sd-summary">Thống kê</a><a href="#sd-daily">Theo ngày</a><a href="#sd-chart">Biểu đồ</a><a href="#sd-ranking">Xếp hạng</a><a href="#sd-goal-center">Mục tiêu</a>
++        <a href="#sd-summary">Thống kê</a><a href="#sd-daily">Theo ngày</a><a href="#sd-chart">Biểu đồ</a><a href="#sd-ranking">Xếp hạng</a><Link to={`/targets-dashboard?team=${team}&goalMonth=${month}`}>Mục tiêu</Link>
+       </nav>
+       <div className="sd-filterbar">
+         <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={changeWarehouse} label="KHO HÀNG" noun="kho" emptyLabel="VALLEY" disabled={!warehouseState.loaded && !warehouseState.error}/>
+         <EmployeeSearch employees={selectableEmployees} value={employee} onChange={changeEmployee} emptyLabel={activeError ? 'Lỗi lọc nhân viên' : noEmployees ? 'Không có doanh thu tháng này' : listReady && activeReady ? 'Chọn nhân viên' : 'Đang lọc nhân viên...'}/>
+         <label className="sd-field"><span>THÁNG BÁO CÁO</span><div className="sd-month"><button aria-label="Tháng trước" type="button" onClick={() => setMonth(shiftMonth(month, -1))}><Icon type="left"/></button><input aria-label="Tháng báo cáo" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)}/><button aria-label="Tháng sau" type="button" onClick={() => setMonth(shiftMonth(month, 1))}><Icon type="right"/></button></div></label>
+-        <div className="sd-field"><span>MỤC TIÊU (VND)</span><a className="sd-target-link" href="#sd-goal-center"><span>{goalLabel}</span><small>Chỉnh sửa ↓</small></a></div>
++        <div className="sd-field"><span>MỤC TIÊU (VND)</span><Link className="sd-target-link" to={`/targets-dashboard?team=${team}&goalMonth=${month}`}><span>{goalLabel}</span><small>Quản lý mục tiêu →</small></Link></div>
+         <label className="sd-field sd-rate-group"><span>TỈ GIÁ (VND/THB)</span><select aria-label="Chọn tỉ giá quy đổi" value={selectedRateMode} onChange={(event) => setSelectedRateMode(event.target.value)}><option value="750">750</option><option value="online">Trực tuyến</option><option value="780">780</option></select>{onlineRateOffline && <small className="sd-fx-inline-status" role="status">{exchange?.unavailable ? 'Mất kết nối tỉ giá · đang tạm tính 750' : 'Đang tải tỉ giá · tạm tính 750'}</small>}{selectedRateMode === 'online' && hasLiveRate && exchange?.stale && <small className="sd-fx-inline-status" role="status">Đang dùng tỉ giá cũ đã lưu</small>}</label>
+         <div className={`sd-status ${error ? 'sd-status-error' : ready ? 'sd-status-ok' : ''}`} role="status"><span className="sd-dot"/> {error ? 'Lỗi kết nối' : loading ? 'Đang đồng bộ' : 'Pancake POS'}<small>{hasCurrentData && !error && salesState.updatedAt ? new Date(salesState.updatedAt).toLocaleString('vi-VN', {timeZone:'Asia/Bangkok'}) : 'Tự tải mỗi 1 phút'}</small></div>
+       </div>
+@@ -524,7 +511,7 @@
+ 
+       <div className="sd-main-grid">
+         <section className="sd-panel sd-table-panel" id="sd-daily">
+-          <div className="sd-section-heading sd-revenue-header"><div><h2>Tiền hàng từng ngày</h2>{(isEditingRevenue || adjustedDates > 0) && <small className="sd-temporary-subtitle">{isEditingRevenue ? 'Đang nhập thử · chưa lưu' : `${adjustedDates} ngày đã chỉnh tạm`}</small>}</div>
++          <div className="sd-section-heading sd-revenue-header"><div><h2>Tiền hàng từng ngày</h2><p className="sd-detail-hint">Nhấn vào <strong>ngày</strong> để xem chi tiết đơn hàng.</p>{(isEditingRevenue || adjustedDates > 0) && <small className="sd-temporary-subtitle">{isEditingRevenue ? 'Đang nhập thử · chưa lưu' : `${adjustedDates} ngày đã chỉnh tạm`}</small>}</div>
+             <div className="sd-revenue-actions">
+               {canEditTemporaryRevenue && (isEditingRevenue ? <>
+                 <button type="button" className="sd-primary sd-revenue-save" disabled={normalizedDrafts.invalidDates.length > 0} onClick={saveTemporaryEdits}><Icon type="check" size={16}/> Lưu tạm</button>
+@@ -594,7 +581,7 @@
+           </section>
+       </div>
+       <section className="sd-panel sd-chart-panel" id="sd-chart">
+-        <div className="sd-section-heading"><div><h2>Biểu đồ tiền hàng</h2></div><span className="sd-chart-unit">฿</span></div>
++        <div className="sd-section-heading"><div><h2>Biểu đồ tiền hàng</h2><p className="sd-detail-hint">Nhấn vào <strong>cột</strong> để xem chi tiết đơn hàng theo ngày.</p></div><span className="sd-chart-unit">฿</span></div>
+         <div className="sd-chart-guides" aria-label="Đường tham chiếu biểu đồ (THB)">
+           {chartGuides.averageThb !== null && <span className="sd-chart-guide-key"><i className="sd-chart-guide-swatch sd-chart-guide-average"/><span>Trung bình tiền hàng/ngày</span><strong>{thb(Math.round(chartGuides.averageThb))}</strong></span>}
+           {chartGuides.neededThb !== null && <span className="sd-chart-guide-key"><i className="sd-chart-guide-swatch sd-chart-guide-needed"/><span>Mỗi ngày cần</span><strong>{thb(Math.round(chartGuides.neededThb))}</strong></span>}
+@@ -626,14 +613,6 @@
+         </div>
+       </section>
+       <SalesRanking key={team} team={team} warehouseOptions={warehouseOptions} refresh={refresh} rate={rate}/>
+-      <div className="sd-goal-center" id="sd-goal-center">
+-        <div className="sd-goal-center-top"><strong>Quản lý mục tiêu {isSale ? 'Sale' : 'Marketing'}</strong></div>
+-        <EmployeeTargetManager key={team} team={team} employees={isSale ? employees.filter((person) => person.id !== '__unassigned__') : employees} month={month} onMonthChange={setMonth}
+-          warehouseId={warehouseId} warehouseOptions={warehouseOptions} onWarehouseChange={changeWarehouse}
+-          targets={monthTargets} legacyTargets={isSale ? {} : legacySettings.targets} error={targetError}
+-          canEdit={targetState.month === month && targetState.canEdit && !targetError}
+-          onSave={saveTargets} rate={rate}/>
+-      </div>
+     </div>
+     <DayOrdersDrawer date={selectedDay} onClose={closeDayOrders} employeeId={employee} employeeName={detailEmployee?.name || ''}
+       team={team} today={today} warehouseOptions={warehouseOptions} daySummary={detailRow}/>
+diff --git a/src/features/goals/GoalsDashboard.jsx b/src/features/goals/GoalsDashboard.jsx
+new file mode 100644
+--- /dev/null
++++ b/src/features/goals/GoalsDashboard.jsx
+@@ -0,0 +1,164 @@
++import { useEffect, useMemo, useState } from 'react';
++import { useSearchParams } from 'react-router-dom';
++import DashboardHeader from '../dashboard-shared/DashboardHeader';
++import EmployeeTargetManager from '../sales/components/EmployeeTargetManager';
++import SaleTargetManager from '../sale/SaleTargetManager';
++import { todayInBangkok } from '../sales/models/salesDashboardModel';
++import { resolveWarehouseChoice } from '../sales/utils/salesFilterStorage';
++import { fetchSalesEmployees, fetchSalesWarehouses, fetchEmployeeTargets, saveEmployeeTargets, fetchExchangeRate, salesErrorMessage } from '../../services/salesService';
++import '../sales/SalesDashboard.css';
++import './GoalsDashboard.css';
++
++const MONTH_RE = /^(20\d{2}|2100)-(0[1-9]|1[0-2])$/;
++const RATE_MODE_KEY = 'pixelalbum-sales-dashboard-rate-mode';
++
++function readRateMode() {
++  try {
++    const mode = localStorage.getItem(RATE_MODE_KEY);
++    return ['750', '780', 'online'].includes(mode) ? mode : '750';
++  } catch { return '750'; }
++}
++
++// Marketing dùng API /sales/targets, tách hẳn mục tiêu Sale.
++function MarketingGoals({ month, onMonthChange, rate, refresh }) {
++  const [warehouses, setWarehouses] = useState([]);
++  const [warehouseError, setWarehouseError] = useState('');
++  const [warehouseChoice, setWarehouseChoice] = useState(null);
++  const warehouseOptions = useMemo(() => [{ id: '', name: 'Tất cả các kho' }, ...warehouses], [warehouses]);
++  const warehouseId = resolveWarehouseChoice(warehouseChoice, warehouseOptions);
++  const [employeeState, setEmployeeState] = useState({ key: '', items: [], error: '' });
++  const [targetState, setTargetState] = useState({ month: '', targets: null, canEdit: false, error: '' });
++
++  useEffect(() => {
++    const controller = new AbortController();
++    fetchSalesWarehouses(controller.signal).then((items) => {
++      if (!controller.signal.aborted) { setWarehouses(items); setWarehouseError(''); }
++    }).catch((error) => {
++      if (!controller.signal.aborted) setWarehouseError(salesErrorMessage(error));
++    });
++    return () => controller.abort();
++  }, [refresh]);
++
++  useEffect(() => {
++    if (warehouseId === null) return;
++    const controller = new AbortController();
++    const key = `${warehouseId}:${month}`;
++    fetchSalesEmployees(warehouseId, month, controller.signal).then((items) => {
++      if (!controller.signal.aborted) setEmployeeState({ key, items, error: '' });
++    }).catch((error) => {
++      if (!controller.signal.aborted) setEmployeeState({ key, items: [], error: salesErrorMessage(error) });
++    });
++    return () => controller.abort();
++  }, [month, warehouseId, refresh]);
++
++  useEffect(() => {
++    const controller = new AbortController();
++    fetchEmployeeTargets(month, controller.signal).then((result) => {
++      if (!controller.signal.aborted) setTargetState({ month, ...result, error: '' });
++    }).catch((error) => {
++      if (!controller.signal.aborted) setTargetState({ month, targets: null, canEdit: false, error: salesErrorMessage(error) });
++    });
++    return () => controller.abort();
++  }, [month, refresh]);
++
++  async function onSave(targetMonth, changes) {
++    const result = await saveEmployeeTargets(targetMonth, changes);
++    setTargetState((previous) => previous.month === targetMonth
++      ? { ...previous, targets: { ...previous.targets, ...result.targets } } : previous);
++    return result;
++  }
++
++  const rosterKey = `${warehouseId}:${month}`;
++  const employees = employeeState.key === rosterKey ? employeeState.items : [];
++  const employeeError = employeeState.key === rosterKey ? employeeState.error : '';
++  const currentTargets = targetState.month === month ? targetState : { targets: null, canEdit: false, error: '' };
++
++  return <>
++    {warehouseError && <p className="sd-alert" role="alert">Không tải được danh sách kho: {warehouseError}</p>}
++    {warehouseId === null && <p className="sd-alert sd-alert-neutral">Chưa tìm được kho VALLEY. Hãy kiểm tra danh sách kho hoặc tải lại.</p>}
++    {employeeError && <p className="sd-alert" role="alert">Không tải được nhân viên: {employeeError}</p>}
++    <EmployeeTargetManager team="marketing" employees={employees}
++      month={month} onMonthChange={onMonthChange}
++      warehouseId={warehouseId} warehouseOptions={warehouseOptions} onWarehouseChange={setWarehouseChoice}
++      targets={currentTargets.targets} legacyTargets={{}} error={currentTargets.error}
++      canEdit={currentTargets.canEdit && !currentTargets.error} onSave={onSave} rate={rate} />
++  </>;
++}
++
++export default function GoalsDashboard() {
++  const today = todayInBangkok();
++  const [searchParams, setSearchParams] = useSearchParams();
++  const team = searchParams.get('team') === 'sale' ? 'sale' : 'marketing';
++  const requestedMonth = searchParams.get('goalMonth');
++  const [month, setMonth] = useState(() => MONTH_RE.test(requestedMonth || '') ? requestedMonth : today.slice(0, 7));
++  const [rateMode, setRateMode] = useState(readRateMode);
++  const [onlineRate, setOnlineRate] = useState(null);
++  const [refresh, setRefresh] = useState(0);
++
++  useEffect(() => {
++    if (MONTH_RE.test(requestedMonth || '')) setMonth((previous) => previous === requestedMonth ? previous : requestedMonth);
++  }, [requestedMonth]); // Chỉ phản hồi khi URL thay đổi từ nút điều hướng.
++
++  useEffect(() => {
++    if (rateMode !== 'online') return;
++    const controller = new AbortController();
++    fetchExchangeRate(controller.signal)
++      .then((result) => { if (!controller.signal.aborted) setOnlineRate(result.rate); })
++      .catch(() => { if (!controller.signal.aborted) setOnlineRate(null); });
++    return () => controller.abort();
++  }, [rateMode, refresh]);
++
++  const rate = rateMode === '780' ? 780 : rateMode === 'online' && onlineRate > 0 ? onlineRate : 750;
++
++  function changeTeam(value) {
++    setSearchParams((previous) => {
++      const next = new URLSearchParams(previous);
++      next.set('team', value);
++      next.set('goalMonth', month);
++      return next;
++    });
++  }
++
++  function changeMonth(value) {
++    if (!MONTH_RE.test(value)) return;
++    setMonth(value);
++    setSearchParams((previous) => {
++      const next = new URLSearchParams(previous);
++      next.set('goalMonth', value);
++      return next;
++    }, { replace: true });
++  }
++
++  function changeRateMode(value) {
++    setRateMode(value);
++    try { localStorage.setItem(RATE_MODE_KEY, value); } catch { /* storage unavailable */ }
++  }
++
++  return <main className="sd-root sd-goals-page">
++    <DashboardHeader active="targets" />
++    <div className="sd-shell">
++      <div className="sd-heading">
++        <div><div className="sd-overline">MỤC TIÊU DOANH SỐ</div><h1>Quản lý mục tiêu nhân viên</h1></div>
++        <button type="button" className="sd-primary" onClick={() => setRefresh((n) => n + 1)}>↻ Đồng bộ mục tiêu</button>
++      </div>
++      <div className="sd-goals-team-tabs" role="group" aria-label="Chọn đội quản lý mục tiêu">
++        <button type="button" className={team === 'marketing' ? 'is-active' : ''} aria-pressed={team === 'marketing'} onClick={() => changeTeam('marketing')}>Marketing</button>
++        <button type="button" className={team === 'sale' ? 'is-active' : ''} aria-pressed={team === 'sale'} onClick={() => changeTeam('sale')}>Sale</button>
++      </div>
++      <div className="sd-goals-toolbar">
++        <label className="sd-field"><span>THÁNG MỤC TIÊU</span><input type="month" value={month} onChange={(event) => changeMonth(event.target.value)} /></label>
++        <label className="sd-field"><span>TỈ GIÁ QUY ĐỔI (VND/THB)</span>
++          <select value={rateMode} onChange={(event) => changeRateMode(event.target.value)}>
++            <option value="750">750</option><option value="780">780</option><option value="online">Trực tuyến</option>
++          </select>
++        </label>
++        <p className="sd-goals-rate-notice">{rateMode === 'online' && !(onlineRate > 0)
++          ? 'Không lấy được tỷ giá trực tuyến; đang tạm quy đổi 750 VND/THB.'
++          : `Mục tiêu Marketing và Sale được lưu độc lập. Tỷ giá hiển thị: ${rate.toLocaleString('vi-VN')} VND/THB.`}</p>
++      </div>
++      {team === 'marketing'
++        ? <MarketingGoals key="marketing" month={month} onMonthChange={changeMonth} rate={rate} refresh={refresh}/>
++        : <SaleTargetManager key="sale" month={month} onMonthChange={changeMonth} rate={rate} refresh={refresh}/>}
++    </div>
++  </main>;
++}
+diff --git a/src/features/goals/GoalsDashboard.css b/src/features/goals/GoalsDashboard.css
+new file mode 100644
+--- /dev/null
++++ b/src/features/goals/GoalsDashboard.css
+@@ -0,0 +1,33 @@
++/* Trang quản lý mục tiêu riêng, dùng chung styles sales dashboard. */
++.sd-goals-page .sd-heading { margin-bottom:18px; }
++.sd-goals-team-tabs {
++  display:inline-flex; gap:5px; padding:5px;
++  border:1px solid #dbe5f1; background:#eef3fa; border-radius:13px;
++  margin-bottom:17px;
++}
++.sd-goals-team-tabs button {
++  border:0; background:transparent; color:#526581;
++  border-radius:9px; padding:11px 25px; min-height:43px;
++  font:inherit; font-weight:800; cursor:pointer;
++}
++.sd-goals-team-tabs button.is-active { background:#2563eb; color:white; box-shadow:0 2px 8px #235deb30; }
++.sd-goals-team-tabs button:focus-visible { outline:3px solid #aac8ff; outline-offset:2px; }
++.sd-goals-toolbar {
++  display:grid; grid-template-columns:minmax(180px,230px) minmax(210px,260px) minmax(0,1fr);
++  align-items:end; gap:14px; padding:16px 18px; margin-bottom:16px;
++  background:white; border:1px solid #e0e8f2; border-radius:13px;
++}
++.sd-goals-toolbar .sd-field { min-width:0; }
++.sd-goals-toolbar .sd-field input,
++.sd-goals-toolbar .sd-field select { width:100%; min-height:43px; }
++.sd-goals-rate-notice {
++  color:#64748b; font-size:12px; margin:0; line-height:1.5; align-self:center;
++}
++.sd-goals-page .sd-target-manager { margin-top:0; }
++.sd-goals-page .sa-goal-admin { margin-top:0; }
++@media (max-width:767px) {
++  .sd-goals-team-tabs { display:flex; width:100%; }
++  .sd-goals-team-tabs button { flex:1; }
++  .sd-goals-toolbar { grid-template-columns:minmax(0,1fr); padding:12px; gap:10px; }
++  .sd-goals-rate-notice { font-size:11px; }
++}
+diff --git a/src/features/sales/SalesDashboard.css b/src/features/sales/SalesDashboard.css
+--- a/src/features/sales/SalesDashboard.css
++++ b/src/features/sales/SalesDashboard.css
+@@ -890,3 +890,9 @@
+   .sd-target-person .sd-ranking-avatar { flex-basis:38px; width:38px; height:38px; }
+   .sd-employee-option-person { gap:10px; }
+ }
++
++/* V19.25: Chú thích tương tác mở chi tiết đơn hàng. */
++.sd-detail-hint { display:flex; align-items:center; gap:4px; margin:5px 0 0; font-size:12px; line-height:1.5; color:#64748b; }
++.sd-detail-hint::before { content:'ⓘ'; color:#2563eb; font-size:13px; margin-right:3px; }
++.sd-detail-hint strong { color:#245a9a; font-weight:750; }
++@media (max-width:767px) { .sd-detail-hint { font-size:11px; line-height:1.45; flex-wrap:wrap; } }
+diff --git a/src/features/sale/SaleTargetManager.jsx b/src/features/sale/SaleTargetManager.jsx
+--- a/src/features/sale/SaleTargetManager.jsx
++++ b/src/features/sale/SaleTargetManager.jsx
+@@ -81,3 +81,3 @@
+-    <EmployeeTargetManager key="sale-target-manager" employees={employees} month={month} onMonthChange={onMonthChange}
++    <EmployeeTargetManager key="sale-target-manager" team="sale" employees={employees} month={month} onMonthChange={onMonthChange}
+       warehouseId={warehouse} warehouseOptions={warehouses} onWarehouseChange={setWarehouse}
+       targets={state.month===month?state.targets:null} legacyTargets={{}}
