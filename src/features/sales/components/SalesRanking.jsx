@@ -22,7 +22,10 @@ function MultiEmployees({ employees, selected, onChange, disabled }) {
   return <div className="sd-field sd-ranking-people">
     <span>NHÂN VIÊN (CHỌN NHIỀU)</span>
     <details className="sd-ranking-picker" onToggle={(e) => { if (!e.currentTarget.open) setQuery(''); }}>
-      <summary aria-disabled={disabled}>{disabled ? 'Chưa tải nhân viên' : selected === null ? `Tất cả nhân viên (${count})` : `Đã chọn ${count}/${employees.length} nhân viên`} <span aria-hidden="true">⌄</span></summary>
+      <summary aria-disabled={disabled}>
+        <span className="sd-ranking-picker-label">{disabled ? 'Chưa tải nhân viên' : selected === null ? `Tất cả nhân viên (${count})` : `Đã chọn ${count}/${employees.length} nhân viên`}</span>
+        <svg className="sd-ranking-picker-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
       <div className="sd-ranking-menu">
         <input type="search" placeholder="Tìm tên nhân viên..." aria-label="Tìm nhiều nhân viên" value={query} onChange={(e) => setQuery(e.target.value)} />
         <div className="sd-ranking-actions"><button type="button" disabled={disabled} onClick={() => onChange(null)}>Chọn tất cả</button><button type="button" disabled={disabled} onClick={() => onChange([])}>Bỏ chọn tất cả</button></div>

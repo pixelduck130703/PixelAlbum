@@ -48,3 +48,13 @@
     display: block;
   }
 }
+
+
+/* V19.33 — Giữ tên header mobile trên một hàng ngay cả màn hình hẹp. */
+@media (max-width: 740px) {
+  .sd-dashboard-brand strong.sd-dashboard-mobile-title {
+    font-size: clamp(12px, 3.6vw, 16px) !important;
+    letter-spacing: -0.025em;
+    white-space: nowrap;
+  }
+}
