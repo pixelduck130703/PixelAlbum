@@ -1,0 +1,33 @@
+/* Trang quản lý mục tiêu riêng, dùng chung styles sales dashboard. */
+.sd-goals-page .sd-heading { margin-bottom:18px; }
+.sd-goals-team-tabs {
+  display:inline-flex; gap:5px; padding:5px;
+  border:1px solid #dbe5f1; background:#eef3fa; border-radius:13px;
+  margin-bottom:17px;
+}
+.sd-goals-team-tabs button {
+  border:0; background:transparent; color:#526581;
+  border-radius:9px; padding:11px 25px; min-height:43px;
+  font:inherit; font-weight:800; cursor:pointer;
+}
+.sd-goals-team-tabs button.is-active { background:#2563eb; color:white; box-shadow:0 2px 8px #235deb30; }
+.sd-goals-team-tabs button:focus-visible { outline:3px solid #aac8ff; outline-offset:2px; }
+.sd-goals-toolbar {
+  display:grid; grid-template-columns:minmax(180px,230px) minmax(210px,260px) minmax(0,1fr);
+  align-items:end; gap:14px; padding:16px 18px; margin-bottom:16px;
+  background:white; border:1px solid #e0e8f2; border-radius:13px;
+}
+.sd-goals-toolbar .sd-field { min-width:0; }
+.sd-goals-toolbar .sd-field input,
+.sd-goals-toolbar .sd-field select { width:100%; min-height:43px; }
+.sd-goals-rate-notice {
+  color:#64748b; font-size:12px; margin:0; line-height:1.5; align-self:center;
+}
+.sd-goals-page .sd-target-manager { margin-top:0; }
+.sd-goals-page .sa-goal-admin { margin-top:0; }
+@media (max-width:767px) {
+  .sd-goals-team-tabs { display:flex; width:100%; }
+  .sd-goals-team-tabs button { flex:1; }
+  .sd-goals-toolbar { grid-template-columns:minmax(0,1fr); padding:12px; gap:10px; }
+  .sd-goals-rate-notice { font-size:11px; }
+}
