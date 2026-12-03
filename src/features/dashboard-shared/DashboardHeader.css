@@ -8,3 +8,21 @@
 .sd-tab-icon { font-size:15px; font-weight:800; line-height:1; }
 .sd-dashboard-back { flex-shrink:0; }
 @media (max-width:740px) { .sd-dashboard-topbar { column-gap:10px; row-gap:10px; } .sd-dashboard-brand { flex:1; } .sd-dashboard-back { font-size:12px; } .sd-dashboard-tabs { order:3; width:100%; margin-left:0; } .sd-dashboard-tab { flex:1; padding:11px 8px; font-size:13px; } }
+
+/* V19.25: Tên đầy đủ chỉ xuất hiện trên desktop; màn hình hẹp hiển thị DASHBOARD. */
+.sd-dashboard-brand { min-width:0; }
+.sd-dashboard-desktop-title { display:block; white-space:normal; font-size:clamp(12px,1.1vw,16px)!important; font-weight:800; letter-spacing:-.025em; }
+.sd-dashboard-mobile-title { display:none; }
+.sd-dashboard-tabs { min-width:0; }
+@media (min-width:741px) and (max-width:1090px) {
+  .sd-dashboard-topbar { gap:10px; }
+  .sd-dashboard-tab { padding:8px 10px; font-size:12px; gap:4px; }
+  .sd-dashboard-brand { max-width:310px; }
+}
+@media (max-width:740px) {
+  .sd-dashboard-desktop-title { display:none; }
+  .sd-dashboard-mobile-title { display:block; font-size:16px!important; }
+  .sd-dashboard-tab { gap:4px; padding:10px 5px; font-size:clamp(10px,2.8vw,13px); }
+  .sd-dashboard-tabs { width:100%; }
+  .sd-tab-icon { font-size:12px; }
+}
