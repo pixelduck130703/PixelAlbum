@@ -1060,3 +1060,86 @@
   .sd-root .sd-mobile-rank-label svg { width:17px; height:17px; flex-basis:17px; }
   .sd-root .sd-mobile-rank-number,.sd-root .sd-mobile-rank-amount { font-size:clamp(19px,6vw,24px); }
 }
+
+/* V19.28: Cân lại thẻ mobile và 2 cột tiền hàng trên desktop. */
+@media (min-width:768px) {
+  .sd-root .sd-table-desktop {
+    min-width:990px;
+    table-layout:fixed;
+  }
+  .sd-root .sd-table-desktop .sd-daily-col-date      { width:17%; }
+  .sd-root .sd-table-desktop .sd-daily-col-orders    { width:9%; }
+  .sd-root .sd-table-desktop .sd-daily-col-thb       { width:17%; }
+  .sd-root .sd-table-desktop .sd-daily-col-vnd       { width:20%; }
+  .sd-root .sd-table-desktop .sd-daily-col-rank      { width:10%; }
+  .sd-root .sd-table-desktop .sd-daily-col-week      { width:18%; }
+  .sd-root .sd-table-desktop .sd-daily-col-week-rank { width:9%; }
+  .sd-root .sd-table-desktop tbody td.sd-daily-thb,
+  .sd-root .sd-table-desktop tbody td.sd-daily-vnd {
+    font-size:14px!important;
+    font-weight:850!important;
+    line-height:1.25;
+    font-variant-numeric:tabular-nums;
+  }
+  .sd-root .sd-table-desktop tbody td.sd-daily-thb { color:#215b83; }
+  .sd-root .sd-table-desktop tbody td.sd-daily-vnd { color:#215b83; }
+  .sd-root .sd-table-desktop tfoot td.sd-month-thb,
+  .sd-root .sd-table-desktop tfoot td.sd-month-total {
+    font-size:14px!important;
+    font-weight:850!important;
+    font-variant-numeric:tabular-nums;
+  }
+  .sd-root .sd-table-desktop td.sd-week-rank {
+    padding:10px 4px;
+    vertical-align:middle;
+    text-align:center;
+    font-size:14px;
+    font-weight:850;
+    color:#245b91;
+    background:#f2f7fc;
+    border-left:1px solid #dce7ef;
+  }
+  .sd-root .sd-table-desktop .sd-week-alt td.sd-week-rank { background:#edf4fa; }
+  .sd-root .sd-table-desktop .sd-week-total .sd-week-content {
+    padding:10px 4px;
+  }
+}
+.sd-mobile-week-rank { display:none; }
+@media (max-width:767px) {
+  /* Gọn hơn để tên, avatar và hai chỉ số không chiếm quá nhiều chiều cao. */
+  .sd-root .sd-ranking-panel .sd-mobile-rank-list { gap:7px; padding:6px; }
+  .sd-root .sd-mobile-rank-card { padding:10px 11px 12px; border-radius:12px; }
+  .sd-root .sd-mobile-rank-head { min-height:46px; gap:9px; padding-bottom:9px; }
+  .sd-root .sd-mobile-rank-position {
+    flex-basis:35px; width:35px; height:35px; font-size:14px; border-radius:10px;
+  }
+  .sd-root .sd-mobile-rank-head .sd-ranking-avatar {
+    flex-basis:44px; width:44px; height:44px;
+  }
+  .sd-root .sd-mobile-rank-head .sd-ranking-avatar-fallback { font-size:13px; }
+  .sd-root .sd-mobile-rank-name { font-size:clamp(13px,3.55vw,16px); line-height:1.3; }
+  .sd-root .sd-mobile-rank-metrics { padding-top:10px; }
+  .sd-root .sd-mobile-rank-metric { gap:7px; padding:0 5px 1px; }
+  .sd-root .sd-mobile-rank-label { gap:5px; min-height:18px; font-size:clamp(10px,2.75vw,12px); }
+  .sd-root .sd-mobile-rank-label svg { flex:0 0 17px; width:17px; height:17px; }
+  .sd-root .sd-mobile-rank-number,
+  .sd-root .sd-mobile-rank-amount {
+    font-size:clamp(20px,5.6vw,24px);
+    line-height:1.18;
+  }
+  .sd-root .sd-mobile-rank-total-head { padding-bottom:9px; font-size:12px; }
+  /* Mobile giữ 4 cột như cũ, hạng tuần nằm trong cùng thẻ Tổng tuần. */
+  .sd-root .sd-table-mobile .sd-mobile-week-rank { display:none; }
+  .sd-root .sd-table-mobile .sd-mobile-week-rank { display:block; }
+  .sd-root .sd-table-mobile .sd-week-content .sd-mobile-week-rank {
+    display:block;
+    padding:3px 5px;
+    font-size:clamp(9px,2.55vw,11px);
+    font-weight:800;
+    line-height:1.3;
+    color:#1f5fa7;
+    background:#e1edfc;
+    border-radius:5px;
+    white-space:normal;
+  }
+}
