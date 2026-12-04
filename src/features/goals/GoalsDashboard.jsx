@@ -24,7 +24,7 @@ function MarketingGoals({ month, onMonthChange, rate, refresh }) {
   const [warehouses, setWarehouses] = useState([]);
   const [warehouseError, setWarehouseError] = useState('');
   const [warehouseChoice, setWarehouseChoice] = useState(null);
-  const warehouseOptions = useMemo(() => [{ id: '', name: 'Tất cả các kho' }, ...warehouses], [warehouses]);
+  const warehouseOptions = useMemo(() => [{ id: '', name: 'Tất cả các cơ sở' }, ...warehouses], [warehouses]);
   const warehouseId = resolveWarehouseChoice(warehouseChoice, warehouseOptions);
   const [employeeState, setEmployeeState] = useState({ key: '', items: [], error: '' });
   const [targetState, setTargetState] = useState({ month: '', targets: null, canEdit: false, error: '' });
@@ -74,8 +74,8 @@ function MarketingGoals({ month, onMonthChange, rate, refresh }) {
   const currentTargets = targetState.month === month ? targetState : { targets: null, canEdit: false, error: '' };
 
   return <>
-    {warehouseError && <p className="sd-alert" role="alert">Không tải được danh sách kho: {warehouseError}</p>}
-    {warehouseId === null && <p className="sd-alert sd-alert-neutral">Chưa tìm được kho VALLEY. Hãy kiểm tra danh sách kho hoặc tải lại.</p>}
+    {warehouseError && <p className="sd-alert" role="alert">Không tải được danh sách cơ sở: {warehouseError}</p>}
+    {warehouseId === null && <p className="sd-alert sd-alert-neutral">Chưa tìm được cơ sở VALLEY. Hãy kiểm tra danh sách cơ sở hoặc tải lại.</p>}
     {employeeError && <p className="sd-alert" role="alert">Không tải được nhân viên: {employeeError}</p>}
     <EmployeeTargetManager team="marketing" employees={employees}
       month={month} onMonthChange={onMonthChange}

@@ -1,0 +1,72 @@
+/* V19.37 - Fix layering for open dropdowns in Liquid Glass.
+ * Backdrop-filter creates a stacking context: without raising the WHOLE filter
+ * container, the KPI cards beneath it paint over the open dropdown.
+ * Imported AFTER LiquidGlass.css, without changing its effects. */
+
+.sd-root .sd-filterbar,
+.sd-root .sd-ranking-filters,
+.sd-root .sd-target-manager .sd-target-toolbar {
+  position: relative;
+  overflow: visible !important;
+}
+
+/* Keep the glass card underneath by default; only lift it while a menu is open. */
+.sd-root .sd-filterbar:has(.sd-employee-menu),
+.sd-root .sd-ranking-filters:has(.sd-ranking-picker[open]),
+.sd-root .sd-target-manager .sd-target-toolbar:has(.sd-employee-menu) {
+  position: relative !important;
+  z-index: 150 !important;
+  overflow: visible !important;
+}
+
+/* Browser fallback: activated when using keyboard / tapping the field. */
+.sd-root .sd-filterbar:focus-within,
+.sd-root .sd-ranking-filters:focus-within,
+.sd-root .sd-target-manager .sd-target-toolbar:focus-within {
+  z-index: 150;
+}
+
+.sd-root .sd-employee-search:has(.sd-employee-menu),
+.sd-root .sd-ranking-picker[open] {
+  position: relative !important;
+  z-index: 180 !important;
+}
+
+.sd-root .sd-employee-menu,
+.sd-root .sd-ranking-menu {
+  z-index: 190 !important;
+  isolation: isolate;
+  border: 1px solid rgba(255,255,255,.96);
+  box-shadow: 0 24px 55px rgba(28,68,129,.22), 0 9px 18px rgba(35,73,133,.15), inset 0 1px 0 #fff;
+}
+
+/* Prevent the following KPI row / other panels from overtaking the open popup. */
+.sd-root .sd-shell > .sd-metrics,
+.sd-root .sd-shell > .sd-main-grid,
+.sd-root .sd-shell > .sd-progress-card {
+  position: relative;
+  z-index: 1;
+}
+
+/* Goal-target picker floats above the target table, not behind another glass. */
+.sd-root .sd-target-manager {
+  overflow: visible !important;
+}
+.sd-root .sd-target-manager .sd-target-toolbar > .sd-field {
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  /* Mobile picker is in normal document flow so it pushes KPI cards down. */
+  .sd-root .sd-filterbar .sd-employee-menu,
+  .sd-root .sd-target-manager .sd-target-toolbar .sd-employee-menu,
+  .sd-root .sd-ranking-filters .sd-ranking-menu {
+    position: static !important;
+    left: auto !important;
+    right: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin-top: 8px;
+  }
+  .sd-root .sd-filterbar:has(.sd-employee-menu) { margin-bottom: 16px; }
+}

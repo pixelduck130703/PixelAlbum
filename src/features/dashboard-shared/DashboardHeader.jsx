@@ -11,7 +11,7 @@ export default function DashboardHeader({ active = 'marketing' }) {
         <span className="sd-tab-icon" aria-hidden="true">◫</span> Marketing
       </NavLink>
       <NavLink to="/warehouse-dashboard" end className={({ isActive }) => `sd-dashboard-tab ${isActive || (active === 'warehouse' && typeof window === 'undefined') ? 'is-active' : ''}`}>
-        <span className="sd-tab-icon" aria-hidden="true">▤</span> Kho hàng
+        <span className="sd-tab-icon" aria-hidden="true">▤</span> Cơ sở
       </NavLink>
       <NavLink to="/sale-dashboard" end className={({ isActive }) => `sd-dashboard-tab ${isActive || (active === 'sale' && typeof window === 'undefined') ? 'is-active' : ''}`}>
         <span className="sd-tab-icon" aria-hidden="true">▥</span> Sale

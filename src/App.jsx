@@ -25,7 +25,9 @@ import VisitorLocationDialog from "./components/VisitorLocationDialog";
 import { getVisitorLocationPreference, saveVisitorLocationPreference, clearVisitorLocation, getVisitorLocation, VISITOR_LOCATION_KEY } from "./services/visitorLocation";
 
 import './features/dashboard-shared/LiquidGlass.css';
+import './features/dashboard-shared/LiquidGlassV1937Fix.css';
 
+import './features/dashboard-shared/LiquidGlassV1938Dropdowns.css';
 function App() {
   const location = useLocation();
 

@@ -35,7 +35,7 @@ export function buildWarehouseInsights(rows, options = {}) {
     const first = sortableRows.length <= pieLimit ? sortableRows : sortableRows.slice(0, pieLimit - 1);
     const remaining = sortableRows.slice(first.length);
     const segments = first.map(row => ({ name: row.name, revenueThb: row.revenueThb }));
-    if (remaining.length) segments.push({ name: `Kho khác (${remaining.length})`, revenueThb: remaining.reduce((sum, row) => sum + row.revenueThb, 0) });
+    if (remaining.length) segments.push({ name: `Cơ sở khác (${remaining.length})`, revenueThb: remaining.reduce((sum, row) => sum + row.revenueThb, 0) });
     let cumulative = 0;
     const stops = [];
     segments.forEach((row, index) => {

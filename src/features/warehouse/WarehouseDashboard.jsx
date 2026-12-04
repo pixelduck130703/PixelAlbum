@@ -40,13 +40,13 @@ const columns=[
 class WarehouseErrorBoundary extends Component {
   constructor(props) { super(props); this.state = { failed: false }; }
   static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(error, info) { console.error('[Kho hàng] Không dựng được giao diện:', error, info); }
+  componentDidCatch(error, info) { console.error('[Cơ sở] Không dựng được giao diện:', error, info); }
   render() {
     if (!this.state.failed) return this.props.children;
     return <main className="sd-root wh-root">
       <DashboardHeader active="warehouse" />
       <div className="sd-shell wh-shell"><section className="wh-panel" style={{padding:24}}>
-        <h2>Không mở được giao diện Kho hàng</h2>
+        <h2>Không mở được giao diện Cơ sở</h2>
         <p>Đã phát hiện lỗi khi hiển thị trang, không phải dữ liệu bằng 0. Anh nhấn Ctrl + F5 hoặc kiểm tra Console (F12) để xem lỗi JavaScript.</p>
         <button className="sd-primary" type="button" onClick={() => window.location.reload()}>Tải lại trang</button>
       </section></div>
@@ -104,7 +104,7 @@ function WarehouseDashboardContent(){
   const reportRange = from === to ? displayDate(from) : `${displayDate(from)} – ${displayDate(to)}`;
   function toggleSort(field){if(field===sortBy)setDescending(v=>!v);else{setSortBy(field);setDescending(true);}}
   function exportCsv(){
-    const headers=['Kho hàng','Đơn chốt','Đơn hoàn','Tiền hàng THB','Chiết khấu THB','Phí VC thu khách THB','Phí trả hàng VC THB','Doanh số THB','Doanh thu THB','Doanh thu VND'];
+    const headers=['Cơ sở','Đơn chốt','Đơn hoàn','Tiền hàng THB','Chiết khấu THB','Phí VC thu khách THB','Phí trả hàng VC THB','Doanh số THB','Doanh thu THB','Doanh thu VND'];
     const fields=['name',...columns.map(([id])=>id)];
     const rows=[...visible.map(r=>[...fields.map(k=>r[k]??''),r.revenueThb==null?'':Math.round(r.revenueThb*rate)]),
       ['TỔNG',...columns.map(([id])=>totals[id]??''),totals.revenueThb==null?'':Math.round(totals.revenueThb*rate)]];
@@ -114,55 +114,55 @@ function WarehouseDashboardContent(){
     <DashboardHeader active="warehouse"/>
     <div className="sd-shell wh-shell">
       <div className="wh-heading">
-        <div className="wh-heading-copy"><h1>Doanh thu theo kho</h1><span className="wh-date-meta">{reportRange}</span></div>
+        <div className="wh-heading-copy"><h1>Doanh thu theo cơ sở</h1><span className="wh-date-meta">{reportRange}</span></div>
         <div className="wh-toolbar">
           <button type="button" className="wh-outline-btn" disabled={!ready} onClick={exportCsv}>↓ Xuất CSV</button>
           <button type="button" className="sd-primary" disabled={report.loading||!!rangeError} onClick={()=>setRefresh(n=>n+1)}>{report.loading?'Đang tải...':'↻ Làm mới'}</button>
         </div>
       </div>
-      <section className={`wh-filters${period==='custom'?' wh-filters-custom':''}`} aria-label="Bộ lọc báo cáo kho">
+      <section className={`wh-filters${period==='custom'?' wh-filters-custom':''}`} aria-label="Bộ lọc báo cáo cơ sở">
         <label className="wh-field"><span>THỜI GIAN</span><select value={period} onChange={e=>setPeriod(e.target.value)}>{PERIODS.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
         {period==='custom'&& <><label className="wh-field"><span>TỪ NGÀY</span><input type="date" max={today} value={start} onChange={e=>setStart(e.target.value)}/></label><label className="wh-field"><span>ĐẾN NGÀY</span><input type="date" max={today} value={end} onChange={e=>setEnd(e.target.value)}/></label></>}
-        <label className="wh-field"><span>KHO HÀNG</span><select value={warehouseId} onChange={e=>setWarehouseId(e.target.value)}><option value="all">Tất cả kho</option>{warehouseOptions.map(wh=><option value={wh.id} key={wh.id}>{wh.name}</option>)}</select></label>
+        <label className="wh-field"><span>CƠ SỞ</span><select value={warehouseId} onChange={e=>setWarehouseId(e.target.value)}><option value="all">Tất cả cơ sở</option>{warehouseOptions.map(wh=><option value={wh.id} key={wh.id}>{wh.name}</option>)}</select></label>
         <label className="wh-field"><span>TỈ GIÁ (VND/THB)</span><select value={rateMode} onChange={e=>setRateMode(e.target.value)}><option value="750">750</option><option value="online">Trực tuyến</option><option value="780">780</option></select></label>
       </section>
       {rangeError&&<div className="sd-alert" role="alert">{rangeError}</div>}
       {report.error&&<div className="sd-alert" role="alert" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
-        <span><strong>Không tải được báo cáo Kho hàng.</strong> {report.error}</span>
+        <span><strong>Không tải được báo cáo Cơ sở.</strong> {report.error}</span>
         <button type="button" onClick={()=>setRefresh(n=>n+1)}>Thử lại</button>
       </div>}
       {rateMode==='online'&&(!Number.isFinite(live)||live<=0)&&<div className="wh-warning" role="status">Chưa tải được tỉ giá trực tuyến; tạm quy đổi theo 750 VND/THB.</div>}
       {(report.incomplete||totals.revenueEstimated)&&<div className="wh-warning" role="status">Dữ liệu tài chính chưa đầy đủ. Các ô thiếu hiển thị “—”; doanh thu ước tính cần đối chiếu với Pancake.</div>}
-      <section className="wh-kpis" aria-label="Tổng quan kho">
-        <div className="wh-kpi"><span>Kho có phát sinh</span><strong>{ready?number(totals.activeCount):'—'}</strong></div>
+      <section className="wh-kpis" aria-label="Tổng quan cơ sở">
+        <div className="wh-kpi"><span>Cơ sở có phát sinh</span><strong>{ready?number(totals.activeCount):'—'}</strong></div>
         <div className="wh-kpi"><span>Tổng đơn chốt</span><strong>{ready?number(totals.orders):'—'}</strong></div>
         <div className="wh-kpi wh-kpi-blue"><span>Tổng doanh số</span><strong>{ready?thb(totals.salesThb):'—'}</strong></div>
         <div className="wh-kpi wh-kpi-green"><span>Doanh thu VND <span className="wh-kpi-rate">({rateMode==='online'?'trực tuyến':rateMode})</span></span><strong>{ready&&totals.revenueThb!==null?vnd(Math.round(totals.revenueThb*rate)):'—'}</strong></div>
       </section>
-      <section className="wh-panel" aria-label="Bảng thống kê kho">
-        <div className="wh-panel-heading"><h2>Chi tiết theo kho</h2><span className="wh-updated" role="status">{ready&&report.updatedAt?`Cập nhật ${new Date(report.updatedAt).toLocaleTimeString('vi-VN',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'})}`:report.loading?'Đang đồng bộ…':''}</span></div>
-        <div className="wh-table-scroll" role="region" aria-label="Bảng doanh thu theo kho có thể cuộn ngang" tabIndex={0}>
+      <section className="wh-panel" aria-label="Bảng thống kê cơ sở">
+        <div className="wh-panel-heading"><h2>Chi tiết theo cơ sở</h2><span className="wh-updated" role="status">{ready&&report.updatedAt?`Cập nhật ${new Date(report.updatedAt).toLocaleTimeString('vi-VN',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'})}`:report.loading?'Đang đồng bộ…':''}</span></div>
+        <div className="wh-table-scroll" role="region" aria-label="Bảng doanh thu theo cơ sở có thể cuộn ngang" tabIndex={0}>
           <table className="wh-table">
-            <thead><tr><th scope="col" className="wh-name">Kho hàng</th>{columns.map(([id,label])=><th key={id} scope="col" aria-sort={sortBy===id?(descending?'descending':'ascending'):'none'}><button type="button" onClick={()=>toggleSort(id)}>{label}<span aria-hidden="true">{sortBy===id?(descending?' ↓':' ↑'):' ↕'}</span></button></th>)}<th scope="col" className="wh-vnd-header">Doanh thu VND</th></tr></thead>
+            <thead><tr><th scope="col" className="wh-name">Cơ sở</th>{columns.map(([id,label])=><th key={id} scope="col" aria-sort={sortBy===id?(descending?'descending':'ascending'):'none'}><button type="button" onClick={()=>toggleSort(id)}>{label}<span aria-hidden="true">{sortBy===id?(descending?' ↓':' ↑'):' ↕'}</span></button></th>)}<th scope="col" className="wh-vnd-header">Doanh thu VND</th></tr></thead>
             <tbody>
               {ready&&visible.map(r=><tr key={r.warehouseId}><th scope="row" className="wh-name">{r.name}</th>{columns.map(([id,,unit])=><td key={id} className={id==='revenueThb'?'wh-strong':''}>{unit==='count'?number(r[id]):thb(r[id])}{r.revenueEstimated&&id==='revenueThb'&&<sup title="Doanh thu ước tính do thiếu phí trả hàng">*</sup>}</td>)}<td className="wh-vnd">{vnd(r.revenueThb===null?null:Math.round(r.revenueThb*rate))}</td></tr>)}
-              {ready&&!visible.length&&<tr><td colSpan={10} className="wh-empty">Chưa có dữ liệu kho trong khoảng ngày đã chọn.{period==='today'&&<> <button type="button" className="wh-outline-btn" onClick={()=>setPeriod('thisMonth')}>Thử xem Tháng này</button></>}</td></tr>}
+              {ready&&!visible.length&&<tr><td colSpan={10} className="wh-empty">Chưa có dữ liệu cơ sở trong khoảng ngày đã chọn.{period==='today'&&<> <button type="button" className="wh-outline-btn" onClick={()=>setPeriod('thisMonth')}>Thử xem Tháng này</button></>}</td></tr>}
               {!ready&&<tr><td colSpan={10} className="wh-empty">{report.error?'Có lỗi kết nối. Xem thông báo phía trên.':'Đang đồng bộ số liệu...'}</td></tr>}
             </tbody>
             <tfoot><tr><th scope="row" className="wh-name">TỔNG CỘNG</th>{columns.map(([id,,unit])=><td key={id}>{ready?(unit==='count'?number(totals[id]):thb(totals[id])):'—'}</td>)}<td>{ready&&totals.revenueThb!==null?vnd(Math.round(totals.revenueThb*rate)):'—'}</td></tr></tfoot>
           </table>
         </div>
       </section>
-      {ready && <section className="wh-analytics" aria-label="Phân tích doanh thu theo kho">
+      {ready && <section className="wh-analytics" aria-label="Phân tích doanh thu theo cơ sở">
         <div className="wh-analytics-topline">
           <h2>Phân tích doanh thu</h2>
-          {insights.activeCount > 0 && <span className="wh-analysis-count">{insights.activeCount} kho phát sinh</span>}
+          {insights.activeCount > 0 && <span className="wh-analysis-count">{insights.activeCount} cơ sở phát sinh</span>}
         </div>
-        {insights.activeCount === 0 ? <div className="wh-analytics-empty">Chưa có kho phát sinh doanh thu trong khoảng thời gian này.</div> :
+        {insights.activeCount === 0 ? <div className="wh-analytics-empty">Chưa có cơ sở phát sinh doanh thu trong khoảng thời gian này.</div> :
           <div className="wh-analysis-columns">
             <div className="wh-analysis-ranking">
-              <div className="wh-analysis-section-head"><h3>Xếp hạng kho</h3><span>THB</span></div>
-              {insights.invalidCount > 0 && <p className="wh-chart-notice">Có {insights.invalidCount} kho thiếu hoặc có doanh thu âm; biểu đồ chỉ hiển thị giá trị hợp lệ.</p>}
+              <div className="wh-analysis-section-head"><h3>Xếp hạng cơ sở</h3><span>THB</span></div>
+              {insights.invalidCount > 0 && <p className="wh-chart-notice">Có {insights.invalidCount} cơ sở thiếu hoặc có doanh thu âm; biểu đồ chỉ hiển thị giá trị hợp lệ.</p>}
               <div className="wh-bar-list">
                 {insights.bars.map((row,index)=><div className={`wh-bar-row${index < 3 ? ' wh-bar-top' : ''}`} key={row.warehouseId}>
                   <span className="wh-bar-rank">{String(index + 1).padStart(2, '0')}</span>
@@ -174,13 +174,13 @@ function WarehouseDashboardContent(){
                 </div>)}
                 {insights.bars.length === 0 && <div className="wh-chart-notice">Chưa có số doanh thu hợp lệ để lập biểu đồ.</div>}
               </div>
-              {insights.hiddenBars > 0 && <p className="wh-chart-bottom-note">Còn {insights.hiddenBars} kho khác trong bảng phía trên.</p>}
+              {insights.hiddenBars > 0 && <p className="wh-chart-bottom-note">Còn {insights.hiddenBars} cơ sở khác trong bảng phía trên.</p>}
             </div>
             <div className="wh-analysis-share">
               <div className="wh-analysis-section-head"><h3>Tỷ trọng doanh thu</h3><span>%</span></div>
               {insights.canShowShare ? <div className="wh-share-body">
                 <div className="wh-donut-wrap">
-                  <div className="wh-donut" role="img" aria-label="Biểu đồ tỷ trọng doanh thu giữa các kho" style={{background:insights.gradient}}>
+                  <div className="wh-donut" role="img" aria-label="Biểu đồ tỷ trọng doanh thu giữa các cơ sở" style={{background:insights.gradient}}>
                     <div className="wh-donut-hole"><span>TỔNG DOANH THU</span><strong>{thb(insights.totalThb)}</strong></div>
                   </div>
                 </div>
@@ -193,7 +193,7 @@ function WarehouseDashboardContent(){
                 </div>
               </div> : <div className="wh-donut-unavailable">
                 <strong>Chưa thể tính tỷ trọng chính xác</strong>
-                <span>{insights.invalidCount ? `Có ${insights.invalidCount} kho chưa có doanh thu hợp lệ.` : 'Tổng doanh thu của các kho đang bằng 0.'}</span>
+                <span>{insights.invalidCount ? `Có ${insights.invalidCount} cơ sở chưa có doanh thu hợp lệ.` : 'Tổng doanh thu của các cơ sở đang bằng 0.'}</span>
               </div>}
             </div>
           </div>}

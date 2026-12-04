@@ -104,7 +104,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
   const [revenueDrafts, setRevenueDrafts] = useState({ scope: '', values: {} });
   const [editingRevenueScope, setEditingRevenueScope] = useState('');
   const [temporaryNotice, setTemporaryNotice] = useState(null);
-  const warehouseOptions = [{ id: '', name: 'Tất cả các kho' }, ...warehouseState.items];
+  const warehouseOptions = [{ id: '', name: 'Tất cả các cơ sở' }, ...warehouseState.items];
   const warehouseId = resolveWarehouseChoice(warehouseChoice, warehouseOptions);
   const lookupMonth = month > today.slice(0, 7) ? today.slice(0, 7) : month;
   const scope = warehouseId === null ? '' : warehouseId ? `${warehouseId}:${lookupMonth}` : 'all';
@@ -496,7 +496,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
         <a href="#sd-summary">Thống kê</a><a href="#sd-daily">Theo ngày</a><a href="#sd-chart">Biểu đồ</a><a href="#sd-ranking">Xếp hạng</a><Link to={`/targets-dashboard?team=${team}&goalMonth=${month}`}>Mục tiêu</Link>
       </nav>
       <div className="sd-filterbar">
-        <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={changeWarehouse} label="KHO HÀNG" noun="kho" emptyLabel="VALLEY" disabled={!warehouseState.loaded && !warehouseState.error}/>
+        <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={changeWarehouse} label="CƠ SỞ" noun="cơ sở" emptyLabel="VALLEY" disabled={!warehouseState.loaded && !warehouseState.error}/>
         <EmployeeSearch employees={selectableEmployees} value={employee} onChange={changeEmployee} emptyLabel={activeError ? 'Lỗi lọc nhân viên' : noEmployees ? 'Không có doanh thu tháng này' : listReady && activeReady ? 'Chọn nhân viên' : 'Đang lọc nhân viên...'}/>
         <label className="sd-field"><span>THÁNG BÁO CÁO</span><div className="sd-month"><button aria-label="Tháng trước" type="button" onClick={() => setMonth(shiftMonth(month, -1))}><Icon type="left"/></button><input aria-label="Tháng báo cáo" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)}/><button aria-label="Tháng sau" type="button" onClick={() => setMonth(shiftMonth(month, 1))}><Icon type="right"/></button></div></label>
         <div className="sd-field"><span>MỤC TIÊU (VND)</span><Link className="sd-target-link" to={`/targets-dashboard?team=${team}&goalMonth=${month}`}><span>{goalLabel}</span><small>Quản lý mục tiêu →</small></Link></div>
@@ -505,14 +505,14 @@ export default function SalesDashboard({ team = 'marketing' }) {
       </div>
       {onlineRateOffline && exchange?.unavailable && <div className="sd-alert" role="alert">Không kết nối được nguồn tỉ giá THB/VND. Lúc này lựa chọn “Trực tuyến” đang tạm quy đổi bằng 750, KHÔNG phải tỉ giá thị trường. <button type="button" onClick={() => { setExchange(null); setFxRetry((n) => n + 1); }}>Thử lại tỉ giá</button></div>}
       {error && <div className="sd-alert" role="alert">{error} <button type="button" onClick={() => setRefresh((n) => n + 1)}>Thử lại</button></div>}
-      {warehouseState.error && <div className="sd-alert" role="alert">Không tải được danh sách kho: {warehouseState.error}</div>}
-      {warehouseState.loaded && warehouseId === null && <div className="sd-alert" role="alert">Không tìm thấy kho VALLEY. Hãy chọn một kho trong danh sách.</div>}
-      {noEmployees && <div className="sd-alert sd-alert-neutral">Không có nhân viên đạt doanh thu dương trong tháng {month} với kho đang chọn. Anh có thể chọn tháng hoặc kho khác.</div>}
+      {warehouseState.error && <div className="sd-alert" role="alert">Không tải được danh sách cơ sở: {warehouseState.error}</div>}
+      {warehouseState.loaded && warehouseId === null && <div className="sd-alert" role="alert">Không tìm thấy cơ sở VALLEY. Hãy chọn một cơ sở trong danh sách.</div>}
+      {noEmployees && <div className="sd-alert sd-alert-neutral">Không có nhân viên đạt doanh thu dương trong tháng {month} với cơ sở đang chọn. Anh có thể chọn tháng hoặc cơ sở khác.</div>}
       {listReady && activeReady && selectableEmployees.length > 0 && !employee && <div className="sd-alert sd-alert-neutral">Hãy chọn nhân viên có doanh thu trong tháng để xem báo cáo cá nhân.</div>}
-      {warehouseId && <p className="sd-filter-note">Kho chỉ lọc danh sách nhân viên; doanh số và mục tiêu vẫn tính trên tất cả các kho.</p>}
+      {warehouseId && <p className="sd-filter-note">Cơ sở chỉ lọc danh sách nhân viên; doanh số và mục tiêu vẫn tính trên tất cả các cơ sở.</p>}
       {targetError && <div className="sd-alert" role="alert">{targetError}{monthTargets ? ' · Mục tiêu đang hiển thị là dữ liệu đã tải trước đó.' : ''} <button type="button" onClick={() => setRefresh((n) => n + 1)}>Thử lại</button></div>}
       {ready && !error && !salesState.rows.length && <div className="sd-alert sd-alert-neutral">Pancake chưa trả bản ghi cho nhân viên và tháng này. Các ngày chưa có dữ liệu được giữ trống.</div>}
-      {hasAdjustedRevenue && <div className="sd-temp-banner" role="status"><strong>Tiền hàng đang được điều chỉnh tạm</strong><span>{isEditingRevenue ? 'Đang xem trước số liệu nhập.' : 'Đang dùng số đã lưu trên trình duyệt này.'} {futureForecastDays > 0 ? `${futureForecastDays} ngày tương lai là tiền hàng DỰ KIẾN, đã được cộng vào các tổng hiển thị.` : ''} Dữ liệu Pancake và bảng xếp hạng nhân viên không thay đổi.</span></div>}
+      {hasAdjustedRevenue && <div className="sd-temp-banner" role="status"><strong>Tiền hàng đang được điều chỉnh tạm</strong><span>{isEditingRevenue ? 'Đang xem trước số liệu nhập.' : 'Đang dùng số đã lưu trên trình duyệt này.'} {futureForecastDays > 0 ? `${futureForecastDays} ngày tương lai là tiền hàng DỰ KIẾN, đã được cộng vào các tổng hiển thị.` : ''} Dữ liệu Pancake và bảng xếp hạng không thay đổi.</span></div>}
 
 
       <section className="sd-metrics" aria-label="Chỉ số tổng quan">

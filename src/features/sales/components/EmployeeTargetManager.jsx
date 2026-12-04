@@ -54,7 +54,7 @@ export default function EmployeeTargetManager({ employees, month, onMonthChange,
     <div className="sd-section-heading"><div><h2 id="sd-target-title">Mục tiêu từng nhân viên</h2></div><span className="sd-target-count">{employees.length} nhân viên</span></div>
     <div className="sd-target-toolbar">
       <label className="sd-field"><span>THÁNG NHẬP MỤC TIÊU</span><input type="month" value={month} onChange={(event) => event.target.value && onMonthChange(event.target.value)}/></label>
-      <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={onWarehouseChange} label="LỌC NHÂN VIÊN THEO KHO" noun="kho" emptyLabel="VALLEY" disabled={saving}/>
+      <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={onWarehouseChange} label="LỌC NHÂN VIÊN THEO CƠ SỞ" noun="cơ sở" emptyLabel="VALLEY" disabled={saving}/>
       <label className="sd-field"><span>TÌM NHÂN VIÊN</span><input type="search" placeholder="Nhập tên nhân viên..." value={query} onChange={(event) => setQuery(event.target.value)}/></label>
     </div>
     {error && <p className="sd-target-notice sd-target-error" role="alert">{error}{targets ? ' · Đang hiển thị mục tiêu đã tải trước đó.' : ''}</p>}

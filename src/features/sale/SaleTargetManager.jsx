@@ -15,12 +15,12 @@ export default function SaleTargetManager({ month, onMonthChange, rate, refresh,
   const [state, setState] = useState({month:'',targets:null,canEdit:false,error:''});
   const [loadError, setLoadError] = useState('');
   const [warehouse, setWarehouse] = useState('');
-  const [warehouses, setWarehouses] = useState([{id:'',name:'Tất cả kho'}]);
+  const [warehouses, setWarehouses] = useState([{id:'',name:'Tất cả cơ sở'}]);
   const maxMonth = today.slice(0,7);
   useEffect(() => {
     let disposed=false;const controller=new AbortController();
     fetchSalesWarehouses(controller.signal)
-      .then(items=>{if(!disposed)setWarehouses([{id:'',name:'Tất cả kho'},...items])}).catch(()=>{});
+      .then(items=>{if(!disposed)setWarehouses([{id:'',name:'Tất cả cơ sở'},...items])}).catch(()=>{});
     return ()=>{disposed=true;controller.abort()};
   },[refresh]);
   useEffect(()=>{

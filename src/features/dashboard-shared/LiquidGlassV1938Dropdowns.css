@@ -1,0 +1,329 @@
+/*
+  PixelAlbum V19.38 — READABLE GLASS CONTROLS
+  Import AFTER LiquidGlass.css and optional LiquidGlassV1937Fix.css.
+  Intent: solid/readable popovers, unified filters/search, a single focus ring.
+  Scoped to dashboard .sd-root / .sa-root; no JS, no API or business logic.
+*/
+
+.sd-root {
+  --lg38-field-border: #bfd1e8;
+  --lg38-field-text: #172b46;
+  --lg38-placeholder: #7a899f;
+  --lg38-dropdown-bg: #f9fcff;
+  --lg38-dropdown-border: #c4d6ed;
+  --lg38-focus: rgba(43, 113, 239, .20);
+}
+
+/* ONE uniform surface for selectors, date pickers and free text fields.
+   Opaque enough to keep text sharp, with only a subtle glass reflection. */
+.sd-root :is(
+  .sd-field > input:not([type="checkbox"]):not([type="radio"]),
+  .sd-field > select,
+  .sd-field > .sd-employee-trigger,
+  .sd-field > .sd-ranking-picker > summary,
+  .sd-target-link,
+  .sd-month > input,
+  .sd-goals-toolbar select,
+  .sd-goals-toolbar input,
+  .wh-field input,
+  .wh-field select,
+  .sa-filter-row input,
+  .sa-filter-row select,
+  .sa-advanced-grid input,
+  .sa-advanced-grid select,
+  .sd-day-drawer-tools input,
+  .sd-day-drawer-tools select,
+  .sd-target-table input
+) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--lg38-field-border) !important;
+  border-radius: 12px !important;
+  background: linear-gradient(145deg, #ffffff, #eef6ff) !important;
+  color: var(--lg38-field-text) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 5px rgba(46, 78, 125, .06) !important;
+  text-shadow: none !important;
+}
+
+.sd-root :is(.sd-field, .wh-field, .sa-filter-row label) { min-width: 0; }
+.sd-root :is(input[type="search"], input[type="text"])::placeholder { color: var(--lg38-placeholder); opacity: 1; }
+
+/* One precise focus indicator, not the nested blue borders seen in screenshot. */
+.sd-root :is(
+  .sd-field > input:not([type="checkbox"]),
+  .sd-field > select,
+  .sd-employee-trigger,
+  .sd-ranking-picker > summary,
+  .wh-field input,.wh-field select,
+  .sa-filter-row input,.sa-filter-row select,
+  .sa-advanced-grid input,.sa-advanced-grid select,
+  .sd-day-drawer-tools input,.sd-day-drawer-tools select,
+  .sd-target-table input
+):focus-visible {
+  outline: none !important;
+  border-color: #4587ec !important;
+  box-shadow: 0 0 0 3px var(--lg38-focus), inset 0 1px 0 #fff !important;
+}
+
+/* The two custom selectors (Kho/Nhân viên and multi-employee ranking).
+   Keep the same height, typography and arrow spacing as native selects. */
+.sd-root .sd-employee-trigger,
+.sd-root .sd-ranking-picker > summary {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-height: 46px !important;
+  padding: 9px 13px !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+}
+.sd-root .sd-ranking-picker > summary { list-style: none; }
+.sd-root .sd-ranking-picker > summary::-webkit-details-marker { display: none; }
+.sd-root .sd-employee-trigger > svg,
+.sd-root .sd-ranking-picker-chevron { color: #5e7391 !important; flex: 0 0 16px; }
+.sd-root .sd-employee-trigger-person,
+.sd-root .sd-ranking-picker-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Actual popup lists should NEVER be translucent. Backdrop-filter inside a
+   floating menu lets underlying ranking rows bleed through and impairs reading. */
+.sd-root .sd-employee-menu,
+.sd-root .sd-ranking-menu {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 10px !important;
+  border: 1px solid var(--lg38-dropdown-border) !important;
+  border-radius: 15px !important;
+  background: var(--lg38-dropdown-bg) !important;
+  color: var(--lg38-field-text) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: 0 16px 35px rgba(34, 62, 105, .20), 0 4px 12px rgba(34, 62, 105, .09) !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+  isolation: isolate;
+  z-index: 990 !important;
+}
+.sd-root .sd-employee-results,
+.sd-root .sd-ranking-options {
+  min-width: 0;
+  max-height: min(310px, 46dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 10px;
+  background: #f9fcff !important;
+  color: #203550 !important;
+  scrollbar-color: #adc3df #eff5fc;
+  scrollbar-width: thin;
+}
+
+/* One bordered search field with icon; its INPUT must have NO second frame. */
+.sd-root .sd-employee-menu .sd-search-box {
+  box-sizing: border-box;
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  width: 100%;
+  min-width: 0;
+  height: 45px !important;
+  min-height: 45px !important;
+  padding: 0 12px !important;
+  margin: 0 0 8px !important;
+  border: 1px solid #bfd1e8 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.sd-root .sd-employee-menu .sd-search-box > svg { flex: 0 0 17px; color: #627d9c; }
+.sd-root .sd-employee-menu .sd-search-box input[type="search"] {
+  display: block !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 42px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: none !important;
+  background: transparent !important;
+  color: #1b304d !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  font-size: 14px !important;
+  font-weight: 550 !important;
+}
+.sd-root .sd-employee-menu .sd-search-box:focus-within {
+  border-color: #4384ed !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px var(--lg38-focus) !important;
+}
+.sd-root .sd-employee-menu .sd-search-box input[type="search"]:focus,
+.sd-root .sd-employee-menu .sd-search-box input[type="search"]:focus-visible { outline: none !important; box-shadow: none !important; }
+
+/* The ranking multi-picker uses a standalone search input, not .sd-search-box. */
+.sd-root .sd-ranking-menu > input[type="search"] {
+  box-sizing: border-box;
+  width: 100% !important;
+  min-height: 45px !important;
+  padding: 9px 12px !important;
+  margin: 0 !important;
+  background: #fff !important;
+  color: #1b304d !important;
+  border: 1px solid #bfd1e8 !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.sd-root .sd-ranking-menu > input[type="search"]:focus-visible {
+  outline: none !important;
+  border-color: #4384ed !important;
+  box-shadow: 0 0 0 3px var(--lg38-focus) !important;
+}
+
+/* Result rows: SOLID backgrounds, readable contrast, generous touch targets. */
+.sd-root .sd-employee-option,
+.sd-root .sd-ranking-options > label {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 45px;
+  margin: 0;
+  padding: 9px 10px !important;
+  border: 0 !important;
+  border-radius: 9px;
+  background: #f9fcff !important;
+  color: #213651 !important;
+  text-align: left;
+  font-size: 13px !important;
+  font-weight: 620;
+  line-height: 1.35;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  opacity: 1 !important;
+}
+.sd-root .sd-employee-option:hover,
+.sd-root .sd-employee-option:focus-visible,
+.sd-root .sd-ranking-options > label:hover {
+  background: #e8f1ff !important;
+  color: #134b9c !important;
+}
+.sd-root .sd-employee-option.sd-employee-selected,
+.sd-root .sd-employee-option[aria-pressed="true"],
+.sd-root .sd-ranking-options > label:has(input:checked) {
+  background: #dceaff !important;
+  color: #1455b5 !important;
+  font-weight: 750 !important;
+}
+.sd-root .sd-employee-option-person,
+.sd-root .sd-employee-option-name,
+.sd-root .sd-employee-picker-name {
+  min-width: 0;
+  color: inherit !important;
+  text-shadow: none !important;
+}
+.sd-root .sd-employee-option-name,
+.sd-root .sd-employee-picker-name { overflow-wrap: anywhere; }
+.sd-root :is(.sd-employee-menu, .sd-ranking-menu) small {
+  color: #64758c !important;
+  font-size: 11px !important;
+}
+.sd-root .sd-ranking-actions { display: flex; gap: 10px; }
+.sd-root .sd-ranking-actions button { border-radius: 8px; min-height: 37px; color: #1759b8 !important; font-weight: 750; }
+.sd-root .sd-ranking-actions button:hover { background: #e8f1ff !important; }
+
+/* Native dropdown options are OS/browser owned; keep colors coherent where allowed. */
+.sd-root select option,
+.sd-root select optgroup { background-color: #fff; color: #172b46; }
+
+/* Uniform free-text search outside popup: employee target search and drawers. */
+.sd-root :is(
+  .sd-target-toolbar input[type="search"],
+  .sd-goals-toolbar input[type="search"],
+  .sd-filterbar input[type="search"],
+  .sd-day-drawer-tools input[type="search"]
+) {
+  box-sizing: border-box;
+  min-height: 46px !important;
+  width: 100% !important;
+  padding: 10px 13px !important;
+  border: 1px solid #bfd1e8 !important;
+  border-radius: 12px !important;
+  background: linear-gradient(145deg, #fff, #eef6ff) !important;
+  color: #172b46 !important;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 5px rgba(46,78,125,.06) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.sd-root :is(
+  .sd-target-toolbar input[type="search"],
+  .sd-goals-toolbar input[type="search"],
+  .sd-filterbar input[type="search"],
+  .sd-day-drawer-tools input[type="search"]
+):focus-visible {
+  outline: none !important;
+  border-color: #4384ed !important;
+  box-shadow: 0 0 0 3px var(--lg38-focus) !important;
+}
+
+/* FIX stacking on every filter surface (glass backdrop-filter creates a context). */
+.sd-root :is(.sd-filterbar, .sd-ranking-filters, .sd-goals-toolbar,
+  .sd-target-manager, .sd-target-toolbar, .wh-filters, .sa-filter-row) {
+  isolation: auto;
+}
+.sd-root :is(.sd-filterbar, .sd-ranking-filters, .sd-goals-toolbar,
+  .sd-target-manager, .sd-target-toolbar):has(.sd-employee-menu),
+.sd-root :is(.sd-filterbar, .sd-ranking-filters, .sd-goals-toolbar,
+  .sd-target-manager, .sd-target-toolbar):has(.sd-ranking-picker[open]) {
+  position: relative !important;
+  z-index: 500 !important;
+  overflow: visible !important;
+}
+.sd-root .sd-employee-search:has(.sd-employee-menu),
+.sd-root .sd-ranking-picker[open] {
+  position: relative !important;
+  z-index: 510 !important;
+}
+.sd-root .sd-filterbar:has(.sd-employee-menu) ~ .sd-metrics,
+.sd-root .sd-ranking-filters:has(.sd-ranking-picker[open]) ~ .sd-ranking-visualization { position: relative; z-index: 1; }
+
+/* Mobile/touch: dropdown grows layout instead of hiding below KPI cards. */
+@media (max-width: 767px) {
+  .sd-root .sd-employee-menu,
+  .sd-root .sd-ranking-menu {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    margin-top: 8px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .sd-root .sd-employee-menu .sd-employee-results,
+  .sd-root .sd-ranking-menu .sd-ranking-options { max-height: min(290px, 40dvh); }
+  .sd-root :is(.sd-employee-trigger,.sd-ranking-picker>summary) {
+    min-height: 48px !important;
+    font-size: 16px !important; /* prevent auto-zoom/focus keyboard on iOS */
+  }
+  .sd-root :is(.sd-employee-menu input[type="search"],
+    .sd-ranking-menu input[type="search"],
+    .sd-target-toolbar input[type="search"]) { font-size: 16px !important; }
+}

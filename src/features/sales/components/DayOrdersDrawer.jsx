@@ -29,7 +29,7 @@ function compareTime(a,b,ascending=false) {
 }
 function toCsvValue(value){return `"${String(value??'').replace(/"/g,'""')}"`;}
 function downloadCsv(date,items){
-  const headers=['Mã đơn','Thời gian tạo','Giá trị đơn THB','Trạng thái','Số SP','Kho hàng','Nguồn'];
+  const headers=['Mã đơn','Thời gian tạo','Giá trị đơn THB','Trạng thái','Số SP','Cơ sở','Nguồn'];
   const values=items.map(o=>[o.displayId,displayDateTime(o.createdAt,o.createdAtMs),o.amountThb,o.statusName,o.quantity,o.warehouseName,o.source]);
   const body=[headers,...values].map(row=>row.map(toCsvValue).join(',')).join('\r\n');
   const url=URL.createObjectURL(new Blob(['\uFEFF',body],{type:'text/csv;charset=utf-8'}));
@@ -152,7 +152,7 @@ export default function DayOrdersDrawer({date,onClose,employeeId,employeeName,te
             </div>
             <div className="sd-day-drawer-table-scroll">
               <table className="sd-day-drawer-table">
-                <thead><tr><th>Mã đơn</th><th>Thời gian tạo (Bangkok)</th><th>Giá trị THB</th><th>Trạng thái</th><th>SP</th><th>Kho</th><th>Nguồn</th></tr></thead>
+                <thead><tr><th>Mã đơn</th><th>Thời gian tạo (Bangkok)</th><th>Giá trị THB</th><th>Trạng thái</th><th>SP</th><th>Cơ sở</th><th>Nguồn</th></tr></thead>
                 <tbody>{filtered.slice(0,visibleCount).map((o,index)=><tr key={`${o.id}:${index}`}>
                   <td><strong>{o.displayId||o.id}</strong></td>
                   <td>{displayTime(o.createdAt,o.createdAtMs)}</td>

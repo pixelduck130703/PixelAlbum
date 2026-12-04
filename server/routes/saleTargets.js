@@ -1,17 +1,10 @@
 'use strict';
 const express = require('express');
-const jwt = require('jsonwebtoken');
-const verifyAdminToken = require('../middleware/auth');
+const { verifyGoalsWrite, canEditGoals } = require('../middleware/goalsPublicWrite');
 const { store } = require('../services/saleTargets');
 const { validateMonth, validateChanges, TargetError } = require('../services/salesTargets');
 const { getEmployees, PancakeError } = require('../services/pancakeSales');
-function canEdit(req) {
-  if (req.admin?.role === 'admin') return true;
-  const auth = req.headers.authorization;
-  if (!auth?.startsWith('Bearer ')) return false;
-  try { return jwt.verify(auth.slice(7), process.env.JWT_SECRET).role === 'admin'; }
-  catch { return false; }
-}
+const canEdit = canEditGoals;
 function createSaleTargetsRouter(readAccess, targets = store, employees = getEmployees) {
   const router = express.Router();
   function fail(err, res) {
@@ -26,8 +19,8 @@ function createSaleTargetsRouter(readAccess, targets = store, employees = getEmp
       res.json({ success:true, month, canEdit:canEdit(req), targets:await targets.list(month) });
     } catch (err) { fail(err,res); }
   });
-  // GET có thể công khai khi SALES_PUBLIC_READ, nhưng PUT luôn yêu cầu quyền admin.
-  router.put('/api/sales/sale-targets', verifyAdminToken, async (req, res) => {
+  // PUT dùng admin theo mặc định; chế độ public cần bật hai biến môi trường.
+  router.put('/api/sales/sale-targets', verifyGoalsWrite, async (req, res) => {
     res.set('Cache-Control', 'no-store');
     try {
       const {month, changes} = req.body || {};

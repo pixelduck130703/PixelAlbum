@@ -168,10 +168,10 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
     className={`sd-panel sd-ranking-panel${expanded ? ' sd-ranking-expanded' : ''}`}
     role={expanded ? 'dialog' : 'region'}
     aria-modal={expanded ? 'true' : undefined}
-    aria-label="Bảng xếp hạng nhân viên"
+    aria-label={isSale ? 'Bảng xếp hạng Sale' : 'Bảng xếp hạng Marketing'}
   >
     <div className="sd-section-heading">
-      <div><h2>Bảng xếp hạng nhân viên{isSale ? ' Sale' : ''}</h2></div>
+      <div><h2>{isSale ? 'Bảng xếp hạng Sale' : 'Bảng xếp hạng Marketing'}</h2></div>
       <div className="sd-ranking-heading-actions">
         <div className="sd-ranking-view-toggle" role="group" aria-label="Chế độ xem xếp hạng">
           <button type="button" className={`sd-secondary${viewMode === 'list' ? ' is-active' : ''}`}
@@ -193,7 +193,7 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
       </div>
     </div>
     <div className="sd-ranking-filters">
-      <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={changeWarehouse} label="KHO HÀNG" noun="kho" emptyLabel="VALLEY" />
+      <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={changeWarehouse} label="CƠ SỞ" noun="cơ sở" emptyLabel="VALLEY" />
       <MultiEmployees key={warehouseId} employees={activeEmployees} selected={selected} onChange={changeSelected} disabled={!employeeReady || !data || !activeEmployees.length}/>
       <label className="sd-field"><span>THỜI GIAN</span><select value={period} onChange={(e) => setPeriod(e.target.value)}>{PERIODS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
       {period === 'custom' && <div className="sd-ranking-dates"><label className="sd-field"><span>TỪ NGÀY</span><input type="date" value={customStart} min="2000-01-01" max={today} onChange={(e) => setCustomStart(e.target.value)}/></label><label className="sd-field"><span>ĐẾN NGÀY</span><input type="date" value={customEnd} min="2000-01-01" max={today} onChange={(e) => setCustomEnd(e.target.value)}/></label></div>}
@@ -202,8 +202,8 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
     {invalid && <p className="sd-alert" role="alert">{invalid}</p>}
     {(error || employeeError) && <p className="sd-alert" role="alert">{error || employeeError}</p>}
     {showCompletion && data?.targetError && <p className="sd-alert" role="alert">Không tải được mục tiêu từ cơ sở dữ liệu. Doanh số vẫn hiển thị.</p>}
-    {warehouseId === null && <p className="sd-filter-note">Đang tìm kho VALLEY. Anh có thể chọn kho khác nếu không tìm thấy.</p>}
-    {employeeReady && data && !activeEmployees.length && <p className="sd-alert sd-alert-neutral">Không có nhân viên có doanh thu dương trong khoảng ngày đã chọn tại kho này. Anh có thể chọn kỳ khác hoặc Tất cả các kho.</p>}
+    {warehouseId === null && <p className="sd-filter-note">Đang tìm cơ sở VALLEY. Anh có thể chọn cơ sở khác nếu không tìm thấy.</p>}
+    {employeeReady && data && !activeEmployees.length && <p className="sd-alert sd-alert-neutral">Không có nhân viên có doanh thu dương trong khoảng ngày đã chọn tại cơ sở này. Anh có thể chọn kỳ khác hoặc Tất cả các cơ sở.</p>}
     <div id="sd-ranking-visualization" className="sd-ranking-visualization">
       {viewMode === 'list' ? <><div className="sd-ranking-table-wrap sd-ranking-desktop-wrap" tabIndex={0} role="region" aria-label="Cuộn bảng xếp hạng desktop">
       <table className={`sd-ranking-table${showCompletion ? ' sd-ranking-with-completion' : ''}`}>
@@ -230,7 +230,7 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
       </table>
       </div>
       {/* Mobile dùng thẻ riêng, không tái sử dụng table và các CSS cột desktop. */}
-      <div className="sd-mobile-rank-list" role="region" aria-label="Bảng xếp hạng nhân viên trên điện thoại" tabIndex={0}>
+      <div className="sd-mobile-rank-list" role="region" aria-label={isSale ? 'Bảng xếp hạng Sale trên điện thoại' : 'Bảng xếp hạng Marketing trên điện thoại'} tabIndex={0}>
         {rows.map((row, index) => <article className="sd-mobile-rank-card" key={row.employeeId}>
           <div className="sd-mobile-rank-head">
             <span className={`sd-mobile-rank-position sd-rank-${index + 1}`}>{String(index + 1).padStart(2, '0')}</span>

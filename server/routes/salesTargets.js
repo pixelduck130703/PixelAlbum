@@ -1,16 +1,9 @@
 const express = require('express');
-const jwt = require('jsonwebtoken');
-const verifyAdminToken = require('../middleware/auth');
+const { verifyGoalsWrite, canEditGoals } = require('../middleware/goalsPublicWrite');
 const { TargetError, validateMonth, validateChanges, store } = require('../services/salesTargets');
 const { getEmployees, PancakeError } = require('../services/pancakeSales');
 
-function canEdit(req) {
-  if (req.admin?.role === 'admin') return true;
-  const auth = req.headers.authorization;
-  if (!auth?.startsWith('Bearer ')) return false;
-  try { return jwt.verify(auth.slice(7), process.env.JWT_SECRET).role === 'admin'; }
-  catch { return false; }
-}
+const canEdit = canEditGoals;
 
 function createSalesTargetsRouter(readAccess, targets = store, employees = getEmployees) {
   const router = express.Router();
@@ -25,8 +18,8 @@ function createSalesTargetsRouter(readAccess, targets = store, employees = getEm
       res.json({ success: true, month, canEdit: canEdit(req), targets: await targets.list(month) });
     } catch (error) { fail(error, res); }
   });
-  // Không sử dụng salesReadAccess cho ghi, kể cả khi bật SALES_PUBLIC_READ.
-  router.put('/api/sales/targets', verifyAdminToken, async (req, res) => {
+  // Quyền ghi admin theo mặc định; có thể bật public qua SALES_PUBLIC_TARGETS_WRITE.
+  router.put('/api/sales/targets', verifyGoalsWrite, async (req, res) => {
     res.set('Cache-Control', 'no-store');
     try {
       const { month, changes } = req.body || {};

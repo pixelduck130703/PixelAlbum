@@ -122,7 +122,7 @@ export default function SaleMonthlyPanel({ warehouseId, onWarehouseChange, wareh
       <a className="sa-btn" href="#sa-goal-center">Đặt mục tiêu Sale ↓</a>
     </div>
     <div className="sa-monthly-filters sa-marketing-filters">
-      <label><span>Kho hàng</span><select value={warehouseId} onChange={e=>onWarehouseChange(e.target.value)}><option value="">Tất cả kho</option>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+      <label><span>Cơ sở</span><select value={warehouseId} onChange={e=>onWarehouseChange(e.target.value)}><option value="">Tất cả cơ sở</option>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
       <label><span>Nhân viên Sale</span><select value={selected?employeeId:''} onChange={e=>setEmployeeId(e.target.value)}><option value="">Chọn nhân viên</option>{employees.map(person=><option key={person.employeeId} value={person.employeeId}>{person.name}</option>)}</select></label>
       <label><span>Tháng báo cáo</span><input type="month" value={month} max={today.slice(0,7)} onChange={e=>e.target.value&&onMonthChange(e.target.value)}/></label>
       <div className="sa-filter-target"><span>Mục tiêu Sale (VND)</span><a href="#sa-goal-center" title="Đi đến phần quản lý mục tiêu Sale">{!targetComparable?'Không so sánh':targetVnd>0?money(targetVnd,'đ'):'Chưa đặt'} <small>Chỉnh sửa ↓</small></a></div>
@@ -180,7 +180,7 @@ export default function SaleMonthlyPanel({ warehouseId, onWarehouseChange, wareh
           <div><span>Doanh số (780)</span><strong>{summary.revenueThb==null?'—':money(summary.revenueThb*780,'đ')}</strong></div>
           <div><span>Doanh số (trực tuyến)</span><strong>{summary.revenueThb!=null&&Number(exchange?.rate)>0?money(summary.revenueThb*exchange.rate,'đ'):'—'}</strong></div>
         </div>
-        {!targetComparable&&<small className="sa-target-warning">Tiến độ mục tiêu chỉ áp dụng khi chọn Tất cả kho và đối chiếu mặc định: nhân viên được phân công, đơn đã xác nhận, ngày tạo đơn.</small>}
+        {!targetComparable&&<small className="sa-target-warning">Tiến độ mục tiêu chỉ áp dụng khi chọn Tất cả cơ sở và đối chiếu mặc định: nhân viên được phân công, đơn đã xác nhận, ngày tạo đơn.</small>}
       </div>
         </aside>
       </div>
