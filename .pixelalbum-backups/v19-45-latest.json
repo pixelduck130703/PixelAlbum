@@ -1,0 +1,10 @@
+{
+  "backupRel": ".pixelalbum-backups/v19-45-2026-12-10T13-11-21-149Z",
+  "previous": [
+    "src/features/sales/components/SalesRanking.jsx",
+    "src/features/sales/models/salesRankingModel.js",
+    "src/features/warehouse/WarehouseDashboard.jsx",
+    "src/features/warehouse/models/warehouseModel.js"
+  ],
+  "newShared": []
+}

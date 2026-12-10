@@ -37,7 +37,8 @@ function normalizeWeeklyRanks(rows, start, end) {
     }
     const id = employeeIdOf(row['User.id']);
     if (!id || id === '__unassigned__' || row.success == null) continue;
-    const cents = row.success.price;
+    const cents = Number.isFinite(row.success.price) && Number.isFinite(row.success.shipping_fee)
+      ? row.success.price + row.success.shipping_fee : Number.NaN;
     if (typeof cents !== 'number' || !Number.isFinite(cents) || Math.abs(cents) > 1e14) {
       throw new Error('Pancake trả tiền hàng tuần không hợp lệ.');
     }
@@ -89,7 +90,7 @@ async function getWeeklyEmployeeRanks(month, employeeId, team, options = {}) {
           ['since', new Date(`${weekStart}T00:00:00+07:00`).toISOString()],
           ['until', new Date(Math.min(now.getTime(), new Date(`${end}T23:59:59+07:00`).getTime())).toISOString()],
           ['split_by[]', 'User.id'], ['split_by[]', 'Time.day'],
-          ['select_fields[]', 'price'], ['select_fields[]', 'order_count'],
+          ['select_fields[]', 'price'], ['select_fields[]', 'shipping_fee'], ['select_fields[]', 'order_count'],
           ['user_type', team === 'sale' ? 'assign' : 'marketer'],
           ['success_status', '1'], ['success_record', 'inserted_at'],
         ]);

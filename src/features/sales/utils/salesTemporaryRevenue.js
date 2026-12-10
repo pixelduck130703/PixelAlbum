@@ -2,7 +2,7 @@
 // Doanh số tương lai được đánh dấu dự kiến và không ghi sang Pancake POS.
 // Doanh số điều chỉnh chỉ là lớp hiển thị tại trình duyệt.
 // Không ghi Pancake POS, backend, database hay bảng xếp hạng nhân viên.
-const KEY_PREFIX = 'pixelalbum-sales-dashboard-temporary-revenue-v1:';
+const KEY_PREFIX = 'pixelalbum-sales-dashboard-temporary-real-sales-v2:';
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 // Giữ phép quy đổi VND (kể cả mức tỷ giá 1000) trong phạm vi số nguyên an toàn.
 const MAX_THB = Math.floor(Number.MAX_SAFE_INTEGER / 1000);

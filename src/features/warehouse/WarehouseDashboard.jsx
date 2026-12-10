@@ -1,5 +1,7 @@
 import { Component, useEffect, useMemo, useState } from 'react';
 import DashboardHeader from '../dashboard-shared/DashboardHeader';
+import AnimatedNumber from '../dashboard-shared/AnimatedNumber';
+import ReportPeriodPicker from '../dashboard-shared/ReportPeriodPicker';
 import { todayInBangkok } from '../sales/models/salesDashboardModel';
 import { fetchExchangeRate } from '../../services/salesService';
 import { fetchWarehouseReport, warehouseReportErrorMessage } from './warehouseService';
@@ -120,9 +122,9 @@ function WarehouseDashboardContent(){
           <button type="button" className="sd-primary" disabled={report.loading||!!rangeError} onClick={()=>setRefresh(n=>n+1)}>{report.loading?'Đang tải...':'↻ Làm mới'}</button>
         </div>
       </div>
-      <section className={`wh-filters${period==='custom'?' wh-filters-custom':''}`} aria-label="Bộ lọc báo cáo cơ sở">
-        <label className="wh-field"><span>THỜI GIAN</span><select value={period} onChange={e=>setPeriod(e.target.value)}>{PERIODS.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
-        {period==='custom'&& <><label className="wh-field"><span>TỪ NGÀY</span><input type="date" max={today} value={start} onChange={e=>setStart(e.target.value)}/></label><label className="wh-field"><span>ĐẾN NGÀY</span><input type="date" max={today} value={end} onChange={e=>setEnd(e.target.value)}/></label></>}
+      <section className="wh-filters" aria-label="Bộ lọc báo cáo cơ sở">
+        <ReportPeriodPicker value={period} onChange={setPeriod} start={start} end={end} onDatesChange={(from, to) => { setStart(from); setEnd(to); }} today={today} options={PERIODS} fieldClass="wh-field"/>
+        {/* Lịch một ngày và khoảng ngày đã chuyển sang ReportPeriodPicker. */}
         <label className="wh-field"><span>CƠ SỞ</span><select value={warehouseId} onChange={e=>setWarehouseId(e.target.value)}><option value="all">Tất cả cơ sở</option>{warehouseOptions.map(wh=><option value={wh.id} key={wh.id}>{wh.name}</option>)}</select></label>
         <label className="wh-field"><span>TỈ GIÁ (VND/THB)</span><select value={rateMode} onChange={e=>setRateMode(e.target.value)}><option value="750">750</option><option value="online">Trực tuyến</option><option value="780">780</option></select></label>
       </section>
@@ -134,10 +136,10 @@ function WarehouseDashboardContent(){
       {rateMode==='online'&&(!Number.isFinite(live)||live<=0)&&<div className="wh-warning" role="status">Chưa tải được tỉ giá trực tuyến; tạm quy đổi theo 750 VND/THB.</div>}
       {(report.incomplete||totals.revenueEstimated)&&<div className="wh-warning" role="status">Dữ liệu tài chính chưa đầy đủ. Các ô thiếu hiển thị “—”; doanh thu ước tính cần đối chiếu với Pancake.</div>}
       <section className="wh-kpis" aria-label="Tổng quan cơ sở">
-        <div className="wh-kpi"><span>Cơ sở có phát sinh</span><strong>{ready?number(totals.activeCount):'—'}</strong></div>
-        <div className="wh-kpi"><span>Tổng đơn chốt</span><strong>{ready?number(totals.orders):'—'}</strong></div>
-        <div className="wh-kpi wh-kpi-blue"><span>Tổng doanh số</span><strong>{ready?thb(totals.salesThb):'—'}</strong></div>
-        <div className="wh-kpi wh-kpi-green"><span>Doanh thu VND <span className="wh-kpi-rate">({rateMode==='online'?'trực tuyến':rateMode})</span></span><strong>{ready&&totals.revenueThb!==null?vnd(Math.round(totals.revenueThb*rate)):'—'}</strong></div>
+        <div className="wh-kpi"><span>Cơ sở có phát sinh</span><strong><AnimatedNumber value={ready?number(totals.activeCount):'—'}/></strong></div>
+        <div className="wh-kpi"><span>Tổng đơn chốt</span><strong><AnimatedNumber value={ready?number(totals.orders):'—'}/></strong></div>
+        <div className="wh-kpi wh-kpi-blue"><span>Tổng doanh số</span><strong><AnimatedNumber value={ready?thb(totals.salesThb):'—'}/></strong></div>
+        <div className="wh-kpi wh-kpi-green"><span>Doanh thu VND <span className="wh-kpi-rate">({rateMode==='online'?'trực tuyến':rateMode})</span></span><strong><AnimatedNumber value={ready&&totals.revenueThb!==null?vnd(Math.round(totals.revenueThb*rate)):'—'}/></strong></div>
       </section>
       <section className="wh-panel" aria-label="Bảng thống kê cơ sở">
         <div className="wh-panel-heading"><h2>Chi tiết theo cơ sở</h2><span className="wh-updated" role="status">{ready&&report.updatedAt?`Cập nhật ${new Date(report.updatedAt).toLocaleTimeString('vi-VN',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'})}`:report.loading?'Đang đồng bộ…':''}</span></div>

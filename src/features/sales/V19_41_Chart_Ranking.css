@@ -1,0 +1,39 @@
+/* PixelAlbum V19.41: bar rank always readable, even if API returns no rank. */
+.sd-root .sd-chart .sd-bar-col{position:relative;z-index:2;}
+.sd-root .sd-chart .sd-chart-reference-overlay{z-index:3;}
+.sd-root .sd-chart .sd-bar:has(.sd-bar-rank){min-height:24px;}
+.sd-root .sd-chart .sd-bar-rank{
+  position:absolute; left:50%;top:52%; transform:translate(-50%,-50%);
+  z-index:10; display:flex;align-items:center;justify-content:center;
+  min-width:26px; max-width:calc(100% - 2px); min-height:20px;
+  box-sizing:border-box; padding:2px 3px; border-radius:7px;
+  background:#173b59; color:#fff; border:1px solid #f6faffb8;
+  box-shadow:0 1px 5px #16375a50; font-size:11px;font-weight:900;
+  line-height:1.1; letter-spacing:-.15px; white-space:nowrap;
+  font-variant-numeric:tabular-nums;pointer-events:none;
+}
+.sd-root .sd-chart .sd-bar-rank-missing{
+  min-width:20px; background:rgba(15,37,56,.54);
+  color:#e9f1fa; font-size:13px;
+}
+.sd-root .sd-chart .sd-bar-current .sd-bar-rank {background:#075f69;}
+.sd-root .sd-chart .sd-bar-current .sd-bar-rank-missing{background:rgba(7,95,105,.65);}
+@media(max-width:767px){
+  .sd-root .sd-chart .sd-bar-rank {min-width:22px;min-height:18px;font-size:10px;padding:1px 2px;}
+}
+/* Fullscreen expanded: only heading, collapse button and employee LIST. */
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-filters,
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-meta,
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-view-toggle,
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-heading-actions > .sd-secondary:not(.sd-ranking-expand-btn),
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-alert,
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-filter-note,
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-note {
+  display:none !important;
+}
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-visualization{
+  min-height:0;flex:1 1 auto;display:flex;flex-direction:column;overflow:hidden;
+}
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-desktop-wrap{
+  flex:1 1 auto;max-height:none;min-height:0;overflow:auto;
+}

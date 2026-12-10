@@ -7,17 +7,18 @@ export function convertSaleReport(report) {
   // Backend V19.14 tra revenueThb truc tiep tu truong revenue cua Pancake.
   const rows = report.rows.map((row) => ({
     employeeId: row.employeeId, name: row.name, avatarUrl: row.avatarUrl || null, orders: row.orders,
-    revenueThb: row.revenueThb,
+    revenueThb: row.salesThb,
   }));
   const employeeDaily = report.employeeDaily.map((row) => ({
     date: row.date, employeeId: row.employeeId, orders: row.orders,
-    revenueThb: row.revenueThb,
+    revenueThb: row.salesThb,
   }));
   if ([...rows, ...employeeDaily].some((row) =>
     typeof row.revenueThb !== 'number' || !Number.isFinite(row.revenueThb))) {
-    throw new Error('Pancake không trả đủ trường Doanh thu (revenue); không tự thay bằng Tiền hàng.');
+    throw new Error('Thiếu shipping_fee nên chưa tính được Doanh số thật từ Pancake. Không tự thay bằng Tiền hàng.');
   }
-  const measureLabel = 'Tiền hàng';
+  const measureLabel = 'Doanh số';
+  rows.sort((a, b) => b.revenueThb - a.revenueThb || a.name.localeCompare(b.name, 'vi'));
   return { rows, employeeDaily, measureLabel, updatedAt: report.updatedAt };
 }
 

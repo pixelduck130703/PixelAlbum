@@ -1,0 +1,51 @@
+{
+  "version": "19.44",
+  "backupDir": ".pixelalbum-backups\\v19-44-2026-12-10T12-59-15-841Z",
+  "files": [
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "beforeHash": "cb806b7a2934f25f608200b4f9ae88b2eaf42e4a156e908b03a9125fcf9be65b",
+      "afterHash": "947617e9ffe90a5a13fc38306d767e66be4d488fc15b7ce5ec048365cd977fc0"
+    },
+    {
+      "path": "src/features/sales/components/SalesRanking.jsx",
+      "beforeHash": "7e389dbe02a2a292a690b66ca9daa55e76e6a5e04852dba010cab850fae76872",
+      "afterHash": "98c8a5001caf82a17b98b67a97cd0318bc601f1f610b37a0fad8e2c3e264238f"
+    },
+    {
+      "path": "src/features/sale/saleMarketingModel.js",
+      "beforeHash": "28a3fc2c6e95546a17c1ae70c59337f478a90bc31bc2845f94ccaf3f59443eac",
+      "afterHash": "b469bc5834d8e1808e1a44473dbb3c9e2d67fe4bf6575789c83bcbc98aa32459"
+    },
+    {
+      "path": "server/services/pancakeSales.js",
+      "beforeHash": "fff27db7c44b1d06b7b774f2463468b53f667c314effda0bf906656fbb46d261",
+      "afterHash": "7ab6f498f7400e31bad72133054f23f5da8c4a996ad6451a26b919f2b9ac8602"
+    },
+    {
+      "path": "server/services/dailyEmployeeRanks.js",
+      "beforeHash": "86a1b7639ee8ec40360f779024e46a83f6ee7a85ab483636325610e80cbe951b",
+      "afterHash": "9f9af1f6c4702e8c10b4569f1ff4ca184e03d44137a5bca0b33fb466c99dfa51"
+    },
+    {
+      "path": "server/services/weeklyEmployeeRanks.js",
+      "beforeHash": "2d2f61712327e7b592f1a1ef4873aef54f2bbde86b434e293f8054d2ca13b1da",
+      "afterHash": "d92e9f5a19fa9d182e6fc2b406fe2c208aa471e2f3ca4fba54599f3ba192c74e"
+    },
+    {
+      "path": "src/features/sales/utils/salesTemporaryRevenue.js",
+      "beforeHash": "bdbabd54509828f2e55efc9297f6e8a8b3ccc7a38be6554301ce4b3b872175bd",
+      "afterHash": "3e96874c644b53fb7c4b1402ab014ec0acc69336277c51c009bf8463dfbc9cbd"
+    },
+    {
+      "path": "server/tests/dailyEmployeeRanks.test.js",
+      "beforeHash": "ddc530c13986f98ed328d37404167f386f15e804ddb5da2cb14fa7b6b7ef3ab0",
+      "afterHash": "fbf09cb560bcc1dda685b55208127106b8147effd6575b724dedb3ac2107b300"
+    },
+    {
+      "path": "src/features/sale/tests/saleMarketingModel.test.js",
+      "beforeHash": "eb49e9b48ed7b93ebb83edc075d221b3d333b57dae4a085c1412576d6d773e4f",
+      "afterHash": "12f5fa02cb210046fdca7e55b82d0d3b5e329e48d2aceddff96ea1272d7c9864"
+    }
+  ]
+}

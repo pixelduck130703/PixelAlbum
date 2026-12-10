@@ -20,12 +20,9 @@ test('Khi API đủ phí vận chuyển, Sale dùng doanh số thay vì tiền h
   assert.equal(result.employeeDaily[0].revenueThb,525);
   assert.equal(result.rows.find(r=>r.employeeId==='__unassigned__')?.revenueThb,100); // không làm mất tổng Pancake
 });
-test('Thiếu doanh số thì toàn bộ báo cáo chuyển về Tiền hàng, không trộn hai chỉ số',()=>{
+test('Thiếu phí vận chuyển thì báo lỗi, không dùng price làm doanh số',()=>{
   const missing={...report,rows:report.rows.map(r=>({...r,salesThb:null}))};
-  const result=convertSaleReport(missing);
-  assert.equal(result.measureLabel,'Tiền hàng');
-  assert.equal(result.rows[0].revenueThb,500);
-  assert.equal(result.employeeDaily[0].revenueThb,500);
+  assert.throws(()=>convertSaleReport(missing),/shipping_fee|Doanh số/);
 });
 test('Danh sách nhân viên Sale chỉ chọn người có số liệu dương',()=>{
   const names=saleEmployeesFromReport(convertSaleReport(report));

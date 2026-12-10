@@ -1,0 +1,40 @@
+/* V19.44: số hạng nằm trực tiếp trong cột, không nền, không viền, không ô đen. */
+.sd-root .sd-chart .sd-bar[data-daily-rank]:not([data-daily-rank=""])::after,
+.sd-root .sd-chart .sd-bar-current[data-daily-rank]:not([data-daily-rank=""])::after {
+  content: attr(data-daily-rank) !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 10 !important;
+  display: block !important;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  background: none !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  outline: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.2px !important;
+  line-height: 1.1 !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 3px rgba(8, 27, 39, .65) !important;
+  pointer-events: none !important;
+  white-space: nowrap !important;
+  font-variant-numeric: tabular-nums !important;
+}
+/* Không vẽ lại badge từ các phiên bản script trước. */
+.sd-root .sd-chart .sd-bar .sd-bar-rank,
+.sd-root .sd-chart .sd-bar .sd-chart-rank-badge { display: none !important; }
+@media (max-width: 767px) {
+  .sd-root .sd-chart .sd-bar[data-daily-rank]:not([data-daily-rank=""])::after { font-size: 11px !important; }
+}

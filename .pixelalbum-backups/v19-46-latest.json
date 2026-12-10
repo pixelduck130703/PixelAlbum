@@ -1,0 +1,9 @@
+{
+  "backupRel": ".pixelalbum-backups/v19-46-2026-12-10T13-25-15-291Z",
+  "files": [
+    "src/features/sales/SalesDashboard.jsx",
+    "src/features/sales/components/SalesRanking.jsx",
+    "src/features/warehouse/WarehouseDashboard.jsx",
+    "src/features/sale/SaleMonthlyPanel.jsx"
+  ]
+}

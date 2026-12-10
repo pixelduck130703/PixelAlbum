@@ -1,0 +1,47 @@
+/* PixelAlbum V19.42: rank badge INSIDE revenue bar, based on dailyRanks[date]. */
+.sd-root .sd-chart .sd-bar-col { position:relative; z-index:4; }
+.sd-root .sd-chart .sd-chart-reference-overlay { z-index:3; }
+.sd-root .sd-chart .sd-bar[data-daily-rank]:not([data-daily-rank=""]) {
+  min-height:22px;
+}
+.sd-root .sd-chart .sd-bar[data-daily-rank]:not([data-daily-rank=""])::after {
+  content:attr(data-daily-rank);
+  position:absolute;
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  z-index:10;
+  display:flex;align-items:center;justify-content:center;
+  min-width:24px;min-height:20px;max-width:calc(100% - 1px);
+  box-sizing:border-box;
+  padding:2px 3px;
+  background:#183950;
+  color:#fff;
+  border:1px solid rgba(255,255,255,.83);
+  border-radius:7px;
+  box-shadow:0 2px 5px rgba(13,44,67,.28);
+  font-size:11px;font-weight:900;line-height:1.1;
+  font-variant-numeric:tabular-nums;letter-spacing:-.15px;
+  white-space:nowrap;pointer-events:none;
+}
+.sd-root .sd-chart .sd-bar-current[data-daily-rank]::after { background:#076673; }
+.sd-root .sd-chart .sd-bar[data-daily-rank="—"]::after { background:rgba(20,56,77,.70); }
+/* If V19.40/41 inserted a <span>, prevent duplicate badges. */
+.sd-root .sd-chart .sd-bar[data-daily-rank] .sd-bar-rank { display:none!important; }
+@media (max-width:767px) {
+  .sd-root .sd-chart .sd-bar[data-daily-rank]::after {min-width:21px;min-height:18px;font-size:10px;padding:1px 2px;}
+}
+/* Expanded ranking is ONLY a list. No filters or option controls visible. */
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-filters,
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-meta,
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-view-toggle,
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-heading-actions > .sd-secondary:not(.sd-ranking-expand-btn),
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-alert,
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-filter-note,
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-note {
+  display:none!important;
+}
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-visualization {
+  min-height:0;flex:1 1 auto;display:flex;flex-direction:column;overflow:hidden;
+}
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-desktop-wrap {
+  min-height:0;max-height:none;flex:1 1 auto;overflow:auto;
+}

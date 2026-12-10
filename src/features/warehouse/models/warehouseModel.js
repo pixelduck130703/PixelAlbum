@@ -1,7 +1,7 @@
 export const PERIODS = [
   ['today','Hôm nay'], ['yesterday','Hôm qua'], ['thisWeek','Tuần này'],
   ['lastWeek','Tuần trước'], ['thisMonth','Tháng này'], ['lastMonth','Tháng trước'],
-  ['custom','Tùy chọn ngày'],
+  ['single','Chọn ngày'], ['custom','Tùy chỉnh'],
 ];
 const toDate = (iso) => new Date(`${iso}T00:00:00Z`);
 const iso = (d) => d.toISOString().slice(0,10);
@@ -17,6 +17,7 @@ export function rangeForPeriod(period,today,start,end) {
     case 'lastWeek': return [shift(monday,-7),shift(monday,-1)];
     case 'thisMonth': return [monthStart,today];
     case 'lastMonth': return [`${lastMonthEnd.slice(0,7)}-01`,lastMonthEnd];
+    case 'single': return [start,start];
     case 'custom': return [start,end];
     default: return [today,today];
   }

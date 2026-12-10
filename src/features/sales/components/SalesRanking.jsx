@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import EmployeeSearch from './EmployeeSearch';
+import ReportPeriodPicker from '../../dashboard-shared/ReportPeriodPicker';
 import EmployeeAvatar from './EmployeeAvatar';
+import AnimatedNumber, { useRevealOnView } from '../../dashboard-shared/AnimatedNumber';
 import { ShoppingCart, Coins } from 'lucide-react';
 import { normalizeEmployeeSearch, progressColor, todayInBangkok } from '../models/salesDashboardModel';
 import { PERIODS, rankingRange, rankingRangeError, filterRanking, rankingShowsCompletion } from '../models/salesRankingModel';
 import { fetchSalesEmployees, fetchSalesRanking, salesErrorMessage } from '../../../services/salesService';
 import { SALES_FILTER_KEYS, readRankingFilters, saveSalesFilters, resolveWarehouseChoice } from '../utils/salesFilterStorage';
 import { fetchSaleMarketingEmployees, fetchSaleMarketingRanking } from '../../sale/saleMarketingAdapter';
+import { fetchMarketingRealSalesRanking } from '../realSalesAdapter';
 
 const format = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 const money = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
@@ -57,6 +60,7 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
   const [employeeState, setEmployeeState] = useState({ scope: null, items: [], error: '' });
   const [report, setReport] = useState({ key: '', data: null, error: '', version: '' });
   const [start, end] = rankingRange(period, today, customStart, customEnd);
+  const [rankingRevealRef, rankingVisible] = useRevealOnView(`${team}:${start}:${end}:${warehouseId}`);
   const invalid = rankingRangeError(start, end, today);
   const showCompletion = rankingShowsCompletion(period);
   const lookupMonth = !invalid && start.slice(0, 7) === end.slice(0, 7) ? start.slice(0, 7) : undefined;
@@ -146,7 +150,7 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
   useEffect(() => {
     if (invalid) return;
     const controller = new AbortController();
-    (isSale ? fetchSaleMarketingRanking : fetchSalesRanking)(start, end, controller.signal).then((result) => {
+    (isSale ? fetchSaleMarketingRanking : fetchMarketingRealSalesRanking)(start, end, controller.signal).then((result) => {
       if (!controller.signal.aborted) setReport({ key, data: result, error: '', version });
     }).catch((e) => {
       if (!controller.signal.aborted) setReport({ key, data: null, error: salesErrorMessage(e), version });
@@ -157,7 +161,7 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
   function changeWarehouse(value) { setWarehouse(value); setSelected(null); }
   function changeSelected(value) { setWarehouse(warehouseId); setSelected(value); }
   const maxChartRevenue = Math.max(0, ...rows.map((row) => Number(row.revenueThb) || 0));
-  const measureLabel = 'Tiền hàng';
+  const measureLabel = 'Doanh số';
   const totalOrders = rows.reduce((sum, row) => sum + row.orders, 0);
   const totalRevenue = rows.reduce((sum, row) => sum + row.revenueThb, 0);
   const assignedTargets = rows.filter((row) => row.targetVnd > 0);
@@ -183,7 +187,7 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
         </div>
         <button type="button" className="sd-secondary sd-ranking-expand-btn"
           ref={expandButtonRef}
-          onClick={() => setExpanded((prev) => !prev)}
+          onClick={() => { if (!expanded) setViewMode('list'); setExpanded((prev) => !prev); }}
           aria-expanded={expanded} aria-controls="sd-ranking-visualization"
           title={expanded ? 'Thu nhỏ bảng về giao diện bình thường (Esc)' : 'Mở bảng xếp hạng toàn màn hình'}>
           <span aria-hidden="true">{expanded ? '⊟' : '⛶'}</span>
@@ -195,16 +199,16 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
     <div className="sd-ranking-filters">
       <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={changeWarehouse} label="CƠ SỞ" noun="cơ sở" emptyLabel="VALLEY" />
       <MultiEmployees key={warehouseId} employees={activeEmployees} selected={selected} onChange={changeSelected} disabled={!employeeReady || !data || !activeEmployees.length}/>
-      <label className="sd-field"><span>THỜI GIAN</span><select value={period} onChange={(e) => setPeriod(e.target.value)}>{PERIODS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-      {period === 'custom' && <div className="sd-ranking-dates"><label className="sd-field"><span>TỪ NGÀY</span><input type="date" value={customStart} min="2000-01-01" max={today} onChange={(e) => setCustomStart(e.target.value)}/></label><label className="sd-field"><span>ĐẾN NGÀY</span><input type="date" value={customEnd} min="2000-01-01" max={today} onChange={(e) => setCustomEnd(e.target.value)}/></label></div>}
+      <ReportPeriodPicker value={period} onChange={setPeriod} start={customStart} end={customEnd} onDatesChange={(from, to) => { setCustomStart(from); setCustomEnd(to); }} today={today} options={PERIODS} fieldClass="sd-field"/>
+      {/* Lịch một ngày và khoảng ngày đã chuyển sang ReportPeriodPicker. */}
     </div>
     <div className="sd-ranking-meta"><span>{invalid ? 'Khoảng ngày chưa hợp lệ' : `${displayDate(start)} – ${displayDate(end)}`} · {rows.length} nhân viên</span><span role="status">{error || employeeError ? 'Lỗi tải dữ liệu' : invalid ? 'Chưa tải' : loading ? 'Đang đồng bộ...' : data ? `Cập nhật ${new Date(data.updatedAt).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Bangkok' })} · Mỗi 1 phút` : ''}</span></div>
     {invalid && <p className="sd-alert" role="alert">{invalid}</p>}
     {(error || employeeError) && <p className="sd-alert" role="alert">{error || employeeError}</p>}
     {showCompletion && data?.targetError && <p className="sd-alert" role="alert">Không tải được mục tiêu từ cơ sở dữ liệu. Doanh số vẫn hiển thị.</p>}
-    {warehouseId === null && <p className="sd-filter-note">Đang tìm cơ sở VALLEY. Anh có thể chọn cơ sở khác nếu không tìm thấy.</p>}
-    {employeeReady && data && !activeEmployees.length && <p className="sd-alert sd-alert-neutral">Không có nhân viên có doanh thu dương trong khoảng ngày đã chọn tại cơ sở này. Anh có thể chọn kỳ khác hoặc Tất cả các cơ sở.</p>}
-    <div id="sd-ranking-visualization" className="sd-ranking-visualization">
+    {warehouseId === null && <p className="sd-filter-note">Đang tìm cơ sở VALLEY. Chọn cơ sở khác nếu không tìm thấy.</p>}
+    {employeeReady && data && !activeEmployees.length && <p className="sd-alert sd-alert-neutral">Không có nhân viên có doanh thu dương trong khoảng ngày đã chọn tại cơ sở này. Chọn kỳ khác hoặc Tất cả các cơ sở.</p>}
+    <div id="sd-ranking-visualization" ref={rankingRevealRef} className={`sd-ranking-visualization${rankingVisible ? ' sd-countup-ranking-visible' : ''}`}>
       {viewMode === 'list' ? <><div className="sd-ranking-table-wrap sd-ranking-desktop-wrap" tabIndex={0} role="region" aria-label="Cuộn bảng xếp hạng desktop">
       <table className={`sd-ranking-table${showCompletion ? ' sd-ranking-with-completion' : ''}`}>
         <thead><tr><th>Nhân viên</th><th>Đơn hàng</th><th aria-sort="descending">{measureLabel} (THB) ↓</th><th>{measureLabel} (VND)</th>{showCompletion && <><th>Mục tiêu (VND)</th><th>Hoàn thành</th></>}</tr></thead>
@@ -218,15 +222,15 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
               <EmployeeAvatar name={row.name} src={avatarById.get(row.employeeId) || row.avatarUrl} />
               <strong className="sd-ranking-employee-name">{row.name}</strong>
             </div></td>
-            <td>{format.format(row.orders)}</td>
-            <td className="sd-ranking-money"><strong className="sd-ranking-revenue">฿{format.format(row.revenueThb)}</strong></td>
-            <td className="sd-ranking-money"><strong className="sd-ranking-revenue-vnd">{money.format(row.revenueThb * rate)} ₫</strong></td>
+            <td>{index < 10 ? <AnimatedNumber value={format.format(row.orders)} duration={800}/> : format.format(row.orders)}</td>
+            <td className="sd-ranking-money"><strong className="sd-ranking-revenue">{index < 10 ? <AnimatedNumber value={`฿${format.format(row.revenueThb)}`} duration={900}/> : `฿${format.format(row.revenueThb)}`}</strong></td>
+            <td className="sd-ranking-money"><strong className="sd-ranking-revenue-vnd">{index < 10 ? <AnimatedNumber value={`${money.format(row.revenueThb * rate)} ₫`} duration={900}/> : `${money.format(row.revenueThb * rate)} ₫`}</strong></td>
             {showCompletion && <td className="sd-ranking-money">{row.targetVnd > 0 ? <strong className="sd-ranking-target">{money.format(row.targetVnd)} ₫</strong> : <span className="sd-ranking-unset">{data.targetError ? 'Không tải được' : 'Chưa đặt'}</span>}</td>}
             {showCompletion && <td>{completion === null ? <span className="sd-ranking-unset">{data.targetError ? 'Không tải được' : 'Chưa đặt'}</span> : <div className="sd-ranking-progress" title={`Mục tiêu: ${money.format(row.targetVnd)} ₫`}><span style={{ width: `${Math.max(0, Math.min(100, completion * 100))}%`, background: progressColor(completion) }}/><strong>{format.format(completion * 100)}%</strong></div>}</td>}
           </tr>; })}
           {!rows.length && <tr><td colSpan={showCompletion ? 6 : 4} className="sd-ranking-empty">{invalid || error || employeeError ? 'Chưa có dữ liệu hiển thị.' : loading ? 'Đang tải dữ liệu...' : 'Chưa chọn nhân viên hoặc không có nhân viên phù hợp.'}</td></tr>}
         </tbody>
-        {rows.length > 0 && <tfoot><tr><td>TỔNG ({rows.length})</td><td>{format.format(totalOrders)}</td><td className="sd-ranking-money">฿{format.format(totalRevenue)}</td><td className="sd-ranking-money">{money.format(totalRevenue * rate)} ₫</td>{showCompletion && <><td className="sd-ranking-money">{data.targetError ? 'Không tải được' : assignedTargets.length ? <>{money.format(totalTarget)} ₫{assignedTargets.length < rows.length && <small className="sd-ranking-target-count">{assignedTargets.length}/{rows.length} đã đặt</small>}</> : 'Chưa đặt'}</td><td>—</td></>}</tr></tfoot>}
+        {rows.length > 0 && <tfoot><tr><td>TỔNG ({rows.length})</td><td>{format.format(totalOrders)}</td><td className="sd-ranking-money"><AnimatedNumber value={`฿${format.format(totalRevenue)}`} duration={1000}/></td><td className="sd-ranking-money"><AnimatedNumber value={`${money.format(totalRevenue * rate)} ₫`} duration={1000}/></td>{showCompletion && <><td className="sd-ranking-money">{data.targetError ? 'Không tải được' : assignedTargets.length ? <>{money.format(totalTarget)} ₫{assignedTargets.length < rows.length && <small className="sd-ranking-target-count">{assignedTargets.length}/{rows.length} đã đặt</small>}</> : 'Chưa đặt'}</td><td>—</td></>}</tr></tfoot>}
       </table>
       </div>
       {/* Mobile dùng thẻ riêng, không tái sử dụng table và các CSS cột desktop. */}
@@ -240,11 +244,11 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
           <div className="sd-mobile-rank-metrics">
             <div className="sd-mobile-rank-metric">
               <span className="sd-mobile-rank-label"><ShoppingCart size={21} strokeWidth={1.8} aria-hidden="true" /> SỐ ĐƠN</span>
-              <strong className="sd-mobile-rank-number">{format.format(row.orders)}</strong>
+              <strong className="sd-mobile-rank-number">{index < 10 ? <AnimatedNumber value={format.format(row.orders)} duration={800}/> : format.format(row.orders)}</strong>
             </div>
             <div className="sd-mobile-rank-metric">
-              <span className="sd-mobile-rank-label sd-mobile-rank-label-thb"><Coins size={21} strokeWidth={1.8} aria-hidden="true" /> TIỀN HÀNG THB</span>
-              <strong className="sd-mobile-rank-amount">฿{format.format(row.revenueThb)}</strong>
+              <span className="sd-mobile-rank-label sd-mobile-rank-label-thb"><Coins size={21} strokeWidth={1.8} aria-hidden="true" /> DOANH SỐ THB</span>
+              <strong className="sd-mobile-rank-amount">{index < 10 ? <AnimatedNumber value={`฿${format.format(row.revenueThb)}`} duration={900}/> : `฿${format.format(row.revenueThb)}`}</strong>
             </div>
           </div>
         </article>)}
@@ -259,7 +263,7 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
               <strong className="sd-mobile-rank-number">{format.format(totalOrders)}</strong>
             </div>
             <div className="sd-mobile-rank-metric">
-              <span className="sd-mobile-rank-label sd-mobile-rank-label-thb"><Coins size={21} strokeWidth={1.8} aria-hidden="true" /> TIỀN HÀNG THB</span>
+              <span className="sd-mobile-rank-label sd-mobile-rank-label-thb"><Coins size={21} strokeWidth={1.8} aria-hidden="true" /> DOANH SỐ THB</span>
               <strong className="sd-mobile-rank-amount">฿{format.format(totalRevenue)}</strong>
             </div>
           </div>
@@ -280,7 +284,7 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
               <div className="sd-ranking-chart-track" role="img" aria-label={`${row.name}: ${format.format(row.revenueThb)} baht`}>
                 <span className="sd-ranking-chart-fill" style={{ width: `${maxChartRevenue > 0 ? Math.max(1, (row.revenueThb / maxChartRevenue) * 100) : 0}%` }} />
               </div>
-              <strong className="sd-ranking-chart-value">฿{format.format(row.revenueThb)}</strong>
+              <strong className="sd-ranking-chart-value">{index < 10 ? <AnimatedNumber value={`฿${format.format(row.revenueThb)}`} duration={900}/> : `฿${format.format(row.revenueThb)}`}</strong>
             </div>)}
           </div>
         </>}

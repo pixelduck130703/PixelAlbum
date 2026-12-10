@@ -1,0 +1,79 @@
+/* V19.45 — Lịch chọn ngày dùng chung. Portal đặt ngoài hiệu ứng kính Liquid Glass. */
+.rp-field { min-width:0; display:flex; flex-direction:column; gap:7px; }
+.rp-field>label { display:block; font-size:11px; line-height:1.2; font-weight:800; letter-spacing:.45px; color:#61718a; }
+.rp-field>select { width:100%; min-width:0; min-height:44px; border-radius:11px; border:1px solid #c8d8ea; color:#203450; background:#fff; font-size:14px; font-weight:700; padding:9px 12px; }
+.rp-field .rp-edit-date { background:#edf5ff; border:1px solid #c7dcfb; border-radius:9px; min-height:35px; padding:7px 10px; font:inherit; font-size:12px; font-weight:700; line-height:1.3; color:#25558b; text-align:left; cursor:pointer; white-space:normal; }
+.rp-field .rp-edit-date:hover { background:#e3efff; border-color:#8fb7f2; }
+.rp-field .rp-edit-date:focus-visible { outline:2px solid #2869d6; outline-offset:2px; }
+.rp-overlay { position:fixed; inset:0; z-index:2147483000; display:flex; align-items:center; justify-content:center; padding:20px; box-sizing:border-box; background:rgba(14,31,56,.36); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
+.rp-dialog { width:min(760px,100%); max-height:calc(100dvh - 40px); display:flex; flex-direction:column; overflow:auto; overscroll-behavior:contain; border-radius:16px; background:#fff; border:1px solid #cbd9e7; box-shadow:0 22px 75px rgba(8,30,62,.27); color:#1b2c44; font-family:inherit; text-align:left; }
+.rp-dialog * { box-sizing:border-box; }
+.rp-dialog-top { padding:14px 18px 12px; border-bottom:1px solid #e3eaf2; display:flex; align-items:flex-start; gap:12px; justify-content:space-between; }
+.rp-dates-row { display:flex; flex:1; align-items:end; gap:12px; min-width:0; }
+.rp-top-date { min-width:0; flex:1; display:flex; flex-direction:column; gap:6px; color:#71849c; font-weight:750; font-size:10px; letter-spacing:.45px; }
+.rp-top-date input { height:39px; width:100%; border:1px solid #d3dfea; border-radius:8px; padding:8px 10px; background:#f7fbff; color:#18365b; font-size:15px; font-weight:750; letter-spacing:normal; box-shadow:none; outline:none; }
+.rp-top-date input:focus-visible { border-color:#4488df; outline:2px solid #a7ceff; outline-offset:0; }
+.rp-dates-arrow { align-self:end; padding-bottom:9px; color:#91a0b4; font-size:18px; }
+.rp-close { flex:none; border:0; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; color:#6a7a90; background:#eff3f8; cursor:pointer; font-size:23px; line-height:1; padding:0; }
+.rp-close:hover { background:#dce8f7; color:#1f4e84; }
+.rp-navigation { display:flex; align-items:center; gap:4px; padding:8px 14px 0; }
+.rp-navigation button { display:grid; place-items:center; width:34px; height:31px; border:0; border-radius:7px; background:transparent; color:#6682a0; cursor:pointer; font-size:24px; line-height:1; }
+.rp-navigation button:hover:not(:disabled) { background:#eaf3ff; color:#125eac; }
+.rp-navigation button:disabled { opacity:.22; cursor:default; }
+.rp-nav-spacer { flex:1; }
+.rp-months { display:grid; grid-template-columns:1fr 1fr; gap:18px; padding:0 16px 16px; }
+.rp-months-single { grid-template-columns:1fr; max-width:420px; width:100%; margin:auto; }
+.rp-calendar-month { min-width:0; }
+.rp-month-title { min-height:36px; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:850; color:#182b43; }
+.rp-weekday-row,.rp-calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); }
+.rp-weekday-row { padding:5px 0 8px; border-bottom:1px solid #edf2f8; }
+.rp-weekday-row span { font-size:12px; color:#61738c; text-align:center; font-weight:750; }
+.rp-calendar-grid { gap:3px 0; padding-top:7px; }
+.rp-dialog .rp-date { display:flex; justify-content:center; align-items:center; width:100%; aspect-ratio:1/1; min-height:29px; max-height:40px; border:0; border-radius:7px; background:transparent; color:#26384d; font-size:13px; font-weight:600; padding:0; cursor:pointer; font-variant-numeric:tabular-nums; }
+.rp-dialog .rp-date.rp-outside { color:#b6c0cc; }
+.rp-dialog .rp-date.rp-in-range { border-radius:0; background:#e4f1ff; color:#194f91; }
+.rp-dialog .rp-date.rp-selected { border-radius:7px; background:#1162ca; color:#fff; font-weight:850; box-shadow:0 2px 6px #1e65bd33; }
+.rp-dialog .rp-date.rp-today:not(.rp-selected) { box-shadow:inset 0 0 0 1px #76abe8; }
+.rp-dialog .rp-date:not(.rp-selected):not(:disabled):hover { background:#dceaff; color:#205a9c; }
+.rp-dialog .rp-date:disabled { opacity:.32; cursor:not-allowed; }
+.rp-dialog-bottom { display:flex; align-items:center; gap:8px; padding:12px 16px; border-top:1px solid #e4eaf2; min-height:62px; }
+.rp-error { flex:1; min-width:0; font-size:12px; color:#6d8097; line-height:1.35; }
+.rp-error-visible { color:#b44b32; font-weight:700; }
+.rp-dialog-bottom button { min-height:34px; padding:7px 14px; border-radius:9px; font-size:13px; font-weight:750; cursor:pointer; }
+.rp-cancel { border:1px solid #d4dfe9; color:#3e526c; background:#fff; }
+.rp-apply { border:1px solid #125ac0; background:#1162ca; color:#fff; }
+.rp-apply:disabled { opacity:.44; cursor:not-allowed; }
+.rp-apply:not(:disabled):hover { background:#0d54b0; }
+@media (max-width:640px) {
+  .rp-overlay { padding:10px; align-items:center; }
+  .rp-dialog { max-height:calc(100dvh - 20px); border-radius:13px; }
+  .rp-dialog-top { padding:11px 12px; gap:7px; }
+  .rp-dates-row { gap:6px; }
+  .rp-top-date { font-size:9px; }
+  .rp-top-date input { height:36px; font-size:13px; padding:6px 7px; }
+  .rp-dates-arrow { font-size:13px; padding-bottom:8px; }
+  .rp-months { gap:5px; padding:0 7px 10px; }
+  .rp-month-title { font-size:12px; min-height:30px; }
+  .rp-weekday-row span { font-size:10px; }
+  .rp-calendar-grid { gap:2px 0; }
+  .rp-dialog .rp-date { min-height:28px; border-radius:5px; font-size:11px; }
+  .rp-dialog-bottom { padding:10px; }
+  .rp-error { font-size:10px; }
+  .rp-dialog-bottom button { padding:6px 9px; font-size:12px; }
+}
+@media (max-width:380px) {
+  .rp-months:not(.rp-months-single) { display:flex; flex-direction:column; gap:8px; }
+  .rp-months:not(.rp-months-single) .rp-date { max-height:32px; }
+  .rp-navigation { padding-top:4px; }
+  .rp-dialog { max-height:calc(100dvh - 12px); }
+}
+@media (prefers-reduced-motion:reduce) { .rp-overlay { backdrop-filter:none; -webkit-backdrop-filter:none; } }
+
+/* Mobile: mỗi tháng đủ rộng để đọc rõ từng ngày, cuộn dọc khi cần. */
+@media (max-width:540px) {
+  .rp-months:not(.rp-months-single) { display:grid; grid-template-columns:1fr; gap:8px; padding:0 12px 12px; }
+  .rp-dialog .rp-date { min-height:34px; max-height:36px; font-size:13px; }
+  .rp-calendar-grid { gap:2px 0; }
+  .rp-dialog-top { position:sticky; top:0; background:#fff; z-index:2; }
+  .rp-dialog-bottom { position:sticky; bottom:0; background:#fff; z-index:2; }
+}

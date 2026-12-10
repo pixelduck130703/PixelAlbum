@@ -1,0 +1,66 @@
+/**
+ * V19.44 - Marketing Dashboard dùng đúng DOANH SỐ (salesThb), KHÔNG phải price.
+ * Backend sale-report có sẵn công thức salesThb = price + shipping_fee.
+ * Nếu phí vận chuyển không đủ thì convertSaleReport sẽ báo lỗi; không thay thế bằng price.
+ */
+import { fetchSaleReport } from '../sale/saleService';
+import { convertSaleReport } from '../sale/saleMarketingModel';
+import { fetchEmployeeTargets } from '../../services/salesService';
+import { daysInMonth, todayInBangkok } from './models/salesDashboardModel';
+
+function lastDay(month) {
+  return `${month}-${String(daysInMonth(month)).padStart(2, '0')}`;
+}
+
+function monthsBetween(start, end) {
+  const months = [];
+  const date = new Date(`${start.slice(0, 7)}-01T00:00:00.000Z`);
+  while (date.toISOString().slice(0, 7) <= end.slice(0, 7) && months.length <= 13) {
+    months.push(date.toISOString().slice(0, 7));
+    date.setUTCMonth(date.getUTCMonth() + 1);
+  }
+  return months;
+}
+
+/** Cùng API thật của Pancake với tab Sale, nhưng user_type = marketer. */
+async function getMarketingSales(start, end, signal) {
+  const data = await fetchSaleReport(start, end, 'marketer', '', signal, '1', 'inserted_at');
+  return convertSaleReport(data);
+}
+
+export async function fetchMarketingRealSalesDaily(month, employeeId, signal) {
+  const start = `${month}-01`;
+  const today = todayInBangkok();
+  const end = lastDay(month) < today ? lastDay(month) : today;
+  if (start > end) return { rows: [], updatedAt: null, measureLabel: 'Doanh số' };
+  const data = await getMarketingSales(start, end, signal);
+  return {
+    rows: data.employeeDaily.filter((row) => row.employeeId === employeeId),
+    updatedAt: data.updatedAt,
+    measureLabel: 'Doanh số',
+  };
+}
+
+export async function fetchMarketingRealSalesRanking(start, end, signal) {
+  const data = await getMarketingSales(start, end, signal);
+  const months = monthsBetween(start, end);
+  let targetMaps = null;
+  let targetError = false;
+  try {
+    const targets = await Promise.all(months.map((month) => fetchEmployeeTargets(month, signal)));
+    targetMaps = targets.map((target) => target.targets);
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    targetError = true;
+  }
+  const rows = data.rows
+    .filter((row) => row.employeeId !== '__unassigned__' && !row.name.startsWith('Nhân viên ngoài danh sách ('))
+    .map((row) => {
+      const goals = targetMaps?.map((targets, index) => targets[`${row.employeeId}:${months[index]}`]);
+      const targetVnd = goals?.length && goals.every((goal) => Number.isSafeInteger(goal) && goal > 0)
+        ? goals.reduce((sum, amount) => sum + amount, 0) : null;
+      return { ...row, targetVnd, completion: null };
+    })
+    .sort((a, b) => b.revenueThb - a.revenueThb || a.name.localeCompare(b.name, 'vi') || a.employeeId.localeCompare(b.employeeId));
+  return { rows, updatedAt: data.updatedAt, targetError, measureLabel: 'Doanh số' };
+}

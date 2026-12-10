@@ -1,0 +1,16 @@
+{
+  "version": "19.42",
+  "backupDir": ".pixelalbum-backups\\v19-42-2026-12-10T12-47-51-591Z",
+  "files": [
+    {
+      "rel": "src\\features\\sales\\SalesDashboard.jsx",
+      "originalHash": "28c0bd24302f21bc949288ee53ffdc434d149e114fb4110f355eaedc40426cd2",
+      "installedHash": "cb806b7a2934f25f608200b4f9ae88b2eaf42e4a156e908b03a9125fcf9be65b"
+    },
+    {
+      "rel": "src\\features\\sales\\components\\SalesRanking.jsx",
+      "originalHash": "1da1bc1dd7cbea08b5ae79e76b0169833e6609afc7f7cc60a73c5d6b3521288b",
+      "installedHash": "7e389dbe02a2a292a690b66ca9daa55e76e6a5e04852dba010cab850fae76872"
+    }
+  ]
+}

@@ -19,8 +19,12 @@ import { fetchWeeklyRanks } from './weeklyRanksService';
 import './SalesDashboard.css';
 import './V19_10_GOAL_MARKETING.css';
 import './V19_28_Compact_Weekly.css';
+import './V19_42_RankBars_Expanded.css';
+import './V19_44_RealSales.css';
 import DashboardHeader from '../dashboard-shared/DashboardHeader';
+import AnimatedNumber, { AnimatedProgressFill, useRevealOnView } from '../dashboard-shared/AnimatedNumber';
 import { fetchSaleMarketingEmployees, fetchSaleMarketingRanking, fetchSaleMarketingDaily, fetchSaleMarketingTargets } from '../sale/saleMarketingAdapter';
+import { fetchMarketingRealSalesDaily, fetchMarketingRealSalesRanking } from './realSalesAdapter';
 
 const vi = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 const rateFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
@@ -63,13 +67,13 @@ function Icon({ type, size = 19 }) {
 function Metric({ label, value, note, icon, tone }) {
   return <article className={`sd-metric ${tone || ''}`}>
     <div className="sd-metric-head"><span>{label}</span><span className="sd-icon"><Icon type={icon}/></span></div>
-    <strong className="sd-metric-value">{value}</strong>{note && <span className="sd-metric-note">{note}</span>}
+    <strong className="sd-metric-value"><AnimatedNumber value={value}/></strong>{note && <span className="sd-metric-note"><AnimatedNumber value={note} duration={1000}/></span>}
   </article>;
 }
 
 function StatsRow({ title, left, right, tone = '' }) {
   return <div className={`sd-stats-row ${tone ? `sd-stats-${tone}` : ''}`}>
-    <span className="sd-stats-label">{title}</span><strong className="sd-stats-thb">{left}</strong><strong className="sd-stats-vnd">{right}</strong>
+    <span className="sd-stats-label">{title}</span><strong className="sd-stats-thb"><AnimatedNumber value={left} duration={900}/></strong><strong className="sd-stats-vnd"><AnimatedNumber value={right} duration={950}/></strong>
   </div>;
 }
 
@@ -92,7 +96,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
   const [refresh, setRefresh] = useState(0);
   const [employeeState, setEmployeeState] = useState({ scope: '', items: [], error: '', version: -1 });
   const [activeSalesState, setActiveSalesState] = useState({ month: '', ids: null, error: '', version: -1 });
-  const [salesState, setSalesState] = useState({ key: '', requestKey: '', rows: [], error: '', updatedAt: null, measureLabel: 'Tiền hàng' });
+  const [salesState, setSalesState] = useState({ key: '', requestKey: '', rows: [], error: '', updatedAt: null, measureLabel: 'Doanh số' });
   const [adjacentState, setAdjacentState] = useState({ key: '', rows: [], previous: false, next: false, error: '' });
   const [dailyRanksState, setDailyRanksState] = useState({ key: '', ranks: {}, error: '' });
   const [weeklyRanksState, setWeeklyRanksState] = useState({ key: '', ranks: {}, error: '' });
@@ -204,7 +208,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
     const start = `${month}-01`;
     const last = `${month}-${String(daysInMonth(month)).padStart(2, '0')}`;
     const end = last < today ? last : today;
-    (isSale ? fetchSaleMarketingRanking : fetchSalesRanking)(start, end, controller.signal).then(({ rows }) => {
+    (isSale ? fetchSaleMarketingRanking : fetchMarketingRealSalesRanking)(start, end, controller.signal).then(({ rows }) => {
       if (!controller.signal.aborted) {
         setActiveSalesState({ month, ids: rows.filter((row) => row.revenueThb > 0).map((row) => row.employeeId), error: '', version: refresh });
       }
@@ -244,8 +248,8 @@ export default function SalesDashboard({ team = 'marketing' }) {
   useEffect(() => {
     if (!employee) return;
     const controller = new AbortController();
-    (isSale ? fetchSaleMarketingDaily : fetchDailySales)(month, employee, controller.signal).then((result) => {
-      if (!controller.signal.aborted) setSalesState({ key, requestKey, rows: result.rows, error: '', updatedAt: result.updatedAt, measureLabel: result.measureLabel || 'Tiền hàng' });
+    (isSale ? fetchSaleMarketingDaily : fetchMarketingRealSalesDaily)(month, employee, controller.signal).then((result) => {
+      if (!controller.signal.aborted) setSalesState({ key, requestKey, rows: result.rows, error: '', updatedAt: result.updatedAt, measureLabel: result.measureLabel || 'Doanh số' });
     }).catch((e) => {
       if (!controller.signal.aborted) setSalesState({ key, requestKey, rows: [], error: salesErrorMessage(e), updatedAt: null });
     });
@@ -268,7 +272,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
     const adjacentKey = requestKey;
     const loadMonth = async (neighborMonth, start, end) => {
       if (start > today) return [];
-      const result = await (isSale ? fetchSaleMarketingDaily : fetchDailySales)(neighborMonth, employee, controller.signal);
+      const result = await (isSale ? fetchSaleMarketingDaily : fetchMarketingRealSalesDaily)(neighborMonth, employee, controller.signal);
       const fullRows = buildRows(neighborMonth, result.rows);
       // Số chỉnh tạm trong tháng liền kề chỉ hiển thị với người có quyền chỉnh tạm.
       const overrides = canEditTemporaryRevenue
@@ -291,13 +295,13 @@ export default function SalesDashboard({ team = 'marketing' }) {
         ].filter((row) => row.date < first || row.date > last),
         previous: previous.status === 'fulfilled',
         next: next.status === 'fulfilled',
-        error: errors.length ? `Chưa lấy được tiền hàng ${errors.join(' và ')} nên tổng tuần giáp tháng đang để trống. Hãy thử Đồng bộ ngay.` : '',
+        error: errors.length ? `Chưa lấy được doanh số ${errors.join(' và ')} nên tổng tuần giáp tháng đang để trống. Hãy thử Đồng bộ ngay.` : '',
       });
     });
     return () => controller.abort();
   }, [employee, hasCurrentData, requestKey, month, isSale, today, canEditTemporaryRevenue]);
 
-  // Thứ hạng của người được chọn theo TIỀN HÀNG GỐC từng ngày (không dùng số chỉnh tạm).
+  // Thứ hạng của người được chọn theo DOANH SỐ GỐC từng ngày (không dùng số chỉnh tạm).
   // Một request/tháng từ backend, không gọi 31 lần cho 31 ngày.
   useEffect(() => {
     if (!employee || !hasCurrentData) return undefined;
@@ -311,7 +315,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
     return () => controller.abort();
   }, [employee, hasCurrentData, requestKey, month, isSale]);
 
-  // Xếp hạng tuần dùng số Tiền hàng GỐC của Pancake (không áp dụng chỉnh tạm),
+  // Xếp hạng tuần dùng số Doanh số GỐC của Pancake (không áp dụng chỉnh tạm),
   // so sánh nhân viên theo tuần Thứ Hai–Chủ Nhật, kể cả tuần giao hai tháng.
   useEffect(() => {
     if (!employee || !hasCurrentData) return undefined;
@@ -385,6 +389,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
   const weeklyRankLabel = (weekStart) => Number.isSafeInteger(weeklyRanks[weekStart]) && weeklyRanks[weekStart] > 0 ? `#${weeklyRanks[weekStart]}` : '—';
   const weeklyThb = (week) => week.totalVnd === null || !Number.isFinite(rate) || rate <= 0 ? null : week.totalVnd / rate;
   const rankLabel = (date) => Number.isSafeInteger(dailyRanks[date]) && dailyRanks[date] > 0 ? `#${dailyRanks[date]}` : '—';
+  const [chartRef, chartVisible] = useRevealOnView(`${team}:${month}:${employee}`);
   const chartGuides = useMemo(
     () => calculateSalesChartGuides(rows, today, targetVnd, rate),
     [rows, today, targetVnd, rate],
@@ -454,13 +459,13 @@ export default function SalesDashboard({ team = 'marketing' }) {
   function renderRevenueCell(row, mobile = false) {
     const amount = thb(row.revenueThb);
     if (!isEditingRevenue) {
-      return <span className={row.temporaryAdjusted ? 'sd-temp-value' : ''}>{amount}{row.temporaryAdjusted && <small className="sd-temp-asterisk" title="Tiền hàng đã chỉnh tạm"> •</small>}</span>;
+      return <span className={row.temporaryAdjusted ? 'sd-temp-value' : ''}>{amount}{row.temporaryAdjusted && <small className="sd-temp-asterisk" title="Doanh số đã chỉnh tạm"> •</small>}</span>;
     }
     const entered = Object.hasOwn(currentDrafts, row.date) ? currentDrafts[row.date] : originalRows.find((original) => original.date === row.date)?.revenueThb ?? '';
     const invalid = String(entered).trim() !== '' && parseTemporaryThb(entered) === null;
     return <span className={`sd-revenue-edit-cell ${mobile ? 'sd-revenue-edit-mobile' : ''}`}>
       <input type="text" inputMode="numeric" className="sd-revenue-input" value={entered}
-        aria-label={`Tiền hàng THB ngày ${row.date}`} aria-invalid={invalid}
+        aria-label={`Doanh số THB ngày ${row.date}`} aria-invalid={invalid}
         title="Nhập THB nguyên, ví dụ 10240 hoặc 10.240"
         onChange={(event) => updateTemporaryDraft(row.date, event.target.value)}/>
       {row.temporaryAdjusted && <button type="button" className="sd-revenue-day-reset" title="Trả về doanh số gốc của ngày" aria-label={`Khôi phục ngày ${row.date}`} onClick={() => updateTemporaryDraft(row.date, '')}>↺</button>}
@@ -468,9 +473,9 @@ export default function SalesDashboard({ team = 'marketing' }) {
   }
 
   function exportCsv() {
-    const metric = 'Tiền hàng';
+    const metric = 'Doanh số';
     const headers = ['Ngày', 'Số đơn', `${metric} THB`, `${metric} VND`, 'Xếp hạng', 'Tổng tuần VND'];
-    if (hasAdjustedRevenue) headers.push('Tiền hàng THB gốc (Pancake)', 'Nguồn số liệu');
+    if (hasAdjustedRevenue) headers.push('Doanh số THB gốc (Pancake)', 'Nguồn số liệu');
     const originalByDate = new Map(originalRows.map((row) => [row.date, row]));
     const lines = [headers, ...rows.map((r) => {
       const cells = [r.date, r.orders ?? '', r.revenueThb ?? '', r.recorded ? Math.round(r.revenueThb * rate) : '', dailyRanks[r.date] ?? '', weeks.get(r.date) == null ? '' : Math.round(weeks.get(r.date))];
@@ -507,16 +512,16 @@ export default function SalesDashboard({ team = 'marketing' }) {
       {error && <div className="sd-alert" role="alert">{error} <button type="button" onClick={() => setRefresh((n) => n + 1)}>Thử lại</button></div>}
       {warehouseState.error && <div className="sd-alert" role="alert">Không tải được danh sách cơ sở: {warehouseState.error}</div>}
       {warehouseState.loaded && warehouseId === null && <div className="sd-alert" role="alert">Không tìm thấy cơ sở VALLEY. Hãy chọn một cơ sở trong danh sách.</div>}
-      {noEmployees && <div className="sd-alert sd-alert-neutral">Không có nhân viên đạt doanh thu dương trong tháng {month} với cơ sở đang chọn. Anh có thể chọn tháng hoặc cơ sở khác.</div>}
+      {noEmployees && <div className="sd-alert sd-alert-neutral">Không có nhân viên đạt doanh thu dương trong tháng {month} với cơ sở đang chọn. Chọn tháng hoặc cơ sở khác.</div>}
       {listReady && activeReady && selectableEmployees.length > 0 && !employee && <div className="sd-alert sd-alert-neutral">Hãy chọn nhân viên có doanh thu trong tháng để xem báo cáo cá nhân.</div>}
       {warehouseId && <p className="sd-filter-note">Cơ sở chỉ lọc danh sách nhân viên; doanh số và mục tiêu vẫn tính trên tất cả các cơ sở.</p>}
       {targetError && <div className="sd-alert" role="alert">{targetError}{monthTargets ? ' · Mục tiêu đang hiển thị là dữ liệu đã tải trước đó.' : ''} <button type="button" onClick={() => setRefresh((n) => n + 1)}>Thử lại</button></div>}
       {ready && !error && !salesState.rows.length && <div className="sd-alert sd-alert-neutral">Pancake chưa trả bản ghi cho nhân viên và tháng này. Các ngày chưa có dữ liệu được giữ trống.</div>}
-      {hasAdjustedRevenue && <div className="sd-temp-banner" role="status"><strong>Tiền hàng đang được điều chỉnh tạm</strong><span>{isEditingRevenue ? 'Đang xem trước số liệu nhập.' : 'Đang dùng số đã lưu trên trình duyệt này.'} {futureForecastDays > 0 ? `${futureForecastDays} ngày tương lai là tiền hàng DỰ KIẾN, đã được cộng vào các tổng hiển thị.` : ''} Dữ liệu Pancake và bảng xếp hạng không thay đổi.</span></div>}
+      {hasAdjustedRevenue && <div className="sd-temp-banner" role="status"><strong>Doanh số đang được điều chỉnh tạm</strong><span>{isEditingRevenue ? 'Đang xem trước số liệu nhập.' : 'Đang dùng số đã lưu trên trình duyệt này.'} {futureForecastDays > 0 ? `${futureForecastDays} ngày tương lai là doanh số DỰ KIẾN, đã được cộng vào các tổng hiển thị.` : ''} Dữ liệu Pancake và bảng xếp hạng không thay đổi.</span></div>}
 
 
       <section className="sd-metrics" aria-label="Chỉ số tổng quan">
-        <Metric label={`${'Tổng tiền hàng'}${futureForecastDays ? ' (có dự kiến)' : ''}`} value={vnd(summary.revenueVnd)} note={thb(summary.revenueThb)} icon="chart" tone="sd-blue"/>
+        <Metric label={`${'Tổng doanh số'}${futureForecastDays ? ' (có dự kiến)' : ''}`} value={vnd(summary.revenueVnd)} note={thb(summary.revenueThb)} icon="chart" tone="sd-blue"/>
         <Metric label="Mục tiêu tháng" value={goalLabel} note={noGoal ? 'Chưa đặt mục tiêu' : hasGoal ? thb(summary.targetThb) : ''} icon="target" tone="sd-purple"/>
         <Metric label="Tổng số đơn" value={number(summary.orders)} note={null} icon="bag" tone="sd-green"/>
         <Metric label="Số ngày còn lại" value={summary.daysLeft === 0 ? 'HẾT THÁNG' : `${summary.daysLeft} ngày`} note={null} icon="calendar" tone="sd-orange"/>
@@ -525,15 +530,15 @@ export default function SalesDashboard({ team = 'marketing' }) {
       <section className="sd-progress-card">
         <div className="sd-section-heading"><div><h2>Tiến độ hoàn thành mục tiêu</h2></div><span className="sd-progress-tag" style={{ backgroundColor: `${color}45` }}>{summary.ratio == null ? (noGoal ? 'Chưa đặt mục tiêu' : 'Chưa có dữ liệu') : summary.ratio >= 1 ? 'Đã đạt mục tiêu' : 'Đang thực hiện'}</span></div>
         <div className="sd-progress-track" role="progressbar" aria-label="Tiến độ doanh số" aria-valuenow={summary.ratio == null ? undefined : Math.round(fillWidth)} aria-valuemin={0} aria-valuemax={100} aria-valuetext={noGoal ? 'Chưa đặt mục tiêu' : percent(summary.ratio)}>
-          <div className="sd-progress-fill" style={{ width: `${fillWidth}%`, background: color }}/><strong>{percent(summary.ratio)}</strong>
+          <AnimatedProgressFill value={fillWidth} color={color}/><strong><AnimatedNumber value={percent(summary.ratio)} duration={1200}/></strong>
         </div>
-        <div className="sd-progress-details"><span>Đã đạt <b>{vnd(summary.revenueVnd)}</b></span><span>Còn thiếu <b>{vnd(summary.remainingVnd)}</b></span></div>
+        <div className="sd-progress-details"><span>Đã đạt <b><AnimatedNumber value={vnd(summary.revenueVnd)} duration={1000}/></b></span><span>Còn thiếu <b><AnimatedNumber value={vnd(summary.remainingVnd)} duration={1000}/></b></span></div>
         <div className="sd-legend" aria-label="Thang 11 màu tiến độ">{PROGRESS_COLORS.map((c, i) => <div key={c}><span style={{ background: c }}/><small>{i * 10}%{i === 10 ? '+' : ''}</small></div>)}</div>
       </section>
 
       <div className="sd-main-grid">
         <section className="sd-panel sd-table-panel" id="sd-daily">
-          <div className="sd-section-heading sd-revenue-header"><div><h2>Tiền hàng từng ngày</h2><p className="sd-detail-hint">Nhấn vào <strong>ngày</strong> để xem chi tiết đơn hàng.</p>{(isEditingRevenue || adjustedDates > 0) && <small className="sd-temporary-subtitle">{isEditingRevenue ? 'Đang nhập thử · chưa lưu' : `${adjustedDates} ngày đã chỉnh tạm`}</small>}</div>
+          <div className="sd-section-heading sd-revenue-header"><div><h2>Doanh số từng ngày</h2><p className="sd-detail-hint">Nhấn vào <strong>ngày</strong> để xem chi tiết đơn hàng.</p>{(isEditingRevenue || adjustedDates > 0) && <small className="sd-temporary-subtitle">{isEditingRevenue ? 'Đang nhập thử · chưa lưu' : `${adjustedDates} ngày đã chỉnh tạm`}</small>}</div>
             <div className="sd-revenue-actions">
               {canEditTemporaryRevenue && (isEditingRevenue ? <>
                 <button type="button" className="sd-primary sd-revenue-save" disabled={normalizedDrafts.invalidDates.length > 0} onClick={saveTemporaryEdits}><Icon type="check" size={16}/> Lưu tạm</button>
@@ -558,37 +563,37 @@ export default function SalesDashboard({ team = 'marketing' }) {
               <col className="sd-daily-col-rank" />
               <col className="sd-daily-col-week" />
             </colgroup>
-            <thead><tr><th>Ngày</th><th>Số đơn</th><th>Tiền hàng THB</th><th>Tiền hàng VND</th><th title="Xếp hạng theo tiền hàng gốc của nhân viên trong ngày">Xếp hạng</th><th>Tổng tuần THB / VND</th></tr></thead>
+            <thead><tr><th>Ngày</th><th>Số đơn</th><th>Doanh số THB</th><th>Doanh số VND</th><th title="Xếp hạng theo doanh số gốc của nhân viên trong ngày">Xếp hạng</th><th>Tổng tuần THB / VND</th></tr></thead>
             {weekGroups.map((week, weekIndex) => <tbody key={week.startDate} className={`sd-week-group ${weekIndex % 2 ? 'sd-week-alt' : ''}`}>
               {week.rows.map((r, index) => <tr key={r.date} data-date={r.date} className={`${r.date === today ? 'sd-today' : ''} ${!r.recorded ? 'sd-future' : ''} ${r.temporaryAdjusted ? 'sd-temp-row' : ''} {r.temporaryForecast ? 'sd-forecast-row' : ''}`}>
                 <td><div className="sd-date"><b><button type="button" className="sd-day-details-btn" disabled={!employee || !hasCurrentData} onClick={() => openDayOrders(r.date)} title={`Xem đơn hàng ngày ${r.date}`} aria-label={`Xem chi tiết đơn hàng ngày ${r.date}`}>{String(r.day).padStart(2, '0')}</button></b><span>{dayNames[r.weekday]}{r.date === today && <small>Hôm nay</small>}</span></div></td>
                 <td className={r.recorded ? 'sd-daily-orders' : ''}>{number(r.orders)}</td>
                 <td className={`sd-daily-thb ${r.temporaryAdjusted ? 'sd-temp-thb-cell' : ''}`}>{renderRevenueCell(r)}</td><td className={r.recorded ? 'sd-daily-vnd' : ''}>{vnd(r.recorded ? r.revenueThb * rate : null)}</td>
-                <td className="sd-daily-rank" title="Hạng theo tiền hàng Pancake của ngày; không thay đổi khi chỉnh tạm">{rankLabel(r.date)}</td>
+                <td className="sd-daily-rank" title="Hạng theo doanh số Pancake của ngày; không thay đổi khi chỉnh tạm">{rankLabel(r.date)}</td>
                 {index === 0 && <td rowSpan={week.rows.length} className={`sd-week-total ${week.totalVnd == null ? 'sd-week-empty' : ''}`}>
                   <div className="sd-week-content">
                     <small className="sd-week-dates">{shortDate(week.startDate)}{week.startDate !== week.endDate ? ` – ${shortDate(week.endDate)}` : ''}</small>
-                    <span className="sd-week-thb" title="Tiền hàng tuần bằng THB">{week.pending ? '—' : thb(weeklyThb(week))}</span>
-                    <strong className="sd-week-vnd" title="Tiền hàng tuần quy đổi VND">{week.pending ? (adjacentState.error ? 'Chưa đủ dữ liệu' : 'Đang tải...') : vnd(week.totalVnd)}</strong>
-                    <span className="sd-week-rank" title="Xếp hạng theo Tiền hàng gốc của Pancake, không tính số chỉnh tạm">Hạng tuần: <b>{week.pending || week.totalVnd === null ? '—' : weeklyRankLabel(week.startDate)}</b></span>
+                    <span className="sd-week-thb" title="Doanh số tuần bằng THB">{week.pending ? '—' : thb(weeklyThb(week))}</span>
+                    <strong className="sd-week-vnd" title="Doanh số tuần quy đổi VND">{week.pending ? (adjacentState.error ? 'Chưa đủ dữ liệu' : 'Đang tải...') : vnd(week.totalVnd)}</strong>
+                    <span className="sd-week-rank" title="Xếp hạng theo Doanh số gốc của Pancake, không tính số chỉnh tạm">Hạng tuần: <b>{week.pending || week.totalVnd === null ? '—' : weeklyRankLabel(week.startDate)}</b></span>
                   </div>
                 </td>}
               </tr>)}
             </tbody>)}
           <tfoot><tr><td>TỔNG THÁNG{hasAdjustedRevenue && <small className="sd-total-temporary-label">{futureForecastDays ? 'Có số dự kiến' : 'Đã chỉnh tạm'}</small>}</td><td>{number(summary.orders)}</td><td>{thb(summary.revenueThb)}</td><td className="sd-month-total">{vnd(summary.revenueVnd)}</td><td>—</td><td>—</td></tr></tfoot></table>
-          <table className="sd-table sd-table-mobile sd-mobile-only" aria-label="Tiền hàng từng ngày trên điện thoại">
+          <table className="sd-table sd-table-mobile sd-mobile-only" aria-label="Doanh số từng ngày trên điện thoại">
             <colgroup><col className="sd-mobile-col-day"/><col className="sd-mobile-col-thb"/><col className="sd-mobile-col-rank"/><col className="sd-mobile-col-week"/></colgroup>
-            <thead><tr><th scope="col">Ngày</th><th scope="col">Tiền hàng THB</th><th scope="col">Xếp hạng</th><th scope="col">Tổng tuần</th></tr></thead>
+            <thead><tr><th scope="col">Ngày</th><th scope="col">Doanh số THB</th><th scope="col">Xếp hạng</th><th scope="col">Tổng tuần</th></tr></thead>
             {weekGroups.map((week, weekIndex) => <tbody key={week.startDate} className={`sd-week-group ${weekIndex % 2 ? 'sd-week-alt' : ''}`}>
               {week.rows.map((r, index) => <tr key={r.date} data-date={r.date} className={`${r.date === today ? 'sd-today' : ''} ${!r.recorded ? 'sd-future' : ''} ${r.temporaryAdjusted ? 'sd-temp-row' : ''} {r.temporaryForecast ? 'sd-forecast-row' : ''}`}>
                 <td><div className="sd-date"><b><button type="button" className="sd-day-details-btn" disabled={!employee || !hasCurrentData} onClick={() => openDayOrders(r.date)} aria-label={`Xem chi tiết đơn hàng ngày ${r.date}`}>{String(r.day).padStart(2, '0')}</button></b></div></td>
                 <td className="sd-mobile-daily-thb">{renderRevenueCell(r, true)}</td>
-                <td className="sd-daily-rank" title="Hạng theo Tiền hàng thực tế">{rankLabel(r.date)}</td>
+                <td className="sd-daily-rank" title="Hạng theo Doanh số thực tế">{rankLabel(r.date)}</td>
                 {index === 0 && <td rowSpan={week.rows.length} className={`sd-week-total ${week.totalVnd == null ? 'sd-week-empty' : ''}`}><div className="sd-week-content">
                     <small className="sd-week-dates">{shortDate(week.startDate)}{week.startDate !== week.endDate ? ` – ${shortDate(week.endDate)}` : ''}</small>
-                    <span className="sd-week-thb" title="Tiền hàng tuần bằng THB">{week.pending ? '—' : thb(weeklyThb(week))}</span>
-                    <strong className="sd-week-vnd" title="Tiền hàng tuần quy đổi VND">{week.pending ? (adjacentState.error ? 'Chưa đủ dữ liệu' : 'Đang tải...') : vnd(week.totalVnd)}</strong>
-                    <span className="sd-week-rank" title="Xếp hạng theo Tiền hàng gốc của Pancake, không tính số chỉnh tạm">Hạng tuần: <b>{week.pending || week.totalVnd === null ? '—' : weeklyRankLabel(week.startDate)}</b></span>
+                    <span className="sd-week-thb" title="Doanh số tuần bằng THB">{week.pending ? '—' : thb(weeklyThb(week))}</span>
+                    <strong className="sd-week-vnd" title="Doanh số tuần quy đổi VND">{week.pending ? (adjacentState.error ? 'Chưa đủ dữ liệu' : 'Đang tải...') : vnd(week.totalVnd)}</strong>
+                    <span className="sd-week-rank" title="Xếp hạng theo Doanh số gốc của Pancake, không tính số chỉnh tạm">Hạng tuần: <b>{week.pending || week.totalVnd === null ? '—' : weeklyRankLabel(week.startDate)}</b></span>
                   </div></td>}
               </tr>)}
             </tbody>)}
@@ -601,28 +606,28 @@ export default function SalesDashboard({ team = 'marketing' }) {
               <div className="sd-stats-header"><span>Chỉ số</span><span>THB</span><span>VND</span></div>
               <StatsRow title="Tỷ giá" left="฿1" right={`${rateFormat.format(rate)} ₫`} tone="rate"/>
               <StatsRow title="Mục tiêu" left={thb(summary.targetThb)} right={goalLabel} tone="target"/>
-              <StatsRow title={`${'Tổng tiền hàng'}${futureForecastDays ? ' (có dự kiến)' : ''}`} left={thb(summary.revenueThb)} right={vnd(summary.revenueVnd)} tone="revenue"/>
+              <StatsRow title={`${'Tổng doanh số'}${futureForecastDays ? ' (có dự kiến)' : ''}`} left={thb(summary.revenueThb)} right={vnd(summary.revenueVnd)} tone="revenue"/>
               <StatsRow title="Cần thêm" left={thb(summary.remainingThb)} right={vnd(summary.remainingVnd)} tone={summary.remainingVnd === 0 ? 'revenue' : 'remaining'}/>
               <StatsRow title="Mỗi ngày cần" left={summary.daysLeft ? thb(summary.needThbPerDay) : '—'} right={summary.daysLeft ? vnd(summary.needPerDay) : '—'} tone="daily"/>
             </div>
-            <div className="sd-completion" style={{ background: color }}><span>HOÀN THÀNH</span><strong>{percent(summary.ratio)}</strong></div>
+            <div className="sd-completion" style={{ background: color }}><span>HOÀN THÀNH</span><strong><AnimatedNumber value={percent(summary.ratio)} duration={1200}/></strong></div>
             <div className="sd-converted">
-              <div><span>Tiền hàng (780)</span><strong>{vnd(summary.revenue780)}</strong><small>1 THB = 780 VND</small></div>
-              <div><span>Tiền hàng (trực tuyến)</span><strong>{vnd(summary.revenueThb != null && exchange?.rate ? summary.revenueThb * exchange.rate : null)}</strong><small>{exchange?.rate ? `1 THB = ${rateFormat.format(exchange.rate)} VND` : exchange?.unavailable ? 'Không lấy được tỷ giá' : 'Đang tải tỷ giá...'}</small>{exchange?.rate && <small>{exchange.stale ? 'Dữ liệu cũ · ' : 'Cập nhật · '}{new Date(exchange.updatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Bangkok' })}</small>}</div>
+              <div><span>Doanh số (780)</span><strong><AnimatedNumber value={vnd(summary.revenue780)} duration={1000}/></strong><small>1 THB = 780 VND</small></div>
+              <div><span>Doanh số (trực tuyến)</span><strong>{vnd(summary.revenueThb != null && exchange?.rate ? summary.revenueThb * exchange.rate : null)}</strong><small>{exchange?.rate ? `1 THB = ${rateFormat.format(exchange.rate)} VND` : exchange?.unavailable ? 'Không lấy được tỷ giá' : 'Đang tải tỷ giá...'}</small>{exchange?.rate && <small>{exchange.stale ? 'Dữ liệu cũ · ' : 'Cập nhật · '}{new Date(exchange.updatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Bangkok' })}</small>}</div>
             </div>
             <div className="sd-rate-source">Nguồn tỉ giá trực tuyến: {exchange?.source === 'Frankfurter' ? <a href="https://frankfurter.dev/" target="_blank" rel="noreferrer">Frankfurter</a> : exchange?.source === 'Currency API' ? <a href="https://github.com/fawazahmed0/exchange-api" target="_blank" rel="noreferrer">Currency API</a> : <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">ExchangeRate API</a>}{exchange?.stale ? ' · Dữ liệu cũ' : ''}</div>
           </section>
       </div>
       <section className="sd-panel sd-chart-panel" id="sd-chart">
-        <div className="sd-section-heading"><div><h2>Biểu đồ tiền hàng</h2><p className="sd-detail-hint">Nhấn vào <strong>cột</strong> để xem chi tiết đơn hàng theo ngày.</p></div><span className="sd-chart-unit">฿</span></div>
+        <div className="sd-section-heading"><div><h2>Biểu đồ doanh số</h2><p className="sd-detail-hint">Nhấn vào <strong>cột</strong> để xem chi tiết đơn hàng theo ngày.</p></div><span className="sd-chart-unit">฿</span></div>
         <div className="sd-chart-guides" aria-label="Đường tham chiếu biểu đồ (THB)">
-          {chartGuides.averageThb !== null && <span className="sd-chart-guide-key"><i className="sd-chart-guide-swatch sd-chart-guide-average"/><span>Trung bình tiền hàng/ngày</span><strong>{thb(Math.round(chartGuides.averageThb))}</strong></span>}
+          {chartGuides.averageThb !== null && <span className="sd-chart-guide-key"><i className="sd-chart-guide-swatch sd-chart-guide-average"/><span>Trung bình doanh số/ngày</span><strong>{thb(Math.round(chartGuides.averageThb))}</strong></span>}
           {chartGuides.neededThb !== null && <span className="sd-chart-guide-key"><i className="sd-chart-guide-swatch sd-chart-guide-needed"/><span>Mỗi ngày cần</span><strong>{thb(Math.round(chartGuides.neededThb))}</strong></span>}
           {futureForecastDays > 0 && <span className="sd-chart-guide-key sd-chart-guide-planned">Cột có sọc: dự kiến</span>}
         </div>
         <p className="sd-mobile-only sd-mobile-chart-hint">Vuốt ngang để xem đủ các ngày trong tháng →</p>
         <div className="sd-chart-scroller" tabIndex={0} role="region" aria-label="Cuộn biểu đồ doanh số theo ngày">
-          <div className="sd-chart" aria-label="Biểu đồ doanh số theo ngày, mỗi tuần một màu, có đường trung bình và mục tiêu mỗi ngày">
+          <div ref={chartRef} className={`sd-chart${chartVisible ? ' sd-countup-chart-visible' : ''}`} aria-label="Biểu đồ doanh số theo ngày, mỗi tuần một màu, có đường trung bình và mục tiêu mỗi ngày">
             {weekGroups.flatMap((week, weekIndex) => week.rows.map((r, dayIndex) => (
               <button type="button" key={r.date} onClick={() => openDayOrders(r.date)} disabled={!employee || !hasCurrentData}
                 aria-label={`Xem đơn hàng ngày ${r.date}, ${thb(r.revenueThb)}${r.temporaryForecast ? ', dự kiến' : ''}`}
@@ -630,9 +635,9 @@ export default function SalesDashboard({ team = 'marketing' }) {
                 style={{ '--sd-chart-week-color': WEEK_CHART_COLORS[weekIndex % WEEK_CHART_COLORS.length] }}
                 title={`Tuần ${weekIndex + 1} · ${r.date} (${shortWeekdays[r.weekday]}): ${thb(r.revenueThb)}${r.temporaryForecast ? ' · Dự kiến' : ''}`}>
                 <div className="sd-bar-space">
-                  <div className={`sd-bar ${r.date === today ? 'sd-bar-current' : ''} ${r.temporaryForecast ? 'sd-bar-forecast' : ''}`}
-                    style={{ height: `${r.recorded && r.revenueThb > 0 ? Math.max(2, chartHeight(r.revenueThb)) : 0}%` }}>
-                    {r.recorded && <span className="sd-bar-label">{formatChartRevenue(r.revenueThb)}</span>}
+                  <div data-daily-rank={r.recorded && r.revenueThb > 0 && Number.isSafeInteger(dailyRanks[r.date]) && dailyRanks[r.date] > 0 ? `#${dailyRanks[r.date]}` : ''} className={`sd-bar ${r.date === today ? 'sd-bar-current' : ''} ${r.temporaryForecast ? 'sd-bar-forecast' : ''}`}
+                    style={{ '--sd-column-order': r.day - 1, height: `${r.recorded && r.revenueThb > 0 ? Math.max(2, chartHeight(r.revenueThb)) : 0}%` }}>
+                    {r.recorded && <span className="sd-bar-label"><AnimatedNumber value={formatChartRevenue(r.revenueThb)} duration={1000}/></span>}
                   </div>
                 </div>
                 <small className="sd-chart-day"><span className="sd-chart-day-number">{r.day}</span><span className="sd-chart-weekday">{shortWeekdays[r.weekday]}</span></small>

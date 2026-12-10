@@ -1,0 +1,56 @@
+/* PixelAlbum V19.40: rank is the selected employee's existing daily API rank,
+   not the day-of-month ranking of chart bars. */
+.sd-root .sd-bar:has(.sd-bar-rank) { min-height:24px; }
+.sd-root .sd-bar-rank {
+  position:absolute;
+  left:50%;
+  top:53%;
+  transform:translate(-50%,-50%);
+  z-index:5;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-width:23px;
+  max-width:calc(100% - 2px);
+  min-height:20px;
+  padding:1px 3px;
+  box-sizing:border-box;
+  border-radius:7px;
+  border:1px solid rgba(255,255,255,.55);
+  background:rgba(13,38,62,.49);
+  box-shadow:0 1px 3px rgba(12,34,58,.17),inset 0 1px 0 rgba(255,255,255,.18);
+  color:#fff;
+  font-size:11px;
+  font-weight:850;
+  line-height:1.2;
+  letter-spacing:-.25px;
+  white-space:nowrap;
+  text-shadow:0 1px 2px rgba(0,0,0,.24);
+  pointer-events:none;
+}
+.sd-root .sd-bar-current .sd-bar-rank {background:rgba(10,78,81,.7);}
+@media(max-width:767px){
+  .sd-root .sd-bar-rank{font-size:10px;min-width:21px;min-height:19px;padding:1px 2px;}
+}
+/* Expanded ranking shows only the list and the minimal heading/collapse button. */
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-filters,
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-meta,
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-view-toggle,
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-heading-actions > .sd-secondary:not(.sd-ranking-expand-btn),
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-alert,
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-filter-note,
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-note {
+  display:none !important;
+}
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-visualization {
+  min-height:0;
+  flex:1 1 auto;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.sd-root .sd-ranking-panel.sd-ranking-expanded .sd-ranking-desktop-wrap {
+  flex:1 1 auto;
+  max-height:none;
+  min-height:0;
+}

@@ -28,7 +28,8 @@ function normalizeDailyRanks(rows, start, end) {
       throw new Error('Pancake trả ngày ngoài kỳ báo cáo.');
     if (!id || id === '__unassigned__') continue;
     if (!row.success) continue;
-    const cents = row.success.price;
+    const cents = Number.isFinite(row.success.price) && Number.isFinite(row.success.shipping_fee)
+      ? row.success.price + row.success.shipping_fee : Number.NaN;
     if (typeof cents !== 'number' || !Number.isFinite(cents) || Math.abs(cents) > 1e14)
       throw new Error('Pancake trả Tiền hàng không hợp lệ.');
     if (!all.has(date)) all.set(date, new Map());
@@ -74,7 +75,7 @@ async function getDailyEmployeeRanks(month, employeeId, team, options = {}) {
           ['since', new Date(`${first}T00:00:00${TZ}`).toISOString()],
           ['until', new Date(Math.min((options.now || new Date()).getTime(), new Date(`${end}T23:59:59${TZ}`).getTime())).toISOString()],
           ['split_by[]', 'User.id'], ['split_by[]', 'Time.day'],
-          ['select_fields[]', 'price'], ['select_fields[]', 'order_count'],
+          ['select_fields[]', 'price'], ['select_fields[]', 'shipping_fee'], ['select_fields[]', 'order_count'],
           ['user_type', team === 'sale' ? 'assign' : 'marketer'],
           ['success_status', '1'], ['success_record', 'inserted_at'],
         ]);

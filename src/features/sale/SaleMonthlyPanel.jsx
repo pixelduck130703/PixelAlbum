@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import AnimatedNumber from '../dashboard-shared/AnimatedNumber';
 import {
   todayInBangkok, shiftMonth, buildRows, calculateSummary, groupWeeklyRows,
   formatChartRevenue, getEmployeeTarget,
@@ -136,16 +137,16 @@ export default function SaleMonthlyPanel({ warehouseId, onWarehouseChange, wareh
     {ready&&employeeId&&!hasEmployeeDaily&&<p className="sa-alert" role="alert">Backend chưa trả doanh số theo từng nhân viên/ngày. Cập nhật file <code>server/services/saleReport.js</code> của V19.9 rồi khởi động lại server để hiển thị bảng này.</p>}
     {ready&&selected&&hasEmployeeDaily&&<>
       <div className="sa-monthly-stat-grid">
-        <div><span>{usingSales?'Doanh số':'Tiền hàng'} tháng (THB)</span><strong>{money(summary.revenueThb)}</strong></div>
-        <div><span>Quy đổi tháng (VND)</span><strong>{money(summary.revenueVnd,'đ')}</strong></div>
+        <div><span>{usingSales?'Doanh số':'Tiền hàng'} tháng (THB)</span><strong><AnimatedNumber value={money(summary.revenueThb)}/></strong></div>
+        <div><span>Quy đổi tháng (VND)</span><strong><AnimatedNumber value={money(summary.revenueVnd,'đ')}/></strong></div>
         <div><span>Mục tiêu Sale (VND)</span><strong>{!targetComparable?'—':goal.error?'Chưa tải':targetVnd>0?money(targetVnd,'đ'):'Chưa đặt'}</strong></div>
-        <div><span>Hoàn thành</span><strong>{showPercent(summary.ratio)}</strong><small>{summary.remainingVnd!=null?`Cần thêm ${money(summary.remainingVnd,'đ')}`:''}</small></div>
+        <div><span>Hoàn thành</span><strong><AnimatedNumber value={showPercent(summary.ratio)}/></strong><small>{summary.remainingVnd!=null?`Cần thêm ${money(summary.remainingVnd,'đ')}`:''}</small></div>
       </div>
       {targetVnd>0&&<div className="sa-monthly-target-detail"><span>Còn thiếu: <strong>{money(summary.remainingVnd,'đ')}</strong></span><span>Mỗi ngày cần: <strong>{money(summary.needPerDay,'đ')}</strong></span><span>Đơn tháng: <strong>{summary.orders==null?'—':vi.format(summary.orders)}</strong></span></div>}
       <div className="sa-monthly-progress-card" aria-label="Tiến độ mục tiêu Sale">
-        <div className="sa-progress-title"><span>Tiến độ mục tiêu Sale</span><strong>{showPercent(summary.ratio)}</strong></div>
+        <div className="sa-progress-title"><span>Tiến độ mục tiêu Sale</span><strong><AnimatedNumber value={showPercent(summary.ratio)}/></strong></div>
         <div className="sa-monthly-progress"><span style={{width:`${Math.min(100,Math.max(0,(summary.ratio||0)*100))}%`}} /></div>
-        <div className="sa-progress-foot"><span>Đã đạt <strong>{money(summary.revenueVnd,'đ')}</strong></span><span>Còn thiếu <strong>{targetComparable?money(summary.remainingVnd,'đ'):'—'}</strong></span></div>
+        <div className="sa-progress-foot"><span>Đã đạt <strong><AnimatedNumber value={money(summary.revenueVnd,'đ')}/></strong></span><span>Còn thiếu <strong>{targetComparable?money(summary.remainingVnd,'đ'):'—'}</strong></span></div>
       </div>
       <div className="sa-monthly-dual">
         <section className="sa-monthly-dual-left" aria-label="Doanh số Sale từng ngày">

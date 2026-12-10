@@ -1,6 +1,6 @@
 export const PERIODS = [
   ['today', 'Hôm nay'], ['yesterday', 'Hôm qua'], ['thisWeek', 'Tuần này'],
-  ['lastWeek', 'Tuần trước'], ['thisMonth', 'Tháng này'], ['lastMonth', 'Tháng trước'], ['custom', 'Tùy chỉnh'],
+  ['lastWeek', 'Tuần trước'], ['thisMonth', 'Tháng này'], ['lastMonth', 'Tháng trước'], ['single', 'Chọn ngày'], ['custom', 'Tùy chỉnh'],
 ];
 
 const iso = (d) => d.toISOString().slice(0, 10);
@@ -19,6 +19,7 @@ export function rankingRange(period, today, customStart, customEnd) {
     case 'lastWeek': return [addDays(monday, -7), addDays(monday, -1)];
     case 'thisMonth': return [month, today];
     case 'lastMonth': return [`${lastMonthEnd.slice(0, 7)}-01`, lastMonthEnd];
+    case 'single': return [customStart, customStart];
     case 'custom': return [customStart, customEnd];
     default: return [today, today];
   }

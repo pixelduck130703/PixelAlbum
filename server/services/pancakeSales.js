@@ -277,7 +277,7 @@ async function getWarehouseReport(start, end, now = new Date()) {
 // V19.6: doanh số Sale theo vai trò trên đơn, tách riêng Marketing.
 async function getSaleReport(start, end, role = 'assign', warehouseId = '', successStatus = '1', successRecord = 'inserted_at', now = new Date()) {
   validateRankingRange(start, end, now);
-  if (!['assign','update','create'].includes(role)) throw new PancakeError('Cách tính Sale không hợp lệ.', 400);
+  if (!['assign','update','create','marketer'].includes(role)) throw new PancakeError('Cách tính Sale không hợp lệ.', 400);
   if (!['1','send_to_partner'].includes(successStatus)) throw new PancakeError('Trạng thái chốt không hợp lệ.', 400);
   if (!['inserted_at','updated_at'].includes(successRecord)) throw new PancakeError('Ngày ghi nhận không hợp lệ.', 400);
   validateWarehouseId(warehouseId);
