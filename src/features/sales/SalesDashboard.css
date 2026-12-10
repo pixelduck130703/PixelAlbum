@@ -1113,3 +1113,17 @@
     font-size: 16px;
   }
 }
+
+
+/* PIXEL V19.47: khôi phục cỡ số lớn cho AnimatedNumber trong khối mục tiêu */
+/* Không thay cỡ gốc của strong; chỉ ngăn span của hiệu ứng bị ép thành chữ chú thích. */
+.sd-root .sd-completion strong .sd-animated-number,
+.sd-root .sd-completion strong .sd-animated-number > span,
+.sd-root .sd-converted strong .sd-animated-number,
+.sd-root .sd-converted strong .sd-animated-number > span {
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  line-height: inherit !important;
+  letter-spacing: inherit !important;
+  color: inherit !important;
+}

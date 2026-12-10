@@ -1,0 +1,14 @@
+{
+  "version": "V19.47",
+  "backupRel": ".pixelalbum-backups/v19-47-2026-12-10T14-03-29-283Z",
+  "files": [
+    {
+      "rel": "src/pages/VideoCreator.jsx",
+      "expectedHash": "1c4e7ed4c17a741e1b09c04538f37ae8c25f762ccaa8e3fcf9ba3c98f8b28932"
+    },
+    {
+      "rel": "src/features/sales/SalesDashboard.css",
+      "expectedHash": "f66dfb64ff944458491e4602b016b1a1b13a3d98a28cc3e0bf0ea296e90221f1"
+    }
+  ]
+}

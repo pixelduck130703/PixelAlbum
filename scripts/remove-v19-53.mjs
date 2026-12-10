@@ -1,0 +1,24 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+const root = process.cwd();
+const file = 'src/pages/VideoCreator.jsx';
+const pathToFile = path.join(root, ...file.split('/'));
+const backupRoot = path.join(root, '.pixelalbum-backups');
+const fail = (message) => { console.error('LỖI:', message); process.exit(1); };
+const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+if (!fs.existsSync(backupRoot)) fail('Chưa tìm thấy bản sao lưu V19.53.');
+const backups = fs.readdirSync(backupRoot).filter((name) => name.startsWith('v19-53-')).sort();
+if (!backups.length) fail('Không có bản sao lưu V19.53.');
+const latest = path.join(backupRoot, backups[backups.length - 1]);
+const manifestPath = path.join(latest, 'manifest.json');
+const originalPath = path.join(latest, file);
+if (!fs.existsSync(manifestPath) || !fs.existsSync(originalPath) || !fs.existsSync(pathToFile)) fail('Thiếu file cần hoàn nguyên.');
+const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+const current = fs.readFileSync(pathToFile, 'utf8');
+if (sha(current) !== manifest.installedSha256) fail('VideoCreator.jsx đã thay đổi sau khi cài V19.53. Để tránh mất sửa đổi mới, script từ chối ghi đè.');
+const original = fs.readFileSync(originalPath, 'utf8');
+if (sha(original) !== manifest.originalSha256) fail('Bản sao lưu bị thay đổi, không thể hoàn nguyên an toàn.');
+fs.writeFileSync(pathToFile, original, 'utf8');
+console.log('ĐÃ HOÀN NGUYÊN V19.53. Liquid Glass V19.52 vẫn được giữ nguyên.');

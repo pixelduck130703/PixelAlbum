@@ -1,0 +1,163 @@
+/* PixelAlbum V19.53 — Liquid Glass switch.
+   No DOM observers, no changes to playback/render/audio. Applied only in VideoCreator.
+   V19.52 stays intact when the switch is ON.
+*/
+.vc-v1951 .vc-glass-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  margin: 10px 0 14px;
+  border: 1px solid rgba(255,255,255,.78);
+  border-radius: 16px;
+  background: linear-gradient(125deg,rgba(255,255,255,.54),rgba(225,245,255,.28));
+  box-shadow: 0 8px 28px rgba(46,91,155,.10), inset 0 1px 0 rgba(255,255,255,.85);
+  backdrop-filter: blur(15px) saturate(145%);
+  -webkit-backdrop-filter: blur(15px) saturate(145%);
+  color: #173650;
+}
+.vc-v1951 .vc-glass-switch-copy { min-width: 0; flex: 1 1 auto; }
+.vc-v1951 .vc-glass-switch-title { font-size: 12px; font-weight: 800; letter-spacing: .05px; line-height: 1.25; }
+.vc-v1951 .vc-glass-switch-note { font-size: 10px; line-height: 1.4; margin-top: 3px; color: #607793; }
+.vc-v1951 button.vc-glass-switch-button {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  min-width: 73px;
+  margin: 0;
+  padding: 6px 9px;
+  border: 1px solid rgba(34,116,174,.17) !important;
+  border-radius: 999px !important;
+  background: linear-gradient(135deg, #0b96cf, #087ed4) !important;
+  color: #fff !important;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(17,132,201,.20) !important;
+  transform: none !important;
+  transition: background .2s ease, box-shadow .2s ease !important;
+}
+.vc-v1951 button.vc-glass-switch-button[aria-checked='false'] {
+  background: #e4eaf1 !important;
+  border-color: #c9d7e4 !important;
+  color: #51657a !important;
+  box-shadow: inset 0 1px 2px rgba(20,48,77,.05) !important;
+}
+.vc-v1951 button.vc-glass-switch-button:focus-visible {
+  outline: 3px solid #348ce3 !important;
+  outline-offset: 3px;
+}
+.vc-v1951 .vc-glass-switch-track {
+  display: flex;
+  align-items: center;
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  padding: 2px;
+  background: rgba(255,255,255,.26);
+  box-shadow: inset 0 1px 3px rgba(10,32,60,.12);
+  box-sizing: border-box;
+}
+.vc-v1951 .vc-glass-switch-dot {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  transform: translateX(12px);
+  transition: transform .2s ease;
+  box-shadow: 0 1px 3px rgba(9,31,57,.2);
+}
+.vc-v1951 button.vc-glass-switch-button[aria-checked='false'] .vc-glass-switch-track { background: #b7c5d5; }
+.vc-v1951 button.vc-glass-switch-button[aria-checked='false'] .vc-glass-switch-dot { transform: translateX(0); }
+/* Fallback toggle is visible only if the statistics panel is obscured. */
+.vc-v1951 .vc-glass-switch-backup { display: none; }
+.vc-v1951 .vc-glass-switch-backup.vc-glass-switch-show { display: flex; margin: 0 0 6px; }
+
+/* OFF = flat, readable, original-style UI while keeping V19.51 mobile layout. */
+.vc-v1951.vc-liquid-off {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  background-attachment: initial !important;
+}
+.vc-v1951.vc-liquid-off::before { display: none !important; }
+.vc-v1951.vc-liquid-off .vc-top-navbar {
+  background: #fff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,.04) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.vc-v1951.vc-liquid-off .vc-v1951-workspace { background: transparent !important; }
+.vc-v1951.vc-liquid-off .vc-v1951-sidebar {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.vc-v1951.vc-liquid-off .vc-v1951-preview {
+  background: #f1f5f9 !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.vc-v1951.vc-liquid-off .vc-v1951-card {
+  background: #fff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,.05) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.vc-v1951.vc-liquid-off .vc-v1951-card::before { display: none !important; }
+.vc-v1951.vc-liquid-off .vc-v1951-card:hover {
+  border-color: #d5dfeb !important;
+  box-shadow: 0 3px 9px rgba(0,0,0,.055) !important;
+}
+.vc-v1951.vc-liquid-off .vc-v1951-sidebar :is(input:not([type='range']):not([type='checkbox']):not([type='file']),textarea,select) {
+  background: #fff !important;
+  border-color: #cbd5e1 !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.vc-v1951.vc-liquid-off .vc-v1951-sidebar button { box-shadow: none !important; }
+.vc-v1951.vc-liquid-off .vc-v1951-footer {
+  background: #fff !important;
+  border-top: 1px solid #e2e8f0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.vc-v1951.vc-liquid-off .vc-v1951-stage-wrap { filter: none !important; }
+.vc-v1951.vc-liquid-off .vc-v1951-mockup {
+  box-shadow: 0 16px 35px rgba(15,23,42,.16) !important;
+}
+.vc-v1951.vc-liquid-off .vc-glass-switch {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0,0,0,.035);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.vc-v1951.vc-liquid-off .vc-glass-switch-note { color: #64748b; }
+
+@media (max-width: 767px) {
+  .vc-v1951 .vc-glass-switch-backup { display: flex !important; margin: 0 0 6px; }
+  .vc-v1951 .vc-glass-switch-right { display: none; }
+  .vc-v1951 .vc-glass-switch { padding: 12px; }
+  .vc-v1951 button.vc-glass-switch-button { min-height: 44px; min-width: 90px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vc-v1951 .vc-glass-switch-dot,
+  .vc-v1951 button.vc-glass-switch-button { transition: none !important; }
+}

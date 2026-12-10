@@ -1,3 +1,5 @@
+// V19.49 VIDEO FRAME SYNC
+import { prepareVideoForSmoothExport, createVideoFramePump } from './videoSmoothExport';
 // src/services/videoRenderer.js
 
 export class VideoRenderer {
@@ -31,6 +33,7 @@ export class VideoRenderer {
 
     // Track canvas dùng khi MediaRecorder đang export.
     this.renderVideoTrack = null;
+    this.stopVideoFramePump = null;
   }
 
   // =========================================================
@@ -1493,6 +1496,7 @@ export class VideoRenderer {
     aiTimeline,
     totalDuration,
     audioStream,
+    onStarted,
     onProgress,
     onComplete,
     onCancel,
@@ -1505,6 +1509,8 @@ export class VideoRenderer {
      * scheduler của render trước.
      */
     this.stopRenderScheduler();
+    this.stopVideoFramePump?.();
+    this.stopVideoFramePump = null;
 
     const mediaList =
       await this.preloadImages(
@@ -1523,6 +1529,7 @@ export class VideoRenderer {
 
     const baseFirstMedia =
       mediaList[0];
+    const sourceVideo = baseFirstMedia.tagName === 'VIDEO' ? baseFirstMedia : null;
 
     if (
       baseFirstMedia.tagName ===
@@ -1531,6 +1538,8 @@ export class VideoRenderer {
       await this.ensureVideoReadyToDraw(
         baseFirstMedia
       );
+
+      await prepareVideoForSmoothExport(baseFirstMedia);
 
       this.ctx.clearRect(
         0,
@@ -1706,13 +1715,11 @@ export class VideoRenderer {
       mimeType =
         'video/mp4';
 
-    } else if (
-      MediaRecorder.isTypeSupported(
-        'video/webm;codecs=vp9'
-      )
-    ) {
-      mimeType =
-        'video/webm;codecs=vp9';
+    } else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')) {
+      // VP8 thường nhẹ hơn VP9 khi phải mã hóa đồng thời voice + video trên trình duyệt.
+      mimeType = 'video/webm;codecs=vp8,opus';
+    } else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp9')) {
+      mimeType = 'video/webm;codecs=vp9';
     }
 
     // =====================================================
@@ -1764,6 +1771,8 @@ export class VideoRenderer {
 
     this.recorder.onstop =
       () => {
+        this.stopVideoFramePump?.();
+        this.stopVideoFramePump = null;
         /*
          * Dừng scheduler trước.
          */
@@ -1842,9 +1851,7 @@ export class VideoRenderer {
         if (
           onComplete
         ) {
-          onComplete(
-            videoUrl
-          );
+          onComplete(videoUrl, rawType);
         }
       };
 
@@ -1861,9 +1868,22 @@ export class VideoRenderer {
      * nhưng tránh việc phải giữ
      * một chunk khổng lồ tới cuối.
      */
-    this.recorder.start(
-      1000
-    );
+    this.recorder.start(1000);
+
+    // Bắt đầu AUDIO và VIDEO sau khi MediaRecorder đã sẵn sàng;
+    // trước đây voice chạy trong lúc còn preload/khởi tạo nên bị lệch.
+    try {
+      if (this.isCancelled) throw new Error('Đã hủy xuất video.');
+      const playbackTasks = [];
+      if (typeof onStarted === 'function') playbackTasks.push(onStarted());
+      if (sourceVideo) playbackTasks.push(sourceVideo.play());
+      await Promise.all(playbackTasks);
+      if (this.isCancelled) throw new Error('Đã hủy xuất video.');
+    } catch (err) {
+      this.isCancelled = true;
+      this.stop();
+      throw err;
+    }
 
     // =====================================================
     // RENDER TIME
@@ -1890,10 +1910,21 @@ export class VideoRenderer {
         }
       };
 
-    /*
-     * Capture frame đầu tiên.
-     */
+    /* Capture frame đầu tiên. */
     requestCapturedFrame();
+
+    // Vẽ đúng lúc decoder có frame mới, không seek lại liên tục.
+    const videoPump = sourceVideo ? createVideoFramePump(
+      sourceVideo,
+      () => {
+        if (!this.ctx) return;
+        this.ctx.clearRect(0, 0, this.width, this.height);
+        this.drawImageCover(sourceVideo);
+        requestCapturedFrame();
+      },
+      () => !this.isCancelled && this.recorder?.state === 'recording',
+    ) : null;
+    this.stopVideoFramePump = videoPump ? () => videoPump.stop() : null;
 
     // =====================================================
     // MAIN RENDER TICK
@@ -2013,43 +2044,10 @@ export class VideoRenderer {
           currentMedia.tagName ===
             'VIDEO'
         ) {
-          this.ctx.clearRect(
-            0,
-            0,
-            this.width,
-            this.height
-          );
-
-          if (
-            currentMedia.duration &&
-            !isNaN(
-              currentMedia.duration
-            )
-          ) {
-            const targetSec =
-              (
-                elapsed /
-                1000
-              ) %
-              currentMedia.duration;
-
-            if (
-              Math.abs(
-                currentMedia.currentTime -
-                  targetSec
-              ) >
-              0.3
-            ) {
-              try {
-                currentMedia.currentTime =
-                  targetSec;
-              } catch (_) {}
-            }
-          }
-
-          this.drawImageCover(
-            currentMedia
-          );
+          // V19.48: không seek currentTime theo elapsed nữa.
+          // Ưu tiên requestVideoFrameCallback; worker chỉ vẽ dự phòng.
+          videoPump?.onTick(now);
+          return;
 
         // ===============================================
         // AI SCRIPT MODE
@@ -2245,6 +2243,8 @@ export class VideoRenderer {
      * Stop worker/timer render.
      */
     this.stopRenderScheduler();
+    this.stopVideoFramePump?.();
+    this.stopVideoFramePump = null;
 
     /*
      * Preview vẫn dùng RAF,

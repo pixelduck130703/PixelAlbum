@@ -1,0 +1,16 @@
+{
+  "files": {
+    "src/services/videoRenderer.js": {
+      "originalSha": "98a0d752d8208c40ed7082aefce4532159b70b33875efd79563af7eb11d46769",
+      "installedSha": "9392af29b53c7906dbb018d0f223531839d7594b808a14d47bdd5387954d2f2f"
+    },
+    "src/services/audioMixer.js": {
+      "originalSha": "b602e9337eb427c4571edcf12fb2a020232c271fb203bff6803c1b7f013a134d",
+      "installedSha": "95310c372416a9d54ea2c96a7cb8d305e3789b0cd644881df4bd58d6ec96644e"
+    },
+    "src/pages/VideoCreator.jsx": {
+      "originalSha": "1c4e7ed4c17a741e1b09c04538f37ae8c25f762ccaa8e3fcf9ba3c98f8b28932",
+      "installedSha": "15895753013fb0132bdc8f8027d0b0812dcfd802da46fac604bfc9f3daa3fd0c"
+    }
+  }
+}

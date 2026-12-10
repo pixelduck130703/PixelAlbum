@@ -16,6 +16,10 @@ import {
     fetchAllElevenLabsVoices,
 } from '../services/aiVoiceService';
 import { generateGrokMotionVideo } from '../services/grokVideoService';
+import './VideoCreatorV1951.css';
+import './VideoCreatorV1952.css';
+import './VideoCreatorV1953.css';
+import './VideoCreatorV1954.css';
 
 // KHO NHẠC MẪU CÓ SẴN (Trong thư mục public/music/)
 const DEFAULT_PRESET_BGMS = [
@@ -60,6 +64,32 @@ const loadJSZip = () => {
         document.body.appendChild(script);
     });
 };
+
+
+/* V19.53 GLASS SWITCH — simple React control; no DOM mutation */
+const V1953_GLASS_STORAGE_KEY = 'PIXEL_VIDEO_LIQUID_GLASS';
+function V1953GlassToggle({ enabled, onToggle, className = '' }) {
+  return (
+    <div className={`vc-glass-switch ${className}`}>
+      <div className="vc-glass-switch-copy">
+        <div className="vc-glass-switch-title">✨ Liquid Glass</div>
+        <div className="vc-glass-switch-note">Giao diện hiệu ứng kính</div>
+      </div>
+      <button
+        type="button"
+        className="vc-glass-switch-button"
+        role="switch"
+        aria-checked={enabled}
+        aria-label="Bật hoặc tắt giao diện Liquid Glass"
+        onClick={onToggle}
+      >
+        <span className="vc-glass-switch-track" aria-hidden="true"><span className="vc-glass-switch-dot" /></span>
+        <span aria-hidden="true">{enabled ? 'BẬT' : 'TẮT'}</span>
+      </button>
+    </div>
+  );
+}
+/* End V19.53 GLASS SWITCH */
 
 export default function VideoCreator() {
     const [isMobileDevice, setIsMobileDevice] = useState(false);
@@ -137,6 +167,7 @@ export default function VideoCreator() {
     const [divideSourceName, setDivideSourceName] = useState('');
     const [divideRows, setDivideRows] = useState(2);
     const [divideCols, setDivideCols] = useState(2);
+    const [includeOriginalInDivide, setIncludeOriginalInDivide] = useState(false);
     const [isSplittingImage, setIsSplittingImage] = useState(false);
     const [isZipping, setIsZipping] = useState(false);
     const [dividedPieces, setDividedPieces] = useState([]);
@@ -151,6 +182,7 @@ export default function VideoCreator() {
     // POPUP CẢNH BÁO TƯ LIỆU ĐÃ CÓ ẢNH
     const [showMediaExistPopup, setShowMediaExistPopup] = useState(false);
     const pendingPiecesRef = useRef([]);
+    const pendingMediaNamesRef = useRef([]);
     const pendingSourceNameRef = useRef('');
 
     const [mediaType, setMediaType] = useState('images');
@@ -256,11 +288,14 @@ export default function VideoCreator() {
         try {
             let fileHandle = null;
             let downloadName = outputVideoName || 'video.mp4';
+            const isWebm = /\.webm$/i.test(downloadName);
             if (window.isSecureContext && typeof window.showSaveFilePicker === 'function') {
                 // Mở ngay trong lần bấm nút, trước khi tải dữ liệu video.
                 fileHandle = await window.showSaveFilePicker({
                     suggestedName: downloadName,
-                    types: [{ description: 'Video MP4', accept: { 'video/mp4': ['.mp4'] } }],
+                    types: [isWebm
+                        ? { description: 'Video WebM', accept: { 'video/webm': ['.webm'] } }
+                        : { description: 'Video MP4', accept: { 'video/mp4': ['.mp4'] } }],
                 });
             } else {
                 const enteredName = window.prompt(
@@ -273,7 +308,7 @@ export default function VideoCreator() {
                     alert('Vui lòng nhập tên file video.');
                     return;
                 }
-                if (!/\.mp4$/i.test(downloadName)) downloadName += '.mp4';
+                if (!/\.(mp4|webm)$/i.test(downloadName)) downloadName += isWebm ? '.webm' : '.mp4';
             }
 
             const response = await fetch(outputVideoUrl);
@@ -315,6 +350,14 @@ export default function VideoCreator() {
     const [draggedIndex, setDraggedIndex] = useState(null);
 
     const [hideStatsPanel, setHideStatsPanel] = useState(true);
+    const [liquidGlassEnabled, setLiquidGlassEnabled] = useState(() => {
+        try { return window.localStorage.getItem(V1953_GLASS_STORAGE_KEY) !== 'off'; }
+        catch { return true; }
+    });
+    useEffect(() => {
+        try { window.localStorage.setItem(V1953_GLASS_STORAGE_KEY, liquidGlassEnabled ? 'on' : 'off'); }
+        catch { /* localStorage có thể bị tắt */ }
+    }, [liquidGlassEnabled]);
     const stageCanvasWrapperRef = useRef(null);
     const previewMockupRef = useRef(null);
     const statsPanelRef = useRef(null);
@@ -528,6 +571,7 @@ export default function VideoCreator() {
         setMediaFileNames([]);
         setOutputVideoName('video.mp4');
         pendingPiecesRef.current = [];
+        pendingMediaNamesRef.current = [];
         pendingSourceNameRef.current = '';
         setThaiScript('');
         setVietnameseScript('');
@@ -545,6 +589,7 @@ export default function VideoCreator() {
         setDividedPieces([]);
         setDivideRows(2);
         setDivideCols(2);
+        setIncludeOriginalInDivide(false);
         setMediaType('images');
         setActiveTab('images');
         setEffectMode('preset');
@@ -620,6 +665,18 @@ export default function VideoCreator() {
         return newPieces;
     };
 
+    // V19.47: tick => ảnh gốc + các mảnh, không tick => chỉ các mảnh như trước.
+    const prepareDividedMedia = (pieces) => {
+        const baseName = (divideSourceName || 'image').replace(/\.[^/.]+$/, '');
+        if (!includeOriginalInDivide || !divideSourceImage) {
+            return { files: pieces, names: pieces.map(() => divideSourceName) };
+        }
+        return {
+            files: [divideSourceImage, ...pieces],
+            names: [divideSourceName || 'image_original.png', ...pieces.map((_, idx) => baseName + '_piece_' + (idx + 1) + '.jpg')],
+        };
+    };
+
     const processDivideImageFile = (file) => {
         if (!file || !file.type.startsWith('image/')) {
             alert('Vui lòng chọn hoặc thả tệp hình ảnh hợp lệ (.jpg, .png, .webp)!');
@@ -645,7 +702,7 @@ export default function VideoCreator() {
     };
 
     const handleClearDivideImage = () => {
-        if (divideSourceImage?.startsWith('blob:')) {
+        if (divideSourceImage?.startsWith('blob:') && !mediaFiles.includes(divideSourceImage)) {
             try {
                 URL.revokeObjectURL(divideSourceImage);
             } catch { }
@@ -666,16 +723,18 @@ export default function VideoCreator() {
         setIsSplittingImage(true);
         try {
             const pieces = await executeDivideImage();
+            const { files, names } = prepareDividedMedia(pieces);
             setDividedPieces(pieces);
             if (mediaFiles.length > 0) {
-                pendingPiecesRef.current = pieces;
+                pendingPiecesRef.current = files;
+                pendingMediaNamesRef.current = names;
                 pendingSourceNameRef.current = divideSourceName;
                 setShowMediaExistPopup(true);
             } else {
                 setMediaType('images');
                 setActiveTab('images');
-                setMediaFiles(pieces);
-                setMediaFileNames(pieces.map(() => divideSourceName));
+                setMediaFiles(files);
+                setMediaFileNames(names);
                 setIsDivideModalOpen(false);
             }
         } catch (err) {
@@ -690,9 +749,10 @@ export default function VideoCreator() {
         setMediaType('images');
         setActiveTab('images');
         setMediaFiles(pendingPiecesRef.current);
-        setMediaFileNames(pendingPiecesRef.current.map(() => pendingSourceNameRef.current));
+        setMediaFileNames(pendingMediaNamesRef.current);
         pendingSourceNameRef.current = '';
         pendingPiecesRef.current = [];
+        pendingMediaNamesRef.current = [];
         setShowMediaExistPopup(false);
         setIsDivideModalOpen(false);
     };
@@ -704,14 +764,19 @@ export default function VideoCreator() {
         }
         setIsZipping(true);
         try {
-            let pieces = dividedPieces;
-            if (!pieces || pieces.length === 0) {
-                pieces = await executeDivideImage();
-                setDividedPieces(pieces);
-            }
+            // Cắt lại theo kích thước lưới HIỆN TẠI, tránh ZIP chứa mảnh của lưới cũ.
+            const pieces = await executeDivideImage();
+            setDividedPieces(pieces);
             const JSZip = await loadJSZip();
             const zip = new JSZip();
             const baseFileName = (divideSourceName || 'image').replace(/\.[^/.]+$/, '');
+            if (includeOriginalInDivide && divideSourceImage) {
+                const originalResponse = await fetch(divideSourceImage);
+                if (!originalResponse.ok) throw new Error('Không đọc được ảnh gốc để lưu ZIP.');
+                const originalBlob = await originalResponse.blob();
+                const originalExtension = (divideSourceName || '').match(/\.[^./\\]+$/)?.[0] || '.png';
+                zip.file(baseFileName + '_original' + originalExtension, originalBlob);
+            }
             pieces.forEach((dataUrl, idx) => {
                 const base64Data = dataUrl.split(',')[1];
                 zip.file(`${baseFileName}_piece_${idx + 1}.jpg`, base64Data, { base64: true });
@@ -769,7 +834,7 @@ export default function VideoCreator() {
         stopAllActivities();
         mediaFiles.forEach((url) => {
             try {
-                if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
+                if (url?.startsWith('blob:') && url !== divideSourceImage) URL.revokeObjectURL(url);
             } catch { }
         });
         setMediaFiles([]);
@@ -1204,12 +1269,13 @@ export default function VideoCreator() {
             setPreparingStatusText(`Đang tự động cắt ảnh thành ${divideRows * divideCols} ô...`);
             const pieces = await executeDivideImage();
             if (pieces.length > 0) {
+                const { files, names } = prepareDividedMedia(pieces);
                 setDividedPieces(pieces);
                 setMediaType('images');
                 setActiveTab('images');
-                setMediaFiles(pieces);
-                setMediaFileNames(pieces.map(() => divideSourceName));
-                currentMedia = pieces;
+                setMediaFiles(files);
+                setMediaFileNames(names);
+                currentMedia = files;
             }
         }
         let currentScript = thaiScript?.trim() || '';
@@ -1397,8 +1463,9 @@ export default function VideoCreator() {
 
             setIsPreviewPreparing(false);
             setRendering(true);
-            await mixer.play();
-            renderer.startRender({
+            /* V19.48 VIDEO/AUDIO SYNC */
+            await renderer.startRender({
+                onStarted: () => mixer.play(),
                 files: readyMedia || mediaFiles,
                 effectMode,
                 selectedEffect,
@@ -1406,10 +1473,12 @@ export default function VideoCreator() {
                 totalDuration: targetDuration,
                 audioStream,
                 onProgress: (p) => setProgress(Math.round(p * 100)),
-                onComplete: async (videoUrl) => {
+                onComplete: async (videoUrl, mimeType) => {
                     mixer.stop();
                     setOutputVideoUrl(videoUrl);
-                    setOutputVideoName(downloadName);
+                    // Giữ đúng phần mở rộng khi browser chỉ xuất được WebM.
+                    setOutputVideoName(mimeType === 'video/webm'
+                        ? downloadName.replace(/\.mp4$/i, '.webm') : downloadName);
                     setRendering(false);
                     setProgress(100);
                     // GHI NHẬN SỐ VIDEO ĐƯỢC XUẤT RA VÀO DATABASE THÔNG QUA AXIOS INSTANCE
@@ -1456,7 +1525,7 @@ export default function VideoCreator() {
     const estimatedSeconds = Math.max(0, Math.round((thaiScript.trim().length || 0) / 16));
 
     return (
-        <div style={styles.fullscreenApp}>
+        <div className={`vc-v1951 ${liquidGlassEnabled ? 'vc-liquid-on' : 'vc-liquid-off'}`} style={styles.fullscreenApp}>
             <style>{`
                 @keyframes spinAnimation {
                     0% { transform: rotate(0deg); }
@@ -1490,7 +1559,7 @@ export default function VideoCreator() {
                 }
             `}</style>
             {/* CẢNH BÁO MOBILE: cho phép bỏ qua và tiếp tục sử dụng */}
-            {isMobileDevice && !mobileNoticeDismissed && (
+            {false && isMobileDevice && !mobileNoticeDismissed && (
                 <div style={styles.mobileOverlay}>
                     <div
                         style={styles.mobileModal}
@@ -1643,7 +1712,7 @@ export default function VideoCreator() {
                                             Kích thước lưới chia:
                                         </span>
                                         <span style={styles.gridSummaryBadge}>
-                                            Tổng cộng: <b>{divideRows * divideCols} mảnh</b>
+                                            Tổng cộng: <b>{includeOriginalInDivide ? (divideRows * divideCols + 1) + ' ảnh' : (divideRows * divideCols) + ' mảnh'}</b>
                                         </span>
                                     </div>
                                     <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
@@ -1690,6 +1759,20 @@ export default function VideoCreator() {
                                         </div>
                                     </div>
                                 </div>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: 11, border: '1px solid #dbe8f3', borderRadius: 12, padding: '12px 14px', background: includeOriginalInDivide ? '#ecf8ff' : '#f8fafc', cursor: 'pointer' }}>
+                                    <input
+                                        type="checkbox"
+                                        checked={includeOriginalInDivide}
+                                        onChange={(event) => setIncludeOriginalInDivide(event.target.checked)}
+                                        style={{ width: 19, height: 19, flex: '0 0 19px', accentColor: '#0284c7', cursor: 'pointer' }}
+                                    />
+                                    <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+                                        <strong style={{ fontSize: 14, color: '#1e3a5f' }}>Kèm cả ảnh gốc chưa cắt</strong>
+                                        <small style={{ fontSize: 12, color: '#64748b' }}>
+                                            {includeOriginalInDivide ? 'Thêm 1 ảnh gốc + các mảnh cắt vào Tư liệu và ZIP.' : 'Bỏ tick: chỉ lấy các mảnh cắt như hiện tại.'}
+                                        </small>
+                                    </span>
+                                </label>
                                 <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
                                     <button
                                         type="button"
@@ -1721,7 +1804,7 @@ export default function VideoCreator() {
                         <div style={{ fontSize: 42, marginBottom: 8 }}>⚠️</div>
                         <h3 style={styles.loadingTitle}>Mục tư liệu đã có ảnh!</h3>
                         <p style={styles.loadingSubtitle}>
-                            Hiện tại Mục 01 Tư liệu đang có <b>{mediaFiles.length} tệp</b>. Bạn có muốn thay thế toàn bộ bằng các mảnh ảnh vừa cắt này không?
+                            Hiện tại Mục 01 Tư liệu đang có <b>{mediaFiles.length} tệp</b>. Bạn có muốn thay thế toàn bộ bằng <b>{pendingPiecesRef.current.length} ảnh</b> vừa tạo không?
                         </p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%', marginTop: 4 }}>
                             <button
@@ -1744,6 +1827,7 @@ export default function VideoCreator() {
                                 type="button"
                                 onClick={() => {
                                     pendingPiecesRef.current = [];
+                                    pendingMediaNamesRef.current = [];
                                     setShowMediaExistPopup(false);
                                 }}
                                 style={{
@@ -1884,11 +1968,16 @@ export default function VideoCreator() {
                 </div>
             </header>
             {/* WORKSPACE BODY */}
-            <div style={styles.workspaceBody}>
+            <div className="vc-v1951-workspace" style={styles.workspaceBody}>
                 {/* SIDEBAR BÊN TRÁI */}
-                <div style={styles.sidebarPanel}>
+                <div className="vc-v1951-sidebar" style={styles.sidebarPanel}>
+                    <V1953GlassToggle
+                        enabled={liquidGlassEnabled}
+                        onToggle={() => setLiquidGlassEnabled((on) => !on)}
+                        className={`vc-glass-switch-backup${hideStatsPanel ? ' vc-glass-switch-show' : ''}`}
+                    />
                     {/* Card 0: Khung hình */}
-                    <div style={styles.card}>
+                    <div className="vc-v1951-card" style={styles.card}>
                         <div style={styles.cardHeader}>
                             <span style={styles.cardStep}>📐</span>
                             <h3 style={styles.cardTitle}>Tỉ lệ khung hình</h3>
@@ -1916,7 +2005,7 @@ export default function VideoCreator() {
                         </div>
                     </div>
                     {/* Card 1: Tư liệu */}
-                    <div style={styles.card}>
+                    <div className="vc-v1951-card" style={styles.card}>
                         <div style={styles.cardHeader}>
                             <span style={styles.cardStep}>01</span>
                             <h3 style={styles.cardTitle}>Tư liệu</h3>
@@ -2049,9 +2138,9 @@ export default function VideoCreator() {
                             </div>
                         )}
                     </div>
-                    {/* Card: Hiệu ứng chuyển cảnh & Grok AI */}
+                    {/* Card: Hiệu ứng Canvas */}
                     {mediaType === 'images' && (
-                        <div style={styles.card}>
+                        <div className="vc-v1951-card" style={styles.card}>
                             <div style={styles.cardHeader}>
                                 <span style={styles.cardStep}>🎨</span>
                                 <h3 style={styles.cardTitle}>Dựng Video</h3>
@@ -2068,26 +2157,7 @@ export default function VideoCreator() {
                                 >
                                     ⚡ Hiệu ứng Canvas (8)
                                 </button>
-                                <button
-                                    type="button"
-                                    style={{
-                                        ...styles.tabButton,
-                                        background:
-                                            effectMode === 'script'
-                                                ? 'linear-gradient(135deg, #1e1b4b 0%, #4338ca 50%, #6366f1 100%)'
-                                                : 'linear-gradient(135deg, #f5f3ff 0%, #eff6ff 50%, #fdf2f8 100%)',
-                                        borderColor: effectMode === 'script' ? 'transparent' : '#c7d2fe',
-                                        color: effectMode === 'script' ? '#ffffff' : '#4338ca',
-                                        boxShadow:
-                                            effectMode === 'script'
-                                                ? '0 4px 14px rgba(99, 102, 241, 0.35)'
-                                                : '0 1px 3px rgba(0, 0, 0, 0.03)',
-                                        fontWeight: 700,
-                                    }}
-                                    onClick={() => setEffectMode('script')}
-                                >
-                                    ✨ Grok AI (Chưa có API Key)
-                                </button>
+                                
                             </div>
                             {effectMode === 'preset' ? (
                                 <div>
@@ -2228,7 +2298,7 @@ export default function VideoCreator() {
                         </div>
                     )}
                     {/* Card 2: Giọng đọc AI & Kéo thả Voice */}
-                    <div style={styles.card}>
+                    <div className="vc-v1951-card" style={styles.card}>
                         <div style={styles.cardHeader}>
                             <span style={styles.cardStep}>02</span>
                             <h3 style={styles.cardTitle}>Voice & Kịch bản</h3>
@@ -2290,7 +2360,7 @@ export default function VideoCreator() {
                                 <div style={{ marginBottom: 12 }}>
                                     <label style={styles.label}>Chọn nhà cung cấp Voice AI:</label>
                                     <div style={{ display: 'flex', gap: 10 }}>
-                                        {VOICE_PROVIDERS.map((p) => {
+                                        {VOICE_PROVIDERS.filter((p) => p.id === 'gemini').map((p) => {
                                             const isSelected = selectedProvider === p.id;
                                             const isGemini = p.id === 'gemini';
                                             if (isGemini) {
@@ -2662,7 +2732,7 @@ export default function VideoCreator() {
                         </div>
                     </div>
                     {/* Card 3: Nhạc nền */}
-                    <div style={styles.card}>
+                    <div className="vc-v1951-card" style={styles.card}>
                         <div style={styles.cardHeader}>
                             <span style={styles.cardStep}>03</span>
                             <h3 style={styles.cardTitle}>Nhạc nền</h3>
@@ -2842,10 +2912,11 @@ export default function VideoCreator() {
                     </div>
                 </div>
                 {/* CỘT PHẢI: KHU VỰC PREVIEW VIDEO */}
-                <div style={styles.previewStage}>
-                    <div ref={stageCanvasWrapperRef} style={styles.stageCanvasWrapper}>
+                <div className="vc-v1951-preview" style={styles.previewStage}>
+                    <div className="vc-v1951-stage-wrap" ref={stageCanvasWrapperRef} style={styles.stageCanvasWrapper}>
                         {/* 1. KHUNG MOCKUP VIDEO CĂN CHÍNH GIỮA */}
                         <div
+                            className="vc-v1951-mockup"
                             ref={previewMockupRef}
                             style={{
                                 ...styles.mockupContainer,
@@ -2936,11 +3007,17 @@ export default function VideoCreator() {
                                     </div>
                                 </div>
                             </div>
+                            <V1953GlassToggle
+                                enabled={liquidGlassEnabled}
+                                onToggle={() => setLiquidGlassEnabled((on) => !on)}
+                                className="vc-glass-switch-right"
+                            />
                             {/* SỬA NỘI DUNG THÔNG BÁO TẠI ĐÂY */}
                             <section style={styles.updateNoticeCard} aria-label="Thông báo cập nhật">
                                 <h3 style={styles.updateNoticeTitle}>📢 Thông báo cập nhật</h3>
                                 <div style={styles.updateNoticeBody}>
-                                    {`• Thêm trang thống kê doanh thu bán hàng (Sales Dashboard).
+                                    {`• Thêm trang thống kê doanh thu.
+• Thêm giao diện Liquid Glass.
 • Sửa logic fix lỗi video bị lag khi xuất video.
 • Tối ưu giao diện hiển thị.`}
                                 </div>
@@ -3030,7 +3107,7 @@ export default function VideoCreator() {
                 </div>
             </div>
             {/* FOOTER */}
-            <footer style={styles.appFooter}>
+            <footer className="vc-v1951-footer" style={styles.appFooter}>
                 <div style={styles.footerLeft}>
                     <img
                         src="/images/Valley.png"
@@ -3045,8 +3122,8 @@ export default function VideoCreator() {
                     <span style={styles.footerDot}>•</span>
                     <span style={styles.footerText}>TOOL DỰNG VIDEO</span>
                     <span style={styles.footerDot}>•</span>
-                    <span style={styles.footerVersion}>Version 4.2</span>
-                    <span style={styles.footerVersion}>Cập nhật: 22/11/2026</span>
+                    <span style={styles.footerVersion}>Version 4.3</span>
+                    <span style={styles.footerVersion}>Cập nhật: 10/12/2026</span>
                 </div>
                 <div style={styles.footerCenterTech}>
                     <div style={styles.techIconsList}>
@@ -3066,11 +3143,8 @@ export default function VideoCreator() {
                             <img src="https://upload.wikimedia.org/wikipedia/commons/8/8a/Google_Gemini_logo.svg" alt="Gemini AI" style={styles.techIconImg} />
                             <span>Gemini</span>
                         </span>
-                        <span title="ElevenLabs (Multilingual AI Voice TTS)" style={styles.techBadge}>
-                            <span style={{ fontSize: 13, fontWeight: 900, color: '#000000', lineHeight: 1 }}>❙❙</span>
-                            <span>ElevenLabs</span>
-                        </span>
-                        <span title="HTML5 Canvas & Web Audio API (Render Engine)" style={styles.techBadge}>
+
+<span title="HTML5 Canvas & Web Audio API (Render Engine)" style={styles.techBadge}>
                             <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/html5/html5-original.svg" alt="HTML5 Canvas" style={styles.techIconImg} />
                             <span>Canvas 2D</span>
                         </span>

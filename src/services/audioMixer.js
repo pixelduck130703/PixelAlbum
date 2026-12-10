@@ -58,8 +58,12 @@ export class AudioMixer {
     if (this.audioCtx && this.audioCtx.state === 'suspended') {
       await this.audioCtx.resume();
     }
-    if (this.voiceAudio) await this.voiceAudio.play();
-    if (this.bgmAudio) await this.bgmAudio.play();
+    // V19.48 START VOICE + BGM TOGETHER
+    // Hai track khởi động cùng thời điểm, không đợi track trước play xong.
+    const tasks = [];
+    if (this.voiceAudio) tasks.push(this.voiceAudio.play());
+    if (this.bgmAudio) tasks.push(this.bgmAudio.play());
+    await Promise.all(tasks);
   }
 
   stop() {

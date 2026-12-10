@@ -1,0 +1,163 @@
+/* PixelAlbum V19.51: Liquid Glass styles scoped ONLY to /create-video.
+   No DOM mutation observers, no text scanning, no hiding ancestor elements. */
+.vc-v1951 {
+  --vc-glass-border: rgba(255,255,255,.78);
+  --vc-glass-blue: #087ed0;
+  --vc-glass-shadow: 0 15px 42px rgba(57,99,153,.12);
+  background:
+    radial-gradient(circle at 18% 18%,rgba(130,179,250,.28),transparent 36%),
+    radial-gradient(circle at 85% 72%,rgba(89,206,202,.21),transparent 33%),
+    linear-gradient(150deg,#eaf4fd 0%,#e2eff8 58%,#d6e8f6 100%) !important;
+  color:#182944;
+}
+.vc-v1951 .vc-top-navbar {
+  background:rgba(249,252,255,.74) !important;
+  border-bottom:1px solid rgba(255,255,255,.74) !important;
+  box-shadow:0 6px 28px rgba(74,110,157,.08) !important;
+  backdrop-filter:blur(16px) saturate(150%);
+  -webkit-backdrop-filter:blur(16px) saturate(150%);
+}
+.vc-v1951 .vc-v1951-workspace {
+  grid-template-columns:minmax(370px, 520px) minmax(0,1fr) !important;
+  gap:16px;
+  padding:16px;
+  box-sizing:border-box;
+}
+.vc-v1951 .vc-v1951-sidebar {
+  min-width:0;
+  border:1px solid var(--vc-glass-border) !important;
+  border-radius:26px;
+  background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(226,240,252,.40)) !important;
+  box-shadow:var(--vc-glass-shadow),inset 0 1px 0 rgba(255,255,255,.84);
+  backdrop-filter:blur(24px) saturate(150%);
+  -webkit-backdrop-filter:blur(24px) saturate(150%);
+  padding:18px !important;
+  gap:14px !important;
+  scrollbar-width:thin;
+}
+.vc-v1951 .vc-v1951-card {
+  border:1px solid rgba(255,255,255,.9) !important;
+  border-radius:22px !important;
+  background:linear-gradient(155deg,rgba(255,255,255,.83),rgba(236,246,255,.65)) !important;
+  box-shadow:0 10px 28px rgba(65,108,162,.09),inset 0 1px 0 rgba(255,255,255,.9) !important;
+  backdrop-filter:blur(18px) saturate(145%);
+  -webkit-backdrop-filter:blur(18px) saturate(145%);
+  padding:18px !important;
+  min-width:0;
+}
+.vc-v1951 .vc-v1951-preview {
+  background:linear-gradient(150deg,rgba(255,255,255,.51),rgba(223,239,252,.47)) !important;
+  border:1px solid rgba(255,255,255,.78);
+  border-radius:26px;
+  box-shadow:var(--vc-glass-shadow),inset 0 1px 0 rgba(255,255,255,.84);
+  backdrop-filter:blur(20px) saturate(140%);
+  -webkit-backdrop-filter:blur(20px) saturate(140%);
+  min-width:0;
+}
+.vc-v1951 .vc-v1951-sidebar button {
+  transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+  border-radius:12px !important;
+}
+.vc-v1951 .vc-v1951-sidebar button:hover:not(:disabled) {
+  transform:translateY(-1px);
+  filter:brightness(1.015);
+}
+.vc-v1951 .vc-v1951-sidebar input:not([type="range"]):not([type="file"]):not([type="checkbox"]),
+.vc-v1951 .vc-v1951-sidebar textarea,
+.vc-v1951 .vc-v1951-sidebar select {
+  border-radius:12px !important;
+  border:1px solid rgba(170,194,221,.62) !important;
+  background:rgba(255,255,255,.73) !important;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.65) !important;
+  max-width:100%;
+  min-width:0;
+}
+.vc-v1951 .vc-v1951-sidebar :is(button,input,textarea,select):focus-visible {
+  outline:2px solid rgba(35,126,227,.75);
+  outline-offset:2px;
+}
+/* Only the tool's actual configuration/preview panes, not modal windows or unrelated pages. */
+@media (max-width:1100px) {
+  .vc-v1951 .vc-v1951-workspace {
+    grid-template-columns:minmax(330px,46%) minmax(0,54%) !important;
+    gap:10px;
+    padding:10px;
+  }
+  .vc-v1951 .vc-v1951-sidebar { padding:12px !important; }
+}
+@media (max-width:767px) {
+  .vc-v1951 {
+    height:auto !important;
+    min-height:100dvh;
+    overflow:visible !important;
+    width:100% !important;
+    max-width:100vw;
+  }
+  .vc-v1951 .vc-top-navbar {
+    min-height:60px;
+    height:auto !important;
+    padding:8px 12px !important;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .vc-v1951 .vc-header-center h1 { font-size:clamp(10px,2.7vw,14px) !important; text-align:center; }
+  .vc-v1951 .vc-sales-full { display:none !important; }
+  .vc-v1951 .vc-sales-short { display:inline !important; }
+  .vc-v1951 .vc-v1951-workspace {
+    display:flex !important;
+    flex-direction:column !important;
+    grid-template-columns:none !important;
+    overflow:visible !important;
+    flex:1 0 auto;
+    height:auto !important;
+    min-height:0;
+    gap:12px;
+    padding:12px 9px;
+  }
+  .vc-v1951 .vc-v1951-sidebar {
+    order:1;
+    overflow:visible !important;
+    width:100%;
+    flex:none;
+    padding:12px !important;
+    border-radius:20px;
+    gap:12px !important;
+  }
+  .vc-v1951 .vc-v1951-card {
+    padding:14px !important;
+    border-radius:18px !important;
+  }
+  .vc-v1951 .vc-v1951-preview {
+    order:2;
+    width:100%;
+    flex:none;
+    min-height:680px !important;
+    height:auto !important;
+    padding:12px !important;
+    overflow:visible !important;
+    border-radius:20px;
+  }
+  .vc-v1951 .vc-v1951-stage-wrap {
+    flex:0 0 auto !important;
+    min-height:440px !important;
+    height: min(70dvh,620px) !important;
+  }
+  .vc-v1951 .vc-v1951-mockup {
+    max-width:calc(100vw - 74px) !important;
+    max-height:min(62dvh,600px) !important;
+  }
+  .vc-v1951 .vc-v1951-sidebar input:not([type="range"]):not([type="file"]):not([type="checkbox"]),
+  .vc-v1951 .vc-v1951-sidebar textarea,
+  .vc-v1951 .vc-v1951-sidebar select { font-size:16px !important; }
+  .vc-v1951 .vc-v1951-sidebar button { min-height:40px; }
+  .vc-v1951 .vc-v1951-footer { height:auto !important; min-height:48px; flex-wrap:wrap; padding:10px 12px !important; }
+}
+@media (max-width:380px) {
+  .vc-v1951 .vc-v1951-sidebar { padding:9px !important; }
+  .vc-v1951 .vc-v1951-card { padding:12px !important; }
+  .vc-v1951 .vc-v1951-stage-wrap { height:460px !important; min-height:410px !important; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .vc-v1951 .vc-v1951-sidebar button { transition:none; }
+  .vc-v1951 .vc-v1951-sidebar button:hover:not(:disabled) { transform:none; }
+}

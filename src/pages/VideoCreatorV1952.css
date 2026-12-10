@@ -1,0 +1,199 @@
+/* PixelAlbum V19.52 — REAL Liquid Glass.
+ * Layered transparency, visible backdrop blur, spectral edge highlights and responsive details.
+ * Scoped only to VideoCreator's .vc-v1951; never manipulate DOM or business logic.
+ * Imported AFTER VideoCreatorV1951.css.
+ */
+.vc-v1951 {
+  --vc52-ink: #18334c;
+  --vc52-border: rgba(255,255,255,.82);
+  --vc52-deep: rgba(32,76,146,.23);
+  --vc52-glass: rgba(243,250,255,.22);
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 35% 42% at 12% 9%, rgba(104,174,251,.78) 0%, rgba(104,174,251,0) 100%),
+    radial-gradient(ellipse 40% 38% at 84% 15%, rgba(154,143,255,.55) 0%, rgba(154,143,255,0) 100%),
+    radial-gradient(ellipse 48% 42% at 13% 78%, rgba(71,210,212,.65) 0%, rgba(71,210,212,0) 100%),
+    radial-gradient(ellipse 40% 50% at 95% 91%, rgba(89,176,248,.59) 0%, rgba(89,176,248,0) 100%),
+    linear-gradient(128deg,#daeaff 0%,#d7e5fa 40%,#bfe8f2 100%) !important;
+  background-attachment: fixed;
+  color: var(--vc52-ink);
+}
+.vc-v1951::before {
+  content: '';
+  position: absolute;
+  top: 5%; left: 30%;
+  width: 46vw; height: 55%;
+  border-radius: 46% 54% 62% 38%;
+  background: linear-gradient(125deg, rgba(255,255,255,.40), rgba(145,206,252,.12) 55%, rgba(255,255,255,.32));
+  filter: blur(46px);
+  pointer-events: none;
+  z-index: 0;
+}
+.vc-v1951 :is(.vc-top-navbar,.vc-v1951-workspace,.vc-v1951-footer) {
+  position: relative;
+  z-index: 1;
+}
+.vc-v1951 .vc-top-navbar {
+  background: linear-gradient(100deg,rgba(255,255,255,.38),rgba(237,248,255,.20)) !important;
+  border-bottom: 1px solid rgba(255,255,255,.88) !important;
+  box-shadow: 0 3px 18px rgba(45,93,158,.10), inset 0 1px rgba(255,255,255,.84) !important;
+  backdrop-filter: blur(22px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(170%) !important;
+}
+.vc-v1951 .vc-v1951-workspace {
+  gap: 18px !important;
+  padding: 18px !important;
+  background: transparent !important;
+}
+.vc-v1951 :is(.vc-v1951-sidebar,.vc-v1951-preview) {
+  position: relative;
+  border-radius: 30px !important;
+  border: 1px solid rgba(255,255,255,.88) !important;
+  background: linear-gradient(148deg,rgba(255,255,255,.32) 0%,rgba(239,248,255,.20) 42%,rgba(203,228,250,.14) 100%) !important;
+  box-shadow:
+    0 26px 70px rgba(46,91,155,.20),
+    0 5px 22px rgba(43,84,139,.10),
+    inset 0 1px 0 rgba(255,255,255,.96),
+    inset 1px 0 0 rgba(255,255,255,.46),
+    inset 0 -1px 0 rgba(117,178,232,.12) !important;
+  backdrop-filter: blur(28px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+}
+.vc-v1951 .vc-v1951-sidebar {
+  padding: 20px !important;
+  gap: 17px !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(90,146,198,.45) transparent;
+}
+.vc-v1951 .vc-v1951-preview {
+  padding: 18px !important;
+  overflow-y: auto;
+}
+/* Individual panels are real translucent glass rather than opaque white sheets. */
+.vc-v1951 .vc-v1951-card {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  border-radius: 24px !important;
+  border: 1px solid rgba(255,255,255,.88) !important;
+  background: linear-gradient(154deg,rgba(255,255,255,.46) 0%,rgba(242,249,255,.26) 52%,rgba(228,245,255,.19) 100%) !important;
+  box-shadow:
+    0 13px 36px rgba(42,102,165,.12),
+    inset 0 1px 0 rgba(255,255,255,.98),
+    inset 0 -1px 0 rgba(147,199,241,.18),
+    inset 1px 0 0 rgba(255,255,255,.52) !important;
+  backdrop-filter: blur(14px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
+  padding: 19px !important;
+}
+.vc-v1951 .vc-v1951-card::before {
+  content: '';
+  position: absolute;
+  top: 1px; left: 6%; right: 6%; height: 44px;
+  border-radius: 50% 50% 20% 20%;
+  background: linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0));
+  pointer-events: none;
+  opacity: .65;
+  z-index: -1;
+}
+.vc-v1951 .vc-v1951-card:hover {
+  border-color: rgba(255,255,255,.98) !important;
+  box-shadow: 0 18px 44px rgba(43,99,166,.15), inset 0 1px rgba(255,255,255,1) !important;
+}
+/* Soft liquid surface for inactive controls; keep original selected gradients/meaningful colors. */
+.vc-v1951 .vc-v1951-sidebar :is(button,select,input:not([type='range']):not([type='checkbox']):not([type='file']),textarea) {
+  border-radius: 15px !important;
+  border-color: rgba(255,255,255,.78) !important;
+  box-shadow: 0 5px 15px rgba(37,94,163,.095), inset 0 1px 0 rgba(255,255,255,.78) !important;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease !important;
+}
+.vc-v1951 .vc-v1951-sidebar :is(input:not([type='range']):not([type='checkbox']):not([type='file']),textarea,select) {
+  background: linear-gradient(145deg,rgba(255,255,255,.53),rgba(236,248,255,.30)) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #183550;
+  min-width: 0;
+  max-width: 100%;
+}
+.vc-v1951 .vc-v1951-sidebar button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 23px rgba(41,100,176,.17), inset 0 1px rgba(255,255,255,.85) !important;
+}
+.vc-v1951 .vc-v1951-sidebar :is(button,input,textarea,select):focus-visible {
+  outline: 3px solid rgba(26,126,215,.42) !important;
+  outline-offset: 2px;
+}
+.vc-v1951 .vc-v1951-sidebar label { color: #3b526a; }
+.vc-v1951 .vc-v1951-sidebar h3 { color: #152d4b; }
+.vc-v1951 .vc-v1951-sidebar input[type='range'] { accent-color: #188ed4; }
+/* Distinct floating preview plate: retain dark framing of media for accurate viewing. */
+.vc-v1951 .vc-v1951-stage-wrap { filter: drop-shadow(0 12px 28px rgba(26,57,99,.11)); }
+.vc-v1951 .vc-v1951-mockup {
+  box-shadow: 0 28px 60px rgba(23,47,88,.30), 0 0 0 1px rgba(255,255,255,.36) !important;
+}
+.vc-v1951 .vc-v1951-footer {
+  background: linear-gradient(95deg,rgba(255,255,255,.36),rgba(226,247,255,.19)) !important;
+  border-top: 1px solid rgba(255,255,255,.80) !important;
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+}
+/* Mobile navigation and comfortable control sizes without affecting the renderer canvas. */
+@media (max-width: 1100px) {
+  .vc-v1951 .vc-v1951-workspace { padding: 12px !important; gap: 12px !important; }
+  .vc-v1951 .vc-v1951-sidebar { padding: 14px !important; }
+}
+@media (max-width: 767px) {
+  .vc-v1951 {
+    min-height: 100dvh !important;
+    height: auto !important;
+    width: 100% !important;
+    overflow: visible !important;
+    background-attachment: scroll;
+  }
+  .vc-v1951 .vc-v1951-workspace {
+    display: flex !important;
+    flex-direction: column !important;
+    grid-template-columns: none !important;
+    width: 100%;
+    height: auto !important;
+    min-height: 0;
+    overflow: visible !important;
+    padding: 10px !important;
+    gap: 12px !important;
+  }
+  .vc-v1951 .vc-v1951-sidebar {
+    width: 100%;
+    order: 1;
+    flex: none;
+    padding: 12px !important;
+    overflow: visible !important;
+    border-radius: 22px !important;
+    backdrop-filter: blur(16px) saturate(155%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(155%) !important;
+  }
+  .vc-v1951 .vc-v1951-card { padding: 14px !important; border-radius: 18px !important; }
+  .vc-v1951 .vc-v1951-preview {
+    width: 100%;
+    order: 2;
+    flex: none;
+    min-height: 640px !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 12px !important;
+    border-radius: 22px !important;
+    backdrop-filter: blur(16px) saturate(155%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(155%) !important;
+  }
+  .vc-v1951 .vc-v1951-stage-wrap { min-height: 410px !important; height: min(69dvh,580px) !important; }
+  .vc-v1951 .vc-v1951-mockup { max-width: calc(100vw - 76px) !important; max-height: min(61dvh,550px) !important; }
+  .vc-v1951 .vc-top-navbar { padding: 10px 12px !important; }
+  .vc-v1951 .vc-v1951-sidebar :is(button,input,select,textarea) { font-size: 16px; }
+  .vc-v1951 .vc-v1951-sidebar button { min-height: 44px; }
+  .vc-v1951 .vc-v1951-footer { padding: 10px 12px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vc-v1951 .vc-v1951-sidebar button,
+  .vc-v1951 .vc-v1951-card { transition: none !important; }
+  .vc-v1951 .vc-v1951-sidebar button:hover:not(:disabled) { transform: none; }
+}
