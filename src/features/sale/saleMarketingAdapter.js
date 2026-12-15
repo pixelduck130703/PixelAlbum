@@ -1,3 +1,4 @@
+import { dailyRanksFromReport } from '../sales/models/dailyRankFromReport';
 import { fetchSaleReport, fetchSaleTargets, saveSaleTargets } from './saleService';
 import { todayInBangkok, daysInMonth } from '../sales/models/salesDashboardModel';
 import { fetchSalesEmployees } from '../../services/salesService';
@@ -62,6 +63,7 @@ export async function fetchSaleMarketingDaily(month, employeeId, signal) {
   const converted = await getSale(period.start, period.end, '', signal);
   return {
     rows: converted.employeeDaily.filter((row) => row.employeeId === employeeId),
+    dailyRanks: dailyRanksFromReport(converted, employeeId, 'sale'),
     updatedAt: converted.updatedAt,
     measureLabel: converted.measureLabel,
   };

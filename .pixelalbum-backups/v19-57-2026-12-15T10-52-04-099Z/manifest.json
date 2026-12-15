@@ -1,0 +1,25 @@
+{
+  "version": "V19.57",
+  "edited": [
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "beforeSha": "2bac86d1dd4c7ec64c6c18e19846715b2f828feb8bf27f396556841e5fbbb807",
+      "afterSha": "786b5ef0f3c54550d5f298faaa473a781026e86fa9139281adc42cdac760d364"
+    },
+    {
+      "path": "src/features/sales/realSalesAdapter.js",
+      "beforeSha": "59f8ee3b3a6126ce63a5265dd4decfefba525fe862062851781ab2c101db17bc",
+      "afterSha": "3eb4390b57aa0b5d3631501787947d471ad04f751eeaaad25e52cb08b069a4b9"
+    },
+    {
+      "path": "src/features/sale/saleMarketingAdapter.js",
+      "beforeSha": "5a1c81ea6cf69b398bc7ef3ec0869b8de95968025a4f65234947da3a17d01f9b",
+      "afterSha": "9c895ad120977ae4ab2729d55cff5029af3874bb795e0544ad68151407741bbd"
+    }
+  ],
+  "created": [
+    "src/features/sales/models/dailyRankFromReport.js",
+    "src/features/sales/tests/dailyRankFromReport.test.js",
+    "src/features/sales/V19_57_WeeklyColors_OrderRank.css"
+  ]
+}

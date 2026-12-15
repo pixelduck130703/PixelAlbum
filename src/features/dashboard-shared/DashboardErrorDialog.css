@@ -1,0 +1,61 @@
+/* V19.55 – Popup lỗi dữ liệu: dùng chung mobile/desktop; độc lập Liquid Glass. */
+.sd-error-dialog-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483000 !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  padding: max(18px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)) !important;
+  box-sizing: border-box !important;
+  background: rgba(12, 29, 51, .53) !important;
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+}
+.sd-error-dialog-card {
+  width: min(100%, 490px);
+  max-height: min(85dvh, 620px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  border: 1px solid rgba(255,255,255,.92);
+  border-radius: 22px;
+  background: linear-gradient(155deg, rgba(255,255,255,.98), rgba(239,246,253,.98));
+  box-shadow: 0 24px 80px rgba(12,29,51,.27), inset 0 1px rgba(255,255,255,.95);
+  padding: 27px 26px 24px;
+  color: #1e2b43;
+  font-family: inherit;
+  text-align: left;
+}
+.sd-error-dialog-symbol {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #fee9e5;
+  color: #ba3529;
+  font-weight: 900;
+  font-size: 24px;
+  box-shadow: inset 0 1px rgba(255,255,255,.9);
+}
+.sd-error-dialog-heading {font-size:21px;font-weight:850;line-height:1.25;color:#182b46;}
+.sd-error-dialog-description {margin:0;color:#5e6f86;line-height:1.55;font-size:14px;}
+.sd-error-dialog-list {list-style:none;margin:2px 0 5px;padding:0;display:flex;flex-direction:column;gap:8px;max-height:38dvh;overflow-y:auto;}
+.sd-error-dialog-list li {padding:11px 12px;background:rgba(255,238,237,.85);border:1px solid rgba(236,180,172,.65);border-radius:12px;color:#903b32;font-size:13px;line-height:1.5;overflow-wrap:anywhere;}
+.sd-error-dialog-actions {display:flex;gap:10px;margin-top:4px;}
+.sd-error-dialog-actions button {flex:1 1 0;min-height:46px;padding:10px 14px;border-radius:12px;border:1px solid #ceddeb;cursor:pointer;font-size:14px;font-weight:800;font-family:inherit;}
+.sd-error-dialog-retry {background:linear-gradient(135deg,#116acc,#128bb6);color:#fff;border-color:#167ac8!important;}
+.sd-error-dialog-close {background:#f5f8fc;color:#4a5f79;}
+.sd-error-dialog-actions button:focus-visible {outline:3px solid #8fc4ff;outline-offset:2px;}
+.sd-error-dialog-actions button:disabled {opacity:.68;cursor:wait;}
+@media(max-width:520px){
+  .sd-error-dialog-backdrop {padding:14px 12px max(14px, env(safe-area-inset-bottom))!important;align-items:center!important;}
+  .sd-error-dialog-card {border-radius:19px;padding:23px 18px 19px;gap:10px;max-height:88dvh;}
+  .sd-error-dialog-heading {font-size:19px;}
+  .sd-error-dialog-description,.sd-error-dialog-actions button {font-size:13px;}
+  .sd-error-dialog-list li {font-size:12.5px;}
+}

@@ -1,0 +1,70 @@
+/* PixelAlbum V19.58: show exactly one pair (orders above, rank below), and
+   force distinct Monday-Sunday week colors even with older chart styles. */
+.sd-root .sd-chart .sd-bar-col .sd-bar:not(.sd-bar-forecast) {
+  background-color: var(--sd-chart-week-color, #396ba5) !important;
+  background-image: none !important;
+}
+.sd-root .sd-chart .sd-bar-col .sd-bar.sd-bar-forecast {
+  background-color: var(--sd-chart-week-color, #396ba5) !important;
+  background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.5) 0 4px, transparent 4px 8px) !important;
+}
+/* Disable all inherited rank badges/pseudo-elements from V19.40–V19.57.
+   The JSX now has NO data-daily-rank attribute; the only rank is an actual span. */
+.sd-root .sd-chart .sd-bar::after,
+.sd-root .sd-chart .sd-bar::before {
+  content: none !important;
+  display: none !important;
+}
+.sd-root .sd-chart .sd-bar > .sd-bar-rank,
+.sd-root .sd-chart .sd-bar > .sd-chart-rank-badge,
+.sd-root .sd-chart .sd-bar > .sd-bar-stats-v1957 {
+  display: none !important;
+}
+.sd-root .sd-chart .sd-bar:has(> .sd-bar-stats-v1958) {
+  min-height: 54px;
+}
+.sd-root .sd-chart .sd-bar > .sd-bar-stats-v1958 {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: block;
+  width: 100%;
+  color: #fff;
+  text-align: center;
+  line-height: 1;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px rgba(3, 18, 34, .75);
+  pointer-events: none;
+}
+.sd-root .sd-chart .sd-bar > .sd-bar-stats-v1958 > .sd-bar-orders-v1958 {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  right: 0;
+  display: block;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.sd-root .sd-chart .sd-bar > .sd-bar-stats-v1958 > .sd-bar-rank-v1958 {
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+  right: 0;
+  display: block;
+  font-size: 12px;
+  letter-spacing: -.15px;
+  white-space: nowrap;
+}
+/* Separate the weeks while preserving the selected current-day outline. */
+.sd-root .sd-chart .sd-bar-col-week-start::before {
+  border-left: 1px dashed rgba(72, 93, 125, .4) !important;
+}
+@media (max-width: 767px) {
+  .sd-root .sd-chart .sd-bar:has(> .sd-bar-stats-v1958) { min-height: 48px; }
+  .sd-root .sd-chart .sd-bar > .sd-bar-stats-v1958 > .sd-bar-orders-v1958 { top: 5px; font-size: 10px; }
+  .sd-root .sd-chart .sd-bar > .sd-bar-stats-v1958 > .sd-bar-rank-v1958 { bottom: 5px; font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sd-root .sd-chart .sd-bar { transition: none !important; }
+}

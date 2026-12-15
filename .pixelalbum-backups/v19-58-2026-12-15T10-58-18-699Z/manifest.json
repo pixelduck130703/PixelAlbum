@@ -1,0 +1,7 @@
+{
+  "version": "V19.58",
+  "source": "src/features/sales/SalesDashboard.jsx",
+  "created": "src/features/sales/V19_58_Chart_Weekly_Fix.css",
+  "originalSha": "786b5ef0f3c54550d5f298faaa473a781026e86fa9139281adc42cdac760d364",
+  "updatedSha": "e7265bf1a9d9680c74947718db9da099d7fe6a8ce3bbbe5f805434c6d358bde0"
+}

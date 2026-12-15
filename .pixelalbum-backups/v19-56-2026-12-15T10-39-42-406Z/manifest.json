@@ -1,0 +1,54 @@
+{
+  "version": "V19.56",
+  "createdAt": "2026-12-15T10:39:42.413Z",
+  "files": [
+    {
+      "path": "src/features/sales/components/SalesRanking.jsx",
+      "existed": true,
+      "shaBefore": "2b4c66005757c9ab0bab028a9b81361133876ab86f0dacb952e290330d9738d2",
+      "shaAfter": "a1a7f1af02f3336ba2412c3e474936d11d1710c0d43dfd8741b755509805aa30"
+    },
+    {
+      "path": "server/routes/sales.js",
+      "existed": true,
+      "shaBefore": "36d29f5c8b36b683551977a8a6a07334c09e27db642c9f098df4cdb79d43e39e",
+      "shaAfter": "f3c04607ac571a7f40db254eac007f5c4df0206ea8b97bacbabdaeb5f48adfed"
+    },
+    {
+      "path": "server/services/employeeOrderRange.js",
+      "existed": false,
+      "shaBefore": null,
+      "shaAfter": "5a9999d386e8ae363e67e535401c24dec98fd78e46e5754b368ce0ee8a372249"
+    },
+    {
+      "path": "server/routes/employeeOrderRange.js",
+      "existed": false,
+      "shaBefore": null,
+      "shaAfter": "e7794cecd5f635f0a14befcc4fc1676d67192b3e2e354d11a0966d3ef76b3a7a"
+    },
+    {
+      "path": "server/tests/employeeOrderRange.test.js",
+      "existed": false,
+      "shaBefore": null,
+      "shaAfter": "40dfbdffdbeaeba3e9e7af763fbd4229eced40b95e16aef1e635d6acac51883c"
+    },
+    {
+      "path": "src/features/sales/employeeOrdersService.js",
+      "existed": false,
+      "shaBefore": null,
+      "shaAfter": "922c49ba5f5c036b78fe5f97c509678956a3610239bb5386827a2f2591b66dbb"
+    },
+    {
+      "path": "src/features/sales/components/EmployeeOrdersDrawer.jsx",
+      "existed": false,
+      "shaBefore": null,
+      "shaAfter": "2963650c2c4e21c390c1360add992606006f7141e73c61fc8c86da2be7d2c1cc"
+    },
+    {
+      "path": "src/features/sales/components/EmployeeOrdersDrawer.css",
+      "existed": false,
+      "shaBefore": null,
+      "shaAfter": "aadefead97c201ecc02dfb8a2e0f8b7aff82059a221bda809da0c0a25fbb9b1c"
+    }
+  ]
+}

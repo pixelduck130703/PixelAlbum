@@ -1,0 +1,48 @@
+/* PixelAlbum V19.57 - Tuần thứ Hai–Chủ Nhật có màu riêng.
+ * Nhãn trong cột: số đơn ở TRÊN, hạng ngày ở DƯỚI. Không vẽ ô đen.
+ */
+.sd-root .sd-chart .sd-bar:not(.sd-bar-forecast) {
+  background-color: var(--sd-chart-week-color, #4979ac) !important;
+  background-image: none !important;
+}
+.sd-root .sd-chart .sd-bar.sd-bar-forecast {
+  background-color: var(--sd-chart-week-color, #4979ac) !important;
+  background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.48) 0 4px, transparent 4px 8px) !important;
+}
+/* Loại pseudo badge cũ V19.42/44. */
+.sd-root .sd-chart .sd-bar[data-daily-rank]::after,
+.sd-root .sd-chart .sd-bar-current[data-daily-rank]::after {
+  content: none !important;
+  display: none !important;
+}
+.sd-root .sd-chart .sd-bar:has(.sd-bar-stats-v1957) { min-height: 49px; }
+.sd-root .sd-chart .sd-bar-stats-v1957 {
+  position: absolute;
+  inset: 5px 0 4px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  width: 100%;
+  color: #fff;
+  font-weight: 900;
+  line-height: 1.05;
+  text-shadow: 0 1px 3px rgba(4, 24, 40, .65);
+  pointer-events: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.sd-root .sd-chart .sd-bar-orders-v1957 { font-size: 11px; }
+.sd-root .sd-chart .sd-bar-rank-v1957 { font-size: 12px; letter-spacing: -.18px; }
+.sd-root .sd-chart .sd-bar-col-week-start::before { border-left: 1px dashed rgba(52, 77, 121, .24); }
+@media (max-width: 767px) {
+  .sd-root .sd-chart .sd-bar:has(.sd-bar-stats-v1957) { min-height: 45px; }
+  .sd-root .sd-chart .sd-bar-stats-v1957 { inset: 4px 0 3px; }
+  .sd-root .sd-chart .sd-bar-orders-v1957 { font-size: 10px; }
+  .sd-root .sd-chart .sd-bar-rank-v1957 { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sd-root .sd-chart .sd-bar { transition: none !important; }
+}

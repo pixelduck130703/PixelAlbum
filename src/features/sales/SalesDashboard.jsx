@@ -14,14 +14,16 @@ import {
   applyTemporaryRevenue, parseTemporaryThb, temporaryRevenueStorageKey,
 } from './utils/salesTemporaryRevenue';
 import { calculateSalesChartGuides } from './models/salesChartGuides';
-import { fetchDailyRanks } from './dailyRanksService';
 import { fetchWeeklyRanks } from './weeklyRanksService';
 import './SalesDashboard.css';
 import './V19_10_GOAL_MARKETING.css';
 import './V19_28_Compact_Weekly.css';
 import './V19_42_RankBars_Expanded.css';
 import './V19_44_RealSales.css';
+import './V19_57_WeeklyColors_OrderRank.css';
+import './V19_58_Chart_Weekly_Fix.css';
 import DashboardHeader from '../dashboard-shared/DashboardHeader';
+import DashboardErrorDialog from '../dashboard-shared/DashboardErrorDialog';
 import AnimatedNumber, { AnimatedProgressFill, useRevealOnView } from '../dashboard-shared/AnimatedNumber';
 import { fetchSaleMarketingEmployees, fetchSaleMarketingRanking, fetchSaleMarketingDaily, fetchSaleMarketingTargets } from '../sale/saleMarketingAdapter';
 import { fetchMarketingRealSalesDaily, fetchMarketingRealSalesRanking } from './realSalesAdapter';
@@ -43,7 +45,7 @@ const percent = (value) => value == null ? '—' : `${(value * 100).toLocaleStri
 const dayNames = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 const shortWeekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 // Cùng cách chia tuần thứ Hai–Chủ Nhật như bảng doanh số từng ngày.
-const WEEK_CHART_COLORS = ['#759BB8', '#45A199', '#9784BD', '#D29A50', '#C9757B', '#6489BD'];
+const WEEK_CHART_COLORS = ['#396BA5', '#0F8279', '#7154A6', '#AF672C', '#A34A6A', '#306C85'];
 const shortDate = (date) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 
 function Icon({ type, size = 19 }) {
@@ -98,10 +100,11 @@ export default function SalesDashboard({ team = 'marketing' }) {
   const [activeSalesState, setActiveSalesState] = useState({ month: '', ids: null, error: '', version: -1 });
   const [salesState, setSalesState] = useState({ key: '', requestKey: '', rows: [], error: '', updatedAt: null, measureLabel: 'Doanh số' });
   const [adjacentState, setAdjacentState] = useState({ key: '', rows: [], previous: false, next: false, error: '' });
-  const [dailyRanksState, setDailyRanksState] = useState({ key: '', ranks: {}, error: '' });
   const [weeklyRanksState, setWeeklyRanksState] = useState({ key: '', ranks: {}, error: '' });
   const [exchange, setExchange] = useState(null);
   const [fxRetry, setFxRetry] = useState(0);
+  const [rankingConnectionError, setRankingConnectionError] = useState('');
+  const onRankingErrorChange = useCallback((value) => { setRankingConnectionError((previous) => previous === value ? previous : value); }, []);
   const [selectedDay, setSelectedDay] = useState('');
   const [selectedRateMode, setSelectedRateMode] = useState(storedRateMode);
   const [temporaryRevenue, setTemporaryRevenue] = useState({ scope: '', entries: {} });
@@ -249,7 +252,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
     if (!employee) return;
     const controller = new AbortController();
     (isSale ? fetchSaleMarketingDaily : fetchMarketingRealSalesDaily)(month, employee, controller.signal).then((result) => {
-      if (!controller.signal.aborted) setSalesState({ key, requestKey, rows: result.rows, error: '', updatedAt: result.updatedAt, measureLabel: result.measureLabel || 'Doanh số' });
+      if (!controller.signal.aborted) setSalesState({ key, requestKey, rows: result.rows, dailyRanks: result.dailyRanks || {}, error: '', updatedAt: result.updatedAt, measureLabel: result.measureLabel || 'Doanh số' });
     }).catch((e) => {
       if (!controller.signal.aborted) setSalesState({ key, requestKey, rows: [], error: salesErrorMessage(e), updatedAt: null });
     });
@@ -301,19 +304,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
     return () => controller.abort();
   }, [employee, hasCurrentData, requestKey, month, isSale, today, canEditTemporaryRevenue]);
 
-  // Thứ hạng của người được chọn theo DOANH SỐ GỐC từng ngày (không dùng số chỉnh tạm).
-  // Một request/tháng từ backend, không gọi 31 lần cho 31 ngày.
-  useEffect(() => {
-    if (!employee || !hasCurrentData) return undefined;
-    const controller = new AbortController();
-    fetchDailyRanks(month, employee, isSale ? 'sale' : 'marketing', controller.signal)
-      .then((result) => {
-        if (!controller.signal.aborted) setDailyRanksState({ key: requestKey, ranks: result, error: '' });
-      }).catch((error) => {
-        if (!controller.signal.aborted) setDailyRanksState({ key: requestKey, ranks: {}, error: salesErrorMessage(error) });
-      });
-    return () => controller.abort();
-  }, [employee, hasCurrentData, requestKey, month, isSale]);
+  // V19.57: hạng ngày đồng bộ trực tiếp từ dữ liệu sale-report của biểu đồ.
 
   // Xếp hạng tuần dùng số Doanh số GỐC của Pancake (không áp dụng chỉnh tạm),
   // so sánh nhân viên theo tuần Thứ Hai–Chủ Nhật, kể cả tuần giao hai tháng.
@@ -382,8 +373,8 @@ export default function SalesDashboard({ team = 'marketing' }) {
     lastDailyAutoScrollKey.current = scrollKey;
   }, [month, today, team, employee, rows.length]);
 
-  const dailyRanks = dailyRanksState.key === requestKey ? dailyRanksState.ranks : {};
-  const dailyRanksError = dailyRanksState.key === requestKey ? dailyRanksState.error : '';
+  const dailyRanks = salesState.requestKey === requestKey ? (salesState.dailyRanks || {}) : {};
+  const dailyRanksError = ''; // V19.57: Không còn lỗi API rank riêng.
   const weeklyRanks = weeklyRanksState.key === requestKey ? weeklyRanksState.ranks : {};
   const weeklyRanksError = weeklyRanksState.key === requestKey ? weeklyRanksState.error : '';
   const weeklyRankLabel = (weekStart) => Number.isSafeInteger(weeklyRanks[weekStart]) && weeklyRanks[weekStart] > 0 ? `#${weeklyRanks[weekStart]}` : '—';
@@ -490,8 +481,21 @@ export default function SalesDashboard({ team = 'marketing' }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  /* V19.55: gộp các lỗi đồng bộ vào popup, không dùng thanh cảnh báo trong luồng trang. */
+  const dashboardConnectionErrors = [
+    error && `Không kết nối được báo cáo doanh số: ${error}`,
+    warehouseState.error && `Không tải được danh sách cơ sở: ${warehouseState.error}`,
+    warehouseState.loaded && warehouseId === null && 'Không tìm thấy cơ sở đã chọn trong danh sách. Vui lòng kiểm tra lại.',
+    targetError && `Không tải được mục tiêu: ${targetError}`,
+    adjacentReady && adjacentState.error && adjacentState.error,
+    dailyRanksError && `Không tải được xếp hạng ngày: ${dailyRanksError}`,
+    weeklyRanksError && `Không tải được xếp hạng tuần: ${weeklyRanksError}`,
+    rankingConnectionError,
+    onlineRateOffline && exchange?.unavailable && 'Không kết nối được tỉ giá trực tuyến. Tỉ giá đang tạm quy đổi 750 VND/THB.',
+  ].filter(Boolean);
   return <main className="sd-root">
     <DashboardHeader active={team}/>
+    <DashboardErrorDialog errors={dashboardConnectionErrors} busy={loading} onRetry={() => { setRankingConnectionError(''); setFxRetry((n) => n + 1); setRefresh((n) => n + 1); }} />
     <div className="sd-shell">
       <div className="sd-heading">
         <div><div className="sd-overline">{isSale ? 'DOANH SỐ SALE' : 'BÁO CÁO DOANH SỐ'}</div><h1>Tổng quan tháng {Number(monthNumber)}/{year}</h1></div>
@@ -508,14 +512,9 @@ export default function SalesDashboard({ team = 'marketing' }) {
         <label className="sd-field sd-rate-group"><span>TỈ GIÁ (VND/THB)</span><select aria-label="Chọn tỉ giá quy đổi" value={selectedRateMode} onChange={(event) => setSelectedRateMode(event.target.value)}><option value="750">750</option><option value="online">Trực tuyến</option><option value="780">780</option></select>{onlineRateOffline && <small className="sd-fx-inline-status" role="status">{exchange?.unavailable ? 'Mất kết nối tỉ giá · đang tạm tính 750' : 'Đang tải tỉ giá · tạm tính 750'}</small>}{selectedRateMode === 'online' && hasLiveRate && exchange?.stale && <small className="sd-fx-inline-status" role="status">Đang dùng tỉ giá cũ đã lưu</small>}</label>
         <div className={`sd-status ${error ? 'sd-status-error' : ready ? 'sd-status-ok' : ''}`} role="status"><span className="sd-dot"/> {error ? 'Lỗi kết nối' : loading ? 'Đang đồng bộ' : 'Pancake POS'}<small>{hasCurrentData && !error && salesState.updatedAt ? new Date(salesState.updatedAt).toLocaleString('vi-VN', {timeZone:'Asia/Bangkok'}) : 'Tự tải mỗi 1 phút'}</small></div>
       </div>
-      {onlineRateOffline && exchange?.unavailable && <div className="sd-alert" role="alert">Không kết nối được nguồn tỉ giá THB/VND. Lúc này lựa chọn “Trực tuyến” đang tạm quy đổi bằng 750, KHÔNG phải tỉ giá thị trường. <button type="button" onClick={() => { setExchange(null); setFxRetry((n) => n + 1); }}>Thử lại tỉ giá</button></div>}
-      {error && <div className="sd-alert" role="alert">{error} <button type="button" onClick={() => setRefresh((n) => n + 1)}>Thử lại</button></div>}
-      {warehouseState.error && <div className="sd-alert" role="alert">Không tải được danh sách cơ sở: {warehouseState.error}</div>}
-      {warehouseState.loaded && warehouseId === null && <div className="sd-alert" role="alert">Không tìm thấy cơ sở VALLEY. Hãy chọn một cơ sở trong danh sách.</div>}
       {noEmployees && <div className="sd-alert sd-alert-neutral">Không có nhân viên đạt doanh thu dương trong tháng {month} với cơ sở đang chọn. Chọn tháng hoặc cơ sở khác.</div>}
       {listReady && activeReady && selectableEmployees.length > 0 && !employee && <div className="sd-alert sd-alert-neutral">Hãy chọn nhân viên có doanh thu trong tháng để xem báo cáo cá nhân.</div>}
       {warehouseId && <p className="sd-filter-note">Cơ sở chỉ lọc danh sách nhân viên; doanh số và mục tiêu vẫn tính trên tất cả các cơ sở.</p>}
-      {targetError && <div className="sd-alert" role="alert">{targetError}{monthTargets ? ' · Mục tiêu đang hiển thị là dữ liệu đã tải trước đó.' : ''} <button type="button" onClick={() => setRefresh((n) => n + 1)}>Thử lại</button></div>}
       {ready && !error && !salesState.rows.length && <div className="sd-alert sd-alert-neutral">Pancake chưa trả bản ghi cho nhân viên và tháng này. Các ngày chưa có dữ liệu được giữ trống.</div>}
       {hasAdjustedRevenue && <div className="sd-temp-banner" role="status"><strong>Doanh số đang được điều chỉnh tạm</strong><span>{isEditingRevenue ? 'Đang xem trước số liệu nhập.' : 'Đang dùng số đã lưu trên trình duyệt này.'} {futureForecastDays > 0 ? `${futureForecastDays} ngày tương lai là doanh số DỰ KIẾN, đã được cộng vào các tổng hiển thị.` : ''} Dữ liệu Pancake và bảng xếp hạng không thay đổi.</span></div>}
 
@@ -551,9 +550,6 @@ export default function SalesDashboard({ team = 'marketing' }) {
           {isEditingRevenue && <p className="sd-revenue-edit-note">Có thể nhập THB cho <strong>mọi ngày trong tháng</strong>, kể cả ngày chưa tới. Ngày tương lai là <strong>dự kiến</strong> và được cộng vào các thống kê tạm; không sửa dữ liệu Pancake. Để trống để bỏ điều chỉnh, nhập 0 để đặt doanh số bằng 0.</p>}
           {isEditingRevenue && normalizedDrafts.invalidDates.length > 0 && <p className="sd-revenue-validation" role="alert">{normalizedDrafts.invalidDates.length} ô THB chưa hợp lệ. Chỉ nhập số nguyên không âm (ví dụ: 10.240).</p>}
           {temporaryNotice?.scope === key && <p className={`sd-revenue-feedback ${temporaryNotice.error ? 'sd-revenue-validation' : ''}`} role="status">{temporaryNotice.message}</p>}
-          {adjacentReady && adjacentState.error && <p className="sd-week-data-warning" role="status">{adjacentState.error}</p>}
-          {dailyRanksError && <p className="sd-week-data-warning" role="status">Xếp hạng theo ngày chưa tải được: {dailyRanksError}</p>}
-          {weeklyRanksError && <p className="sd-week-data-warning" role="status">Xếp hạng tuần chưa tải được: {weeklyRanksError}</p>}
           <div className="sd-table-wrap" ref={dailyTableScrollRef}><table className="sd-table sd-table-desktop">
             <colgroup>
               <col className="sd-daily-col-date" />
@@ -627,17 +623,22 @@ export default function SalesDashboard({ team = 'marketing' }) {
         </div>
         <p className="sd-mobile-only sd-mobile-chart-hint">Vuốt ngang để xem đủ các ngày trong tháng →</p>
         <div className="sd-chart-scroller" tabIndex={0} role="region" aria-label="Cuộn biểu đồ doanh số theo ngày">
-          <div ref={chartRef} className={`sd-chart${chartVisible ? ' sd-countup-chart-visible' : ''}`} aria-label="Biểu đồ doanh số theo ngày, mỗi tuần một màu, có đường trung bình và mục tiêu mỗi ngày">
+          <div ref={chartRef} className={`sd-chart${chartVisible ? ' sd-countup-chart-visible' : ''}`} aria-label="Biểu đồ doanh số theo ngày: mỗi tuần một màu, số đơn ở trên và xếp hạng ở dưới trong cột">
             {weekGroups.flatMap((week, weekIndex) => week.rows.map((r, dayIndex) => (
               <button type="button" key={r.date} onClick={() => openDayOrders(r.date)} disabled={!employee || !hasCurrentData}
                 aria-label={`Xem đơn hàng ngày ${r.date}, ${thb(r.revenueThb)}${r.temporaryForecast ? ', dự kiến' : ''}`}
+                data-week-number={weekIndex + 1}
                 className={`sd-bar-col ${dayIndex === 0 && weekIndex > 0 ? 'sd-bar-col-week-start' : ''}`}
                 style={{ '--sd-chart-week-color': WEEK_CHART_COLORS[weekIndex % WEEK_CHART_COLORS.length] }}
                 title={`Tuần ${weekIndex + 1} · ${r.date} (${shortWeekdays[r.weekday]}): ${thb(r.revenueThb)}${r.temporaryForecast ? ' · Dự kiến' : ''}`}>
                 <div className="sd-bar-space">
-                  <div data-daily-rank={r.recorded && r.revenueThb > 0 && Number.isSafeInteger(dailyRanks[r.date]) && dailyRanks[r.date] > 0 ? `#${dailyRanks[r.date]}` : ''} className={`sd-bar ${r.date === today ? 'sd-bar-current' : ''} ${r.temporaryForecast ? 'sd-bar-forecast' : ''}`}
-                    style={{ '--sd-column-order': r.day - 1, height: `${r.recorded && r.revenueThb > 0 ? Math.max(2, chartHeight(r.revenueThb)) : 0}%` }}>
+                  <div className={`sd-bar ${r.date === today ? 'sd-bar-current' : ''} ${r.temporaryForecast ? 'sd-bar-forecast' : ''}`}
+                    style={{ '--sd-chart-week-color': WEEK_CHART_COLORS[weekIndex % WEEK_CHART_COLORS.length], '--sd-column-order': r.day - 1, height: `${r.recorded && r.revenueThb > 0 ? Math.max(2, chartHeight(r.revenueThb)) : 0}%` }}>
                     {r.recorded && <span className="sd-bar-label"><AnimatedNumber value={formatChartRevenue(r.revenueThb)} duration={1000}/></span>}
+                    {r.recorded && r.revenueThb > 0 && <span className="sd-bar-stats-v1958" aria-hidden="true">
+                      <span className="sd-bar-orders-v1958" title={`Số đơn: ${r.orders ?? 'Chưa có'}`}>{Number.isSafeInteger(r.orders) ? r.orders : '—'}</span>
+                      <span className="sd-bar-rank-v1958" title="Hạng ngày theo doanh số gốc Pancake">{rankLabel(r.date)}</span>
+                    </span>}
                   </div>
                 </div>
                 <small className="sd-chart-day"><span className="sd-chart-day-number">{r.day}</span><span className="sd-chart-weekday">{shortWeekdays[r.weekday]}</span></small>
@@ -650,7 +651,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
           </div>
         </div>
       </section>
-      <SalesRanking key={team} team={team} warehouseOptions={warehouseOptions} refresh={refresh} rate={rate}/>
+      <SalesRanking key={team} team={team} warehouseOptions={warehouseOptions} refresh={refresh} rate={rate} onErrorChange={onRankingErrorChange}/>
     </div>
     <DayOrdersDrawer date={selectedDay} onClose={closeDayOrders} employeeId={employee} employeeName={detailEmployee?.name || ''}
       team={team} today={today} warehouseOptions={warehouseOptions} daySummary={detailRow}/>

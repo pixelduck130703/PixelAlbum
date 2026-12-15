@@ -1,0 +1,32 @@
+/* V19.55: cột Cơ sở cố định hẹp hơn trên điện thoại, không cắt tên cơ sở. */
+@media (max-width:700px) {
+  .wh-root .wh-table {
+    min-width: 1120px;
+    table-layout: fixed;
+  }
+  .wh-root .wh-table th:first-child,
+  .wh-root .wh-table .wh-name {
+    width: 108px !important;
+    min-width: 108px !important;
+    max-width: 108px !important;
+    box-sizing: border-box;
+    padding-left: 10px !important;
+    padding-right: 5px !important;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wh-root .wh-table tbody th.wh-name,
+  .wh-root .wh-table tfoot th.wh-name {font-size: 12px;}
+  .wh-root .wh-table th:nth-child(n+2) {width: auto;}
+}
+@media (max-width:380px) {
+  .wh-root .wh-table th:first-child,
+  .wh-root .wh-table .wh-name {
+    width: 103px !important;
+    min-width: 103px !important;
+    max-width: 103px !important;
+    padding-left: 9px !important;
+  }
+}

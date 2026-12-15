@@ -1,0 +1,28 @@
+/* V19.56 - Chi tiết đơn hàng riêng từng nhân viên, giữ style bảng chi tiết ngày cũ. */
+.sd-employee-orders-backdrop { z-index:15000; }
+.sd-employee-orders-panel { width:min(940px,98vw); }
+.sd-employee-orders-panel .sd-day-drawer-header h2 { overflow-wrap:anywhere; }
+.sd-employee-orders-panel .sd-day-drawer-body { overscroll-behavior:contain; }
+.sd-employee-orders-warning { padding:12px 14px; margin-bottom:14px; border-radius:11px; background:#fff3d8; border:1px solid #edc77b; color:#805218; font-size:13px; line-height:1.5; }
+.sd-employee-orders-note { color:#6b7280; font-size:12px; margin:8px 0 16px; }
+.sd-root .sd-ranking-table tbody tr.sd-clickable-employee,
+.sd-root .sd-mobile-rank-card.sd-clickable-employee,
+.sd-root .sd-ranking-chart-row.sd-clickable-employee { cursor:pointer; }
+.sd-root .sd-ranking-table tbody tr.sd-clickable-employee:hover,
+.sd-root .sd-mobile-rank-card.sd-clickable-employee:hover,
+.sd-root .sd-ranking-chart-row.sd-clickable-employee:hover { background-color:rgba(59,130,246,.09); }
+.sd-root .sd-ranking-table tbody tr.sd-clickable-employee:focus-visible,
+.sd-root .sd-mobile-rank-card.sd-clickable-employee:focus-visible,
+.sd-root .sd-ranking-chart-row.sd-clickable-employee:focus-visible { outline:3px solid #4f93e5; outline-offset:-3px; }
+@media (max-width:767px) {
+  .sd-employee-orders-panel { width:100vw; max-height:100dvh; }
+  .sd-employee-orders-panel .sd-day-drawer-header { padding:14px 15px 12px; }
+  .sd-employee-orders-panel .sd-day-drawer-header h2 { font-size:21px; }
+  .sd-employee-orders-panel .sd-day-drawer-body { padding:14px 12px 28px; }
+  .sd-employee-orders-panel .sd-day-drawer-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .sd-employee-orders-panel .sd-day-drawer-metrics > div:last-child { grid-column:1/-1; }
+  .sd-employee-orders-panel .sd-day-drawer-tools { display:grid; grid-template-columns:1fr 1fr; }
+  .sd-employee-orders-panel .sd-day-drawer-tools input { grid-column:1/-1; width:100%; }
+  .sd-employee-orders-panel .sd-day-drawer-tools select { width:100%; }
+  .sd-employee-orders-panel .sd-day-drawer-tools button { grid-column:1/-1; }
+}

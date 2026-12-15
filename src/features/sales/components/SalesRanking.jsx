@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import EmployeeSearch from './EmployeeSearch';
 import ReportPeriodPicker from '../../dashboard-shared/ReportPeriodPicker';
 import EmployeeAvatar from './EmployeeAvatar';
+import EmployeeOrdersDrawer from './EmployeeOrdersDrawer'; // V19_56_EMPLOYEE_ORDERS
 import AnimatedNumber, { useRevealOnView } from '../../dashboard-shared/AnimatedNumber';
 import { ShoppingCart, Coins } from 'lucide-react';
 import { normalizeEmployeeSearch, progressColor, todayInBangkok } from '../models/salesDashboardModel';
@@ -39,7 +40,7 @@ function MultiEmployees({ employees, selected, onChange, disabled }) {
   </div>;
 }
 
-export default function SalesRanking({ warehouseOptions, refresh, rate = 780, team = 'marketing' }) {
+export default function SalesRanking({ warehouseOptions, refresh, rate = 780, team = 'marketing', onErrorChange }) {
   const isSale = team === 'sale';
   const savedRankingKey = isSale ? 'pixelalbum-sale-ranking-filters-v1' : SALES_FILTER_KEYS.ranking;
   const today = todayInBangkok();
@@ -55,11 +56,13 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
   // Mặc định là danh sách; chuyển chế độ không làm thay đổi bộ lọc hay dữ liệu API.
   const [viewMode, setViewMode] = useState('list');
   const [expanded, setExpanded] = useState(false);
+  const [selectedEmployee, setSelectedEmployee] = useState(null);
   const panelRef = useRef(null);
   const expandButtonRef = useRef(null);
   const [employeeState, setEmployeeState] = useState({ scope: null, items: [], error: '' });
   const [report, setReport] = useState({ key: '', data: null, error: '', version: '' });
   const [start, end] = rankingRange(period, today, customStart, customEnd);
+  useEffect(() => { setSelectedEmployee(null); }, [start, end, team]);
   const [rankingRevealRef, rankingVisible] = useRevealOnView(`${team}:${start}:${end}:${warehouseId}`);
   const invalid = rankingRangeError(start, end, today);
   const showCompletion = rankingShowsCompletion(period);
@@ -100,10 +103,12 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
 
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
+        if (document.querySelector('.sd-employee-orders-backdrop')) return;
         event.preventDefault();
         setExpanded(false);
         return;
       }
+      if (document.querySelector('.sd-employee-orders-backdrop')) return;
       if (event.key !== 'Tab' || !panelRef.current) return;
       const focusable = Array.from(panelRef.current.querySelectorAll(
         'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
@@ -166,7 +171,12 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
   const totalRevenue = rows.reduce((sum, row) => sum + row.revenueThb, 0);
   const assignedTargets = rows.filter((row) => row.targetVnd > 0);
   const totalTarget = assignedTargets.reduce((sum, row) => sum + row.targetVnd, 0);
-  return <section
+  useEffect(() => {
+    if (typeof onErrorChange !== 'function') return;
+    onErrorChange(error ? `Bảng xếp hạng: ${error}` : employeeError ? `Không tải được nhân viên xếp hạng: ${employeeError}` : showCompletion && data?.targetError ? 'Không tải được mục tiêu bảng xếp hạng. Doanh số vẫn hiển thị.' : '');
+  }, [error, employeeError, showCompletion, data?.targetError, onErrorChange]);
+  const selectEmployee = (row) => setSelectedEmployee({ employeeId: row.employeeId, name: row.name, rankingOrders: row.orders });
+  return <><section
     ref={panelRef}
     id="sd-ranking"
     className={`sd-panel sd-ranking-panel${expanded ? ' sd-ranking-expanded' : ''}`}
@@ -204,8 +214,6 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
     </div>
     <div className="sd-ranking-meta"><span>{invalid ? 'Khoảng ngày chưa hợp lệ' : `${displayDate(start)} – ${displayDate(end)}`} · {rows.length} nhân viên</span><span role="status">{error || employeeError ? 'Lỗi tải dữ liệu' : invalid ? 'Chưa tải' : loading ? 'Đang đồng bộ...' : data ? `Cập nhật ${new Date(data.updatedAt).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Bangkok' })} · Mỗi 1 phút` : ''}</span></div>
     {invalid && <p className="sd-alert" role="alert">{invalid}</p>}
-    {(error || employeeError) && <p className="sd-alert" role="alert">{error || employeeError}</p>}
-    {showCompletion && data?.targetError && <p className="sd-alert" role="alert">Không tải được mục tiêu từ cơ sở dữ liệu. Doanh số vẫn hiển thị.</p>}
     {warehouseId === null && <p className="sd-filter-note">Đang tìm cơ sở VALLEY. Chọn cơ sở khác nếu không tìm thấy.</p>}
     {employeeReady && data && !activeEmployees.length && <p className="sd-alert sd-alert-neutral">Không có nhân viên có doanh thu dương trong khoảng ngày đã chọn tại cơ sở này. Chọn kỳ khác hoặc Tất cả các cơ sở.</p>}
     <div id="sd-ranking-visualization" ref={rankingRevealRef} className={`sd-ranking-visualization${rankingVisible ? ' sd-countup-ranking-visible' : ''}`}>
@@ -216,7 +224,7 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
           {rows.map((row, index) => {
         // Kết quả API có thể dùng tỷ giá mặc định khác; tính lại theo lựa chọn hiện tại.
         const completion = row.targetVnd > 0 ? row.revenueThb * rate / row.targetVnd : null;
-        return <tr key={row.employeeId}>
+        return <tr key={row.employeeId} className="sd-clickable-employee" role="button" tabIndex={0} aria-label={`Xem đơn hàng của ${row.name}`} onClick={() => selectEmployee(row)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectEmployee(row); } }}>
             <td><div className="sd-ranking-person">
               <span className={`sd-ranking-position sd-rank-${index + 1}`}>{String(index + 1).padStart(2, '0')}</span>
               <EmployeeAvatar name={row.name} src={avatarById.get(row.employeeId) || row.avatarUrl} />
@@ -235,7 +243,7 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
       </div>
       {/* Mobile dùng thẻ riêng, không tái sử dụng table và các CSS cột desktop. */}
       <div className="sd-mobile-rank-list" role="region" aria-label={isSale ? 'Bảng xếp hạng Sale trên điện thoại' : 'Bảng xếp hạng Marketing trên điện thoại'} tabIndex={0}>
-        {rows.map((row, index) => <article className="sd-mobile-rank-card" key={row.employeeId}>
+        {rows.map((row, index) => <article className="sd-mobile-rank-card sd-clickable-employee" key={row.employeeId} role="button" tabIndex={0} aria-label={`Xem đơn hàng của ${row.name}`} onClick={() => selectEmployee(row)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectEmployee(row); } }}>
           <div className="sd-mobile-rank-head">
             <span className={`sd-mobile-rank-position sd-rank-${index + 1}`}>{String(index + 1).padStart(2, '0')}</span>
             <EmployeeAvatar name={row.name} src={avatarById.get(row.employeeId) || row.avatarUrl} />
@@ -275,7 +283,7 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
         </div> : <>
           <div className="sd-ranking-chart-summary"><span>{measureLabel.toUpperCase()} THEO NHÂN VIÊN · THB</span><strong>Tổng ฿{format.format(totalRevenue)}</strong></div>
           <div className="sd-ranking-chart-list">
-            {rows.map((row, index) => <div className="sd-ranking-chart-row" key={row.employeeId}>
+            {rows.map((row, index) => <div className="sd-ranking-chart-row sd-clickable-employee" key={row.employeeId} role="button" tabIndex={0} aria-label={`Xem đơn hàng của ${row.name}`} onClick={() => selectEmployee(row)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectEmployee(row); } }}>
               <div className="sd-ranking-chart-name" title={row.name}>
                 <span className={`sd-ranking-position sd-rank-${index + 1}`}>{String(index + 1).padStart(2, '0')}</span>
                 <EmployeeAvatar name={row.name} src={avatarById.get(row.employeeId) || row.avatarUrl} />
@@ -290,5 +298,7 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
         </>}
       </div>}
     </div>
-  </section>;
+  </section>
+  {selectedEmployee && <EmployeeOrdersDrawer employee={selectedEmployee} start={start} end={end} team={team} warehouseOptions={warehouseOptions} onClose={() => setSelectedEmployee(null)} />}
+  </>;
 }

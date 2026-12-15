@@ -1,0 +1,22 @@
+{
+  "version": "V19.55",
+  "backupDir": ".pixelalbum-backups\\v19-55-2026-12-15T10-28-03-781Z",
+  "changedFiles": [
+    "src/features/sales/SalesDashboard.jsx",
+    "src/features/sales/components/SalesRanking.jsx",
+    "src/features/warehouse/WarehouseDashboard.jsx"
+  ],
+  "addedFiles": [
+    "src/features/dashboard-shared/DashboardErrorDialog.jsx",
+    "src/features/dashboard-shared/DashboardErrorDialog.css",
+    "src/features/warehouse/V19_55_MobileCompact.css"
+  ],
+  "sha256": {
+    "src/features/sales/SalesDashboard.jsx": "2bac86d1dd4c7ec64c6c18e19846715b2f828feb8bf27f396556841e5fbbb807",
+    "src/features/sales/components/SalesRanking.jsx": "2b4c66005757c9ab0bab028a9b81361133876ab86f0dacb952e290330d9738d2",
+    "src/features/warehouse/WarehouseDashboard.jsx": "77ce8e532e290e67ab5f84837721e1c6e2f582c3bfe47cdf051efa2e8473554a",
+    "src/features/dashboard-shared/DashboardErrorDialog.jsx": "f6de1f5e5e973324780a0bb4c53018f357a9b6ed9bdb2f1ce9b4d19736d58bd4",
+    "src/features/dashboard-shared/DashboardErrorDialog.css": "12118adf9a777b04738e12551ec56bff8f5325301247e3b0128b9397f3a435f9",
+    "src/features/warehouse/V19_55_MobileCompact.css": "df7aa4453e4afa66b56c57b607cc8aa983881e06e6f20df727092dfdd2d4ffe3"
+  }
+}

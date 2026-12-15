@@ -1,3 +1,4 @@
+import { dailyRanksFromReport } from './models/dailyRankFromReport';
 /**
  * V19.44 - Marketing Dashboard dùng đúng DOANH SỐ (salesThb), KHÔNG phải price.
  * Backend sale-report có sẵn công thức salesThb = price + shipping_fee.
@@ -36,6 +37,7 @@ export async function fetchMarketingRealSalesDaily(month, employeeId, signal) {
   const data = await getMarketingSales(start, end, signal);
   return {
     rows: data.employeeDaily.filter((row) => row.employeeId === employeeId),
+    dailyRanks: dailyRanksFromReport(data, employeeId, 'marketing'),
     updatedAt: data.updatedAt,
     measureLabel: 'Doanh số',
   };

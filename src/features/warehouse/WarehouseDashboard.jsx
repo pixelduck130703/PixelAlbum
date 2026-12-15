@@ -1,5 +1,6 @@
 import { Component, useEffect, useMemo, useState } from 'react';
 import DashboardHeader from '../dashboard-shared/DashboardHeader';
+import DashboardErrorDialog from '../dashboard-shared/DashboardErrorDialog';
 import AnimatedNumber from '../dashboard-shared/AnimatedNumber';
 import ReportPeriodPicker from '../dashboard-shared/ReportPeriodPicker';
 import { todayInBangkok } from '../sales/models/salesDashboardModel';
@@ -9,6 +10,7 @@ import { PERIODS, rangeForPeriod, dateRangeError, sortedWarehouses, totalWarehou
 import { buildWarehouseInsights } from './models/warehouseInsights';
 import '../sales/SalesDashboard.css';
 import './WarehouseDashboard.css';
+import './V19_55_MobileCompact.css';
 
 // Bỏ kho cũ chỉ khi KHÔNG có đơn hoặc tiền phát sinh. Nếu có doanh thu,
 // giữ dòng để không làm sai tổng và CSV khi đối soát với Pancake.
@@ -70,6 +72,7 @@ function WarehouseDashboardContent(){
   const [descending,setDescending]=useState(true);
   const [rateMode,setRateMode]=useState(savedRate);
   const [exchange,setExchange]=useState(null);
+  const [exchangeReady,setExchangeReady]=useState(false);
   const [refresh,setRefresh]=useState(0);
   const [report,setReport]=useState({key:'',rows:[],updatedAt:null,incomplete:false,error:'',loading:true});
   const [from,to]=useMemo(()=>rangeForPeriod(period,today,start,end),[period,today,start,end]);
@@ -83,7 +86,8 @@ function WarehouseDashboardContent(){
   useEffect(()=>{const t=setInterval(()=>setRefresh(n=>n+1),60000);return()=>clearInterval(t);},[]);
   useEffect(()=>{
     const controller=new AbortController();
-    fetchExchangeRate(controller.signal).then(setExchange).catch(()=>setExchange(prev=>prev?{...prev,stale:true}:null));
+    setExchangeReady(false);
+    fetchExchangeRate(controller.signal).then((value)=>{if(!controller.signal.aborted){setExchange(value);setExchangeReady(true);}}).catch(()=>{if(!controller.signal.aborted){setExchange(prev=>prev?{...prev,stale:true}:null);setExchangeReady(true);}});
     return()=>controller.abort();
   },[refresh]);
   useEffect(()=>{
@@ -104,6 +108,12 @@ function WarehouseDashboardContent(){
   const totals=useMemo(()=>totalWarehouses(visible),[visible]);
   const insights=useMemo(()=>buildWarehouseInsights(visible),[visible]);
   const reportRange = from === to ? displayDate(from) : `${displayDate(from)} – ${displayDate(to)}`;
+  /* V19.55: hiển thị lỗi kết nối bằng popup, không chèn banner dài vào dashboard. */
+  const warehouseConnectionErrors = [
+    rangeError,
+    report.key === key && report.error && `Không tải được báo cáo Cơ sở: ${report.error}`,
+    rateMode === 'online' && exchangeReady && (!Number.isFinite(live) || live <= 0) && 'Không tải được tỉ giá trực tuyến. Đang dùng tỉ giá dự phòng 750 VND/THB.',
+  ].filter(Boolean);
   function toggleSort(field){if(field===sortBy)setDescending(v=>!v);else{setSortBy(field);setDescending(true);}}
   function exportCsv(){
     const headers=['Cơ sở','Đơn chốt','Đơn hoàn','Tiền hàng THB','Chiết khấu THB','Phí VC thu khách THB','Phí trả hàng VC THB','Doanh số THB','Doanh thu THB','Doanh thu VND'];
@@ -114,6 +124,7 @@ function WarehouseDashboardContent(){
   }
   return <main className="sd-root wh-root">
     <DashboardHeader active="warehouse"/>
+    <DashboardErrorDialog errors={warehouseConnectionErrors} busy={report.loading} onRetry={() => setRefresh((n) => n + 1)} />
     <div className="sd-shell wh-shell">
       <div className="wh-heading">
         <div className="wh-heading-copy"><h1>Doanh thu theo cơ sở</h1><span className="wh-date-meta">{reportRange}</span></div>
@@ -128,12 +139,7 @@ function WarehouseDashboardContent(){
         <label className="wh-field"><span>CƠ SỞ</span><select value={warehouseId} onChange={e=>setWarehouseId(e.target.value)}><option value="all">Tất cả cơ sở</option>{warehouseOptions.map(wh=><option value={wh.id} key={wh.id}>{wh.name}</option>)}</select></label>
         <label className="wh-field"><span>TỈ GIÁ (VND/THB)</span><select value={rateMode} onChange={e=>setRateMode(e.target.value)}><option value="750">750</option><option value="online">Trực tuyến</option><option value="780">780</option></select></label>
       </section>
-      {rangeError&&<div className="sd-alert" role="alert">{rangeError}</div>}
-      {report.error&&<div className="sd-alert" role="alert" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
-        <span><strong>Không tải được báo cáo Cơ sở.</strong> {report.error}</span>
-        <button type="button" onClick={()=>setRefresh(n=>n+1)}>Thử lại</button>
-      </div>}
-      {rateMode==='online'&&(!Number.isFinite(live)||live<=0)&&<div className="wh-warning" role="status">Chưa tải được tỉ giá trực tuyến; tạm quy đổi theo 750 VND/THB.</div>}
+
       {(report.incomplete||totals.revenueEstimated)&&<div className="wh-warning" role="status">Dữ liệu tài chính chưa đầy đủ. Các ô thiếu hiển thị “—”; doanh thu ước tính cần đối chiếu với Pancake.</div>}
       <section className="wh-kpis" aria-label="Tổng quan cơ sở">
         <div className="wh-kpi"><span>Cơ sở có phát sinh</span><strong><AnimatedNumber value={ready?number(totals.activeCount):'—'}/></strong></div>
@@ -149,7 +155,7 @@ function WarehouseDashboardContent(){
             <tbody>
               {ready&&visible.map(r=><tr key={r.warehouseId}><th scope="row" className="wh-name">{r.name}</th>{columns.map(([id,,unit])=><td key={id} className={id==='revenueThb'?'wh-strong':''}>{unit==='count'?number(r[id]):thb(r[id])}{r.revenueEstimated&&id==='revenueThb'&&<sup title="Doanh thu ước tính do thiếu phí trả hàng">*</sup>}</td>)}<td className="wh-vnd">{vnd(r.revenueThb===null?null:Math.round(r.revenueThb*rate))}</td></tr>)}
               {ready&&!visible.length&&<tr><td colSpan={10} className="wh-empty">Chưa có dữ liệu cơ sở trong khoảng ngày đã chọn.{period==='today'&&<> <button type="button" className="wh-outline-btn" onClick={()=>setPeriod('thisMonth')}>Thử xem Tháng này</button></>}</td></tr>}
-              {!ready&&<tr><td colSpan={10} className="wh-empty">{report.error?'Có lỗi kết nối. Xem thông báo phía trên.':'Đang đồng bộ số liệu...'}</td></tr>}
+              {!ready&&<tr><td colSpan={10} className="wh-empty">{report.error?'Không kết nối được dữ liệu.':'Đang đồng bộ số liệu...'}</td></tr>}
             </tbody>
             <tfoot><tr><th scope="row" className="wh-name">TỔNG CỘNG</th>{columns.map(([id,,unit])=><td key={id}>{ready?(unit==='count'?number(totals[id]):thb(totals[id])):'—'}</td>)}<td>{ready&&totals.revenueThb!==null?vnd(Math.round(totals.revenueThb*rate)):'—'}</td></tr></tfoot>
           </table>

@@ -1,5 +1,6 @@
 const { createDailyEmployeeRanksRouter } = require('./dailyEmployeeRanks');
 const { registerDayOrderDetailsRoute } = require('./dayOrderDetails');
+const { registerEmployeeOrderRangeRoute } = require('./employeeOrderRange'); // V19_56_EMPLOYEE_ORDERS
 const { createSaleTargetsRouter } = require('./saleTargets');
 const { registerSaleReportRoute } = require('./saleReport');
 const { registerWarehouseReportRoute } = require('./warehouseReport');
@@ -70,6 +71,7 @@ router.get('/api/sales/exchange-rate', salesReadAccess, async (_req, res) => {
 registerWarehouseReportRoute(router, salesReadAccess, handleError);
 registerSaleReportRoute(router, salesReadAccess, handleError);
 registerDayOrderDetailsRoute(router, salesReadAccess);
+registerEmployeeOrderRangeRoute(router, salesReadAccess);
 router.use(createDailyEmployeeRanksRouter(salesReadAccess));
 router.use(createSalesTargetsRouter(salesReadAccess));
 router.use(createSaleTargetsRouter(salesReadAccess));
