@@ -1,0 +1,7 @@
+{
+  "version": "19.60",
+  "jsxHash": "30c80638085078aeede14584f55d2b4a2358f023906e48293da022a072d20fdf",
+  "cssHash": "46422a0478c9d55a342c787b015af9070c1cb27bbb3ad940923b9a1059208acc",
+  "jsx": "src/features/sales/SalesDashboard.jsx",
+  "css": "src/features/sales/V19_59_FloatingTop_CustomRate.css"
+}

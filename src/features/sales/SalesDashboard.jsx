@@ -22,6 +22,7 @@ import './V19_42_RankBars_Expanded.css';
 import './V19_44_RealSales.css';
 import './V19_57_WeeklyColors_OrderRank.css';
 import './V19_58_Chart_Weekly_Fix.css';
+import './V19_59_FloatingTop_CustomRate.css';
 import DashboardHeader from '../dashboard-shared/DashboardHeader';
 import DashboardErrorDialog from '../dashboard-shared/DashboardErrorDialog';
 import AnimatedNumber, { AnimatedProgressFill, useRevealOnView } from '../dashboard-shared/AnimatedNumber';
@@ -32,11 +33,18 @@ const vi = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 const rateFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 const DEFAULT_RATE_MODE = '750';
 const RATE_MODE_KEY = 'pixelalbum-sales-dashboard-rate-mode';
+const RATE_CUSTOM_KEY = 'pixelalbum-sales-dashboard-custom-rate';
 function storedRateMode() {
   try {
     const stored = localStorage.getItem(RATE_MODE_KEY);
-    return ['750', 'online', '780'].includes(stored) ? stored : DEFAULT_RATE_MODE;
+    return ['750', 'online', '780', 'custom'].includes(stored) ? stored : DEFAULT_RATE_MODE;
   } catch { return DEFAULT_RATE_MODE; }
+}
+function storedCustomRate() {
+  try {
+    const value = Number(String(localStorage.getItem(RATE_CUSTOM_KEY) || '750').replace(',', '.'));
+    return Number.isFinite(value) && value > 0 && value <= 1000000 ? String(value) : '750';
+  } catch { return '750'; }
 }
 const number = (value) => value == null ? '—' : vi.format(value);
 const thb = (value) => value == null ? '—' : `฿${number(value)}`;
@@ -107,6 +115,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
   const onRankingErrorChange = useCallback((value) => { setRankingConnectionError((previous) => previous === value ? previous : value); }, []);
   const [selectedDay, setSelectedDay] = useState('');
   const [selectedRateMode, setSelectedRateMode] = useState(storedRateMode);
+  const [customRateInput, setCustomRateInput] = useState(storedCustomRate);
   const [temporaryRevenue, setTemporaryRevenue] = useState({ scope: '', entries: {} });
   const [revenueDrafts, setRevenueDrafts] = useState({ scope: '', values: {} });
   const [editingRevenueScope, setEditingRevenueScope] = useState('');
@@ -138,7 +147,9 @@ export default function SalesDashboard({ team = 'marketing' }) {
   const goalLabel = hasGoal ? vnd(targetVnd) : noGoal ? 'Chưa đặt' : '—';
   const liveRate = Number(exchange?.rate);
   const hasLiveRate = Number.isFinite(liveRate) && liveRate > 0;
-  const rate = selectedRateMode === '780' ? 780 : selectedRateMode === 'online' && hasLiveRate ? liveRate : 750;
+  const parsedCustomRate = Number(String(customRateInput).trim().replace(',', '.'));
+  const hasCustomRate = Number.isFinite(parsedCustomRate) && parsedCustomRate > 0 && parsedCustomRate <= 1000000;
+  const rate = selectedRateMode === '780' ? 780 : selectedRateMode === 'online' && hasLiveRate ? liveRate : selectedRateMode === 'custom' && hasCustomRate ? parsedCustomRate : 750;
   const onlineRateOffline = selectedRateMode === 'online' && !hasLiveRate;
   const requestKey = `${key}:${refresh}`;
   const ready = Boolean(employee) && salesState.requestKey === requestKey && !salesState.error;
@@ -158,6 +169,12 @@ export default function SalesDashboard({ team = 'marketing' }) {
   useEffect(() => {
     try { localStorage.setItem(RATE_MODE_KEY, selectedRateMode); } catch { /* private browsing */ }
   }, [selectedRateMode]);
+
+  useEffect(() => {
+    try {
+      if (hasCustomRate) localStorage.setItem(RATE_CUSTOM_KEY, String(parsedCustomRate));
+    } catch { /* private browsing */ }
+  }, [customRateInput, hasCustomRate, parsedCustomRate]);
 
   // Các điều chỉnh là dữ liệu riêng tại trình duyệt, tách theo nhân viên/tháng.
   // Đọc lại khi thay nhân viên hoặc tháng; không ghi vào API/backend.
@@ -509,7 +526,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
         <EmployeeSearch employees={selectableEmployees} value={employee} onChange={changeEmployee} emptyLabel={activeError ? 'Lỗi lọc nhân viên' : noEmployees ? 'Không có doanh thu tháng này' : listReady && activeReady ? 'Chọn nhân viên' : 'Đang lọc nhân viên...'}/>
         <label className="sd-field"><span>THÁNG BÁO CÁO</span><div className="sd-month"><button aria-label="Tháng trước" type="button" onClick={() => setMonth(shiftMonth(month, -1))}><Icon type="left"/></button><input aria-label="Tháng báo cáo" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)}/><button aria-label="Tháng sau" type="button" onClick={() => setMonth(shiftMonth(month, 1))}><Icon type="right"/></button></div></label>
         <div className="sd-field"><span>MỤC TIÊU (VND)</span><Link className="sd-target-link" to={`/targets-dashboard?team=${team}&goalMonth=${month}`}><span>{goalLabel}</span><small>Quản lý mục tiêu →</small></Link></div>
-        <label className="sd-field sd-rate-group"><span>TỈ GIÁ (VND/THB)</span><select aria-label="Chọn tỉ giá quy đổi" value={selectedRateMode} onChange={(event) => setSelectedRateMode(event.target.value)}><option value="750">750</option><option value="online">Trực tuyến</option><option value="780">780</option></select>{onlineRateOffline && <small className="sd-fx-inline-status" role="status">{exchange?.unavailable ? 'Mất kết nối tỉ giá · đang tạm tính 750' : 'Đang tải tỉ giá · tạm tính 750'}</small>}{selectedRateMode === 'online' && hasLiveRate && exchange?.stale && <small className="sd-fx-inline-status" role="status">Đang dùng tỉ giá cũ đã lưu</small>}</label>
+        <label className="sd-field sd-rate-group"><span>TỈ GIÁ (VND/THB)</span><select aria-label="Chọn tỉ giá quy đổi" value={selectedRateMode} onChange={(event) => setSelectedRateMode(event.target.value)}><option value="750">750</option><option value="780">780</option><option value="online">Trực tuyến</option><option value="custom">Tự nhập</option></select>{selectedRateMode === 'custom' && <input className="sd-custom-rate-input" type="number" inputMode="decimal" min="1" max="1000000" step="0.01" aria-label="Nhập tỷ giá VND cho một THB" placeholder="Nhập VND/THB" value={customRateInput} onChange={(event) => setCustomRateInput(event.target.value)} />}{selectedRateMode === 'custom' && !hasCustomRate && <small className="sd-fx-inline-status" role="status">Nhập tỷ giá lớn hơn 0; tạm tính 750.</small>}{onlineRateOffline && <small className="sd-fx-inline-status" role="status">{exchange?.unavailable ? 'Mất kết nối tỉ giá · đang tạm tính 750' : 'Đang tải tỉ giá · tạm tính 750'}</small>}{selectedRateMode === 'online' && hasLiveRate && exchange?.stale && <small className="sd-fx-inline-status" role="status">Đang dùng tỉ giá cũ đã lưu</small>}</label>
         <div className={`sd-status ${error ? 'sd-status-error' : ready ? 'sd-status-ok' : ''}`} role="status"><span className="sd-dot"/> {error ? 'Lỗi kết nối' : loading ? 'Đang đồng bộ' : 'Pancake POS'}<small>{hasCurrentData && !error && salesState.updatedAt ? new Date(salesState.updatedAt).toLocaleString('vi-VN', {timeZone:'Asia/Bangkok'}) : 'Tự tải mỗi 1 phút'}</small></div>
       </div>
       {noEmployees && <div className="sd-alert sd-alert-neutral">Không có nhân viên đạt doanh thu dương trong tháng {month} với cơ sở đang chọn. Chọn tháng hoặc cơ sở khác.</div>}
@@ -655,5 +672,8 @@ export default function SalesDashboard({ team = 'marketing' }) {
     </div>
     <DayOrdersDrawer date={selectedDay} onClose={closeDayOrders} employeeId={employee} employeeName={detailEmployee?.name || ''}
       team={team} today={today} warehouseOptions={warehouseOptions} daySummary={detailRow}/>
+    <button type="button" className="sd-scroll-top-v1959" aria-label="Cuộn lên đầu trang" title="Lên đầu trang" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6M12 8v12"/></svg>
+    </button>
   </main>;
 }

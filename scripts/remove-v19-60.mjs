@@ -1,0 +1,4 @@
+import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';
+const R=process.cwd(),B=path.join(R,'.pixelalbum-backups/v19-60'),M=path.join(B,'manifest.json');
+const hash=s=>crypto.createHash('sha256').update(s).digest('hex');const fail=m=>{console.error('LỖI: '+m);process.exit(1)};
+if(!fs.existsSync(M))fail('Không tìm thấy bản sao lưu V19.60.');const m=JSON.parse(fs.readFileSync(M,'utf8'));const j=path.join(R,m.jsx),c=path.join(R,m.css);if(!fs.existsSync(j)||!fs.existsSync(c))fail('Thiếu file cần hoàn nguyên.');if(hash(fs.readFileSync(j,'utf8'))!==m.jsxHash||hash(fs.readFileSync(c,'utf8'))!==m.cssHash)fail('Source đã được chỉnh sửa sau V19.60; từ chối ghi đè để bảo vệ thay đổi mới.');fs.copyFileSync(path.join(B,'SalesDashboard.jsx.before'),j);fs.copyFileSync(path.join(B,'V19_59_FloatingTop_CustomRate.css.before'),c);console.log('ĐÃ HOÀN NGUYÊN giao diện tỷ giá về trước V19.60.');
