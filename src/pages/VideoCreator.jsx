@@ -261,6 +261,7 @@ export default function VideoCreator() {
     const [isPreviewPreparing, setIsPreviewPreparing] = useState(false);
     const [preparingStatusText, setPreparingStatusText] = useState('');
     const [isPreviewingVideo, setIsPreviewingVideo] = useState(false);
+    const [videoBuffering, setVideoBuffering] = useState('');
     const [previewDuration, setPreviewDuration] = useState(6);
     const [previewCurrentTime, setPreviewCurrentTime] = useState(0);
 
@@ -399,6 +400,7 @@ export default function VideoCreator() {
     const bgmFileInputRef = useRef(null);
     const activeRendererRef = useRef(null);
     const activeMixerRef = useRef(null);
+    const playbackRunRef = useRef(0);
 
     const [currentTime, setCurrentTime] = React.useState(new Date());
 
@@ -517,8 +519,16 @@ export default function VideoCreator() {
     };
 
     const stopAllActivities = () => {
-        if (activeRendererRef.current) activeRendererRef.current.stop();
-        if (activeMixerRef.current) activeMixerRef.current.stop();
+        // V19.61: cancel old asynchronous preparation before it can restart playback.
+        playbackRunRef.current += 1;
+        const previousRenderer = activeRendererRef.current;
+        const previousMixer = activeMixerRef.current;
+        activeRendererRef.current = null;
+        activeMixerRef.current = null;
+        previousRenderer?.stop();
+        previousMixer?.stop();
+        setVideoBuffering('');
+        setRendering(false);
         if (previewAudioRef.current) {
             previewAudioRef.current.pause();
             previewAudioRef.current = null;
@@ -1263,7 +1273,11 @@ export default function VideoCreator() {
         audio.load();
     });
 
-    const prepareSession = async (isPreview = false) => {
+    const prepareSession = async (isPreview = false, runId = playbackRunRef.current) => {
+        const assertActiveRun = () => {
+            if (runId !== playbackRunRef.current) throw new Error('Đã hủy chuẩn bị video.');
+        };
+        assertActiveRun();
         let currentMedia = [...mediaFiles];
         if (currentMedia.length === 0 && divideSourceImage) {
             setPreparingStatusText(`Đang tự động cắt ảnh thành ${divideRows * divideCols} ô...`);
@@ -1340,11 +1354,13 @@ export default function VideoCreator() {
         if (!finalVoiceSrc && voiceSourceType === 'file') {
             throw new Error('Vui lòng chọn hoặc kéo thả file MP3 giọng đọc từ máy!');
         }
+        assertActiveRun();
         setPreparingStatusText('Đang đồng bộ âm thanh & khung hình...');
         const mixer = new AudioMixer();
         activeMixerRef.current = mixer;
         const audioStream = mixer.setup(finalVoiceSrc, bgmFile, bgmVolume, voiceSourceType === 'none' ? 0 : voiceVolume, isPreview);
         let voiceDuration = await mixer.getVoiceDuration();
+        assertActiveRun();
         let targetDuration = voiceSourceType === 'none'
             ? noVoiceDuration
             : Math.max(Math.ceil(voiceDuration) || 6, 3);
@@ -1363,6 +1379,7 @@ export default function VideoCreator() {
                 setIsAiDirecting(false);
             }
         }
+        assertActiveRun();
         if (!previewCanvasRef.current) {
             throw new Error('Khung hiển thị video chưa sẵn sàng. Vui lòng tải lại trang.');
         }
@@ -1374,38 +1391,66 @@ export default function VideoCreator() {
 
     const startPreviewProcess = async () => {
         stopAllActivities();
+        const runId = playbackRunRef.current;
+        const isVideoInput = mediaType === 'video';
+        const isCurrentRun = () => playbackRunRef.current === runId;
         setOutputVideoUrl(null);
         const needsScript = voiceSourceType === 'ai' && !thaiScript.trim();
         const needsVoice = voiceSourceType === 'ai';
         const needsDivide = mediaFiles.length === 0 && divideSourceImage;
-        if (needsScript || needsVoice || needsDivide) {
+        if (isVideoInput || needsScript || needsVoice || needsDivide) {
             setIsPreviewPreparing(true);
             setPreparingStatusText('Đang khởi tạo video...');
         }
         try {
-            const { mixer, renderer, targetDuration, aiTimeline, readyMedia } = await prepareSession(true);
-            await mixer.play();
-            setIsPreviewPreparing(false);
-            setIsPreviewingVideo(true);
-            renderer.startPreview({
+            const { mixer, renderer, targetDuration, aiTimeline, readyMedia } = await prepareSession(true, runId);
+            if (!isCurrentRun()) return;
+            const onStarted = () => {
+                if (!isCurrentRun()) return;
+                setIsPreviewPreparing(false);
+                setIsPreviewingVideo(true);
+            };
+            // Images keep their original mixer + slideshow path. For video,
+            // the shared decoder starts the mixer after the first frame is ready.
+            if (!isVideoInput) {
+                await mixer.play();
+                if (!isCurrentRun()) return;
+                onStarted();
+            } else {
+                setPreparingStatusText('Đang giải mã khung hình và nạp âm thanh...');
+            }
+            await renderer.startPreview({
                 files: readyMedia || mediaFiles,
+                isVideoInput,
+                audioMixer: mixer,
                 effectMode,
                 selectedEffect,
                 aiTimeline,
                 totalDuration: targetDuration,
+                onStarted,
+                onBuffering: (message) => { if (isCurrentRun()) setVideoBuffering(message); },
                 onProgress: (p) => {
+                    if (!isCurrentRun()) return;
                     const clamped = Math.min(Math.max(p, 0), 1);
                     setProgress(Math.round(clamped * 100));
                     setPreviewCurrentTime(clamped * targetDuration);
                 },
                 onPreviewEnd: () => {
+                    if (!isCurrentRun()) return;
                     mixer.stop();
+                    setVideoBuffering('');
                     setIsPreviewingVideo(false);
                     setProgress(0);
                     setPreviewCurrentTime(0);
                 },
+                onError: (error) => {
+                    if (!isCurrentRun()) return;
+                    stopAllActivities();
+                    alert(error.message || 'Lỗi khi phát video xem trước.');
+                },
             });
         } catch (err) {
+            if (!isCurrentRun()) return;
             console.error(err);
             stopAllActivities();
             setIsPreviewPreparing(false);
@@ -1414,6 +1459,7 @@ export default function VideoCreator() {
     };
 
     const handleTogglePreviewVideo = async () => {
+        if (isPreviewPreparing) return;
         if (isPreviewingVideo) {
             stopAllActivities();
             return;
@@ -1443,15 +1489,19 @@ export default function VideoCreator() {
     };
 
     const handleStartRender = async () => {
+        if (isPreviewPreparing || rendering) return;
         if (mediaFiles.length === 0 && !divideSourceImage) {
             alert('Vui lòng tải lên ít nhất 1 ảnh hoặc video!');
             return;
         }
         stopAllActivities();
+        const runId = playbackRunRef.current;
+        const isVideoInput = mediaType === 'video';
+        const isCurrentRun = () => playbackRunRef.current === runId;
         const needsScript = voiceSourceType === 'ai' && !thaiScript.trim();
         const needsVoice = voiceSourceType === 'ai';
         const needsDivide = mediaFiles.length === 0 && divideSourceImage;
-        if (needsScript || needsVoice || needsDivide) {
+        if (isVideoInput || needsScript || needsVoice || needsDivide) {
             setIsPreviewPreparing(true);
             setPreparingStatusText('Đang chuẩn bị dữ liệu render video...');
         }
@@ -1459,22 +1509,45 @@ export default function VideoCreator() {
         setOutputVideoUrl(null);
         try {
             const downloadName = getVideoFileName();
-            const { mixer, renderer, audioStream, targetDuration, aiTimeline, readyMedia } = await prepareSession(false);
+            const { mixer, renderer, audioStream, targetDuration, aiTimeline, readyMedia } = await prepareSession(false, runId);
+            if (!isCurrentRun()) return;
 
-            setIsPreviewPreparing(false);
-            setRendering(true);
+            const onVideoStarted = () => {
+                if (!isCurrentRun()) return;
+                setIsPreviewPreparing(false);
+                setRendering(true);
+            };
+            if (isVideoInput) {
+                setPreparingStatusText('Đang giải mã khung hình và nạp âm thanh...');
+            } else {
+                onVideoStarted();
+            }
             /* V19.48 VIDEO/AUDIO SYNC */
             await renderer.startRender({
                 onStarted: () => mixer.play(),
+                onVideoStarted,
+                isVideoInput,
+                audioMixer: mixer,
+                onBuffering: (message) => { if (isCurrentRun()) setVideoBuffering(message); },
+                onError: (error) => {
+                    if (!isCurrentRun()) return;
+                    stopAllActivities();
+                    alert(error.message || 'Lỗi đồng bộ video xuất.');
+                },
                 files: readyMedia || mediaFiles,
                 effectMode,
                 selectedEffect,
                 aiTimeline,
                 totalDuration: targetDuration,
                 audioStream,
-                onProgress: (p) => setProgress(Math.round(p * 100)),
+                onProgress: (p) => { if (isCurrentRun()) setProgress(Math.round(p * 100)); },
                 onComplete: async (videoUrl, mimeType) => {
+                    if (!isCurrentRun()) {
+                        URL.revokeObjectURL(videoUrl);
+                        return;
+                    }
                     mixer.stop();
+                    setVideoBuffering('');
                     setOutputVideoUrl(videoUrl);
                     // Giữ đúng phần mở rộng khi browser chỉ xuất được WebM.
                     setOutputVideoName(mimeType === 'video/webm'
@@ -1501,13 +1574,17 @@ export default function VideoCreator() {
                     }
                 },
                 onCancel: () => {
+                    if (!isCurrentRun()) return;
                     mixer.stop();
+                    setVideoBuffering('');
+                    setIsPreviewPreparing(false);
                     setRendering(false);
                     setProgress(0);
                     alert('Đã huỷ xuất video.');
                 },
             });
         } catch (err) {
+            if (!isCurrentRun()) return;
             console.error(err);
             stopAllActivities();
             setIsPreviewPreparing(false);
@@ -2930,14 +3007,14 @@ export default function VideoCreator() {
                             {outputVideoUrl && !isPreviewingVideo && (
                                 <video src={outputVideoUrl} controls autoPlay loop style={styles.mockupScreen} />
                             )}
-                            {!outputVideoUrl && mediaType === 'video' && mediaFiles.length > 0 && !isPreviewingVideo && !rendering && (
+                            {!outputVideoUrl && mediaType === 'video' && mediaFiles.length > 0 && !isPreviewingVideo && !rendering && !isPreviewPreparing && (
                                 <video src={mediaFiles[0]} controls autoPlay loop muted style={styles.mockupScreen} />
                             )}
                             <canvas
                                 ref={previewCanvasRef}
                                 style={{
                                     ...styles.mockupScreen,
-                                    display: (isPreviewingVideo || rendering || (!outputVideoUrl && mediaType === 'images' && mediaFiles.length > 0)) ? 'block' : 'none',
+                                    display: (isPreviewingVideo || rendering || (isPreviewPreparing && mediaType === 'video') || (!outputVideoUrl && mediaType === 'images' && mediaFiles.length > 0)) ? 'block' : 'none',
                                 }}
                             />
                             {mediaFiles.length === 0 && !outputVideoUrl && !divideSourceImage && (
@@ -3028,7 +3105,7 @@ export default function VideoCreator() {
                         <div style={styles.timelineScrubberCard}>
                             <div style={styles.timelineHeader}>
                                 <span style={styles.timelineTimestamp}>
-                                    {formatTime(previewCurrentTime)} / {formatTime(previewDuration)}
+                                    {videoBuffering || (<> {formatTime(previewCurrentTime)} / {formatTime(previewDuration)}</>)}
                                 </span>
                             </div>
                             <div style={styles.seekerContainer}>
@@ -3038,7 +3115,7 @@ export default function VideoCreator() {
                                     max={previewDuration > 0 ? previewDuration : 6}
                                     step="0.05"
                                     value={previewCurrentTime}
-                                    disabled={rendering || previewDuration === 0}
+                                    disabled={rendering || isPreviewPreparing || previewDuration === 0}
                                     onChange={(e) => handleSeek(parseFloat(e.target.value))}
                                     style={{
                                         ...styles.scrubberRange,
@@ -3054,7 +3131,7 @@ export default function VideoCreator() {
                                 <div style={{ ...styles.progressFill, width: `${progress}%` }} />
                             </div>
                             <span style={styles.progressText}>
-                                {isGeneratingVoice ? 'Đang phân tích kịch bản & nạp giọng đọc...' : `Đang render video... ${progress}%`}
+                                {videoBuffering || (isGeneratingVoice ? 'Đang phân tích kịch bản & nạp giọng đọc...' : `Đang render video... ${progress}%`)}
                             </span>
                         </div>
                     )}

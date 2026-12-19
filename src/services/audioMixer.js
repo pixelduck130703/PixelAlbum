@@ -1,4 +1,5 @@
 // src/services/audioMixer.js
+import { boundedPlayback, waitForPlayable } from './videoSyncSession.js';
 
 export class AudioMixer {
   constructor() {
@@ -52,6 +53,48 @@ export class AudioMixer {
     }
 
     return this.dest.stream;
+  }
+
+  // V19.61: prepare both audio tracks before the first moving video frame.
+  async prepareVideoPlayback(signal) {
+    const tasks = [];
+    for (const audio of [this.voiceAudio, this.bgmAudio]) {
+      if (!audio) continue;
+      audio.preload = 'auto';
+      tasks.push(waitForPlayable(audio, signal));
+    }
+    if (this.audioCtx?.state === 'suspended') tasks.push(boundedPlayback(this.audioCtx.resume(), signal));
+    await Promise.all(tasks);
+  }
+
+  pause() {
+    this.voiceAudio?.pause();
+    this.bgmAudio?.pause();
+  }
+
+  async resume() {
+    if (this.audioCtx?.state === 'suspended') await this.audioCtx.resume();
+    if (!this.audioCtx || this.audioCtx.state === 'closed') return;
+    const tasks = [];
+    if (this.voiceAudio && !this.voiceAudio.ended &&
+        !(Number.isFinite(this.voiceAudio.duration) && this.voiceAudio.currentTime >= this.voiceAudio.duration)) {
+      tasks.push(this.voiceAudio.play());
+    }
+    if (this.bgmAudio) tasks.push(this.bgmAudio.play());
+    await Promise.all(tasks);
+  }
+
+  async seekVideoPlayback(seconds, signal) {
+    const tasks = [];
+    for (const [audio, loop] of [[this.voiceAudio, false], [this.bgmAudio, true]]) {
+      if (!audio) continue;
+      const duration = audio.duration;
+      if (!Number.isFinite(duration) || duration <= 0) continue;
+      audio.currentTime = loop ? seconds % duration : Math.min(seconds, duration);
+      // Ended voice stays silent; only tracks still in range need to load a frame.
+      if (loop || seconds < duration) tasks.push(waitForPlayable(audio, signal));
+    }
+    await Promise.all(tasks);
   }
 
   async play() {

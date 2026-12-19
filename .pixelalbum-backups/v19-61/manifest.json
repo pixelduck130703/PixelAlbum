@@ -1,0 +1,32 @@
+{
+  "version": "19.61",
+  "basedOn": "3baf133cc68b04bf1a95942b5a1e07ba0748e749",
+  "installedAt": "2026-12-19T09:58:44.070Z",
+  "entries": [
+    {
+      "path": "src/pages/VideoCreator.jsx",
+      "originalSha256": "5d5fa9fa5c30894b9b987981eeb146c8398cd188397d45b34537f270360a58f5",
+      "installedSha256": "bd387ac03992c13661e051201ed672ef0b85ae9622d5257acf4b62f82ed85ab5"
+    },
+    {
+      "path": "src/services/videoRenderer.js",
+      "originalSha256": "9392af29b53c7906dbb018d0f223531839d7594b808a14d47bdd5387954d2f2f",
+      "installedSha256": "196ae52ca20723c6bddcabcd73a070e9ba136b115ba6a54e313fd4e32043660b"
+    },
+    {
+      "path": "src/services/audioMixer.js",
+      "originalSha256": "95310c372416a9d54ea2c96a7cb8d305e3789b0cd644881df4bd58d6ec96644e",
+      "installedSha256": "22af48fcffe5055a92d5aee29564fd8c60b71427b9d6c1f8012cc4305a025795"
+    },
+    {
+      "path": "src/services/videoSyncSession.js",
+      "originalSha256": null,
+      "installedSha256": "02e459b754003da6ee87283388367b652a13c872233aba92cd5cc85b23e0d8b1"
+    },
+    {
+      "path": "tests/video_sync_v19_61.test.mjs",
+      "originalSha256": null,
+      "installedSha256": "b732406bbb6363fb0dc4b6179da1940720f13860543f8f8021604bfb06968468"
+    }
+  ]
+}

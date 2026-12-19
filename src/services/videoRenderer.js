@@ -1,5 +1,6 @@
 // V19.49 VIDEO FRAME SYNC
 import { prepareVideoForSmoothExport, createVideoFramePump } from './videoSmoothExport';
+import { VideoSyncSession } from './videoSyncSession.js';
 // src/services/videoRenderer.js
 
 export class VideoRenderer {
@@ -34,6 +35,7 @@ export class VideoRenderer {
     // Track canvas dùng khi MediaRecorder đang export.
     this.renderVideoTrack = null;
     this.stopVideoFramePump = null;
+    this.videoSyncSession = null;
   }
 
   // =========================================================
@@ -858,6 +860,22 @@ export class VideoRenderer {
   // vì preview đang hiển thị trực tiếp lên UI.
   // =========================================================
 
+  async startSyncedVideo(options) {
+    this.videoSyncSession?.cancel();
+    const session = new VideoSyncSession({
+      ...options,
+      canvas: this.canvas,
+      src: options.files[0],
+      mixer: options.audioMixer,
+      drawFrame: (video) => {
+        this.ctx.clearRect(0, 0, this.width, this.height);
+        this.drawImageCover(video);
+      },
+    });
+    this.videoSyncSession = session;
+    await session.start();
+  }
+
   async startPreview({
     files,
     effectMode,
@@ -866,9 +884,20 @@ export class VideoRenderer {
     totalDuration,
     onProgress,
     onPreviewEnd,
+    isVideoInput,
+    audioMixer,
+    onStarted,
+    onBuffering,
+    onError,
   }) {
     this.isCancelled =
       false;
+
+    // V19.61: use the same decoder + clock as export; image effects remain unchanged.
+    if (isVideoInput) {
+      return this.startSyncedVideo({ files, audioMixer, totalDuration, onProgress,
+        onStarted, onPreviewEnd, onBuffering, onError, recording: false });
+    }
 
     const mediaList =
       await this.preloadImages(
@@ -884,25 +913,8 @@ export class VideoRenderer {
     const baseFirstMedia =
       mediaList[0];
 
-    if (
-      baseFirstMedia.tagName ===
-      'VIDEO'
-    ) {
-      await this.ensureVideoReadyToDraw(
-        baseFirstMedia
-      );
-
-      this.ctx.clearRect(
-        0,
-        0,
-        this.width,
-        this.height
-      );
-
-      this.drawImageCover(
-        baseFirstMedia
-      );
-
+    if (baseFirstMedia.tagName === 'VIDEO') {
+      throw new Error('Tư liệu là video. Vui lòng chọn lại ở mục Video để đồng bộ hình và tiếng.');
     } else {
       this.renderImageFrame(
         baseFirstMedia,
@@ -989,61 +1001,8 @@ export class VideoRenderer {
           return;
         }
 
-        const currentMedia =
-          mediaList[0];
-
-        // ==============================================
-        // VIDEO INPUT
-        // ==============================================
-
-        if (
-          currentMedia &&
-          currentMedia.tagName ===
-            'VIDEO'
-        ) {
-          this.ctx.clearRect(
-            0,
-            0,
-            this.width,
-            this.height
-          );
-
-          if (
-            currentMedia.duration &&
-            !isNaN(
-              currentMedia.duration
-            )
-          ) {
-            const targetSec =
-              (
-                elapsed /
-                1000
-              ) %
-              currentMedia.duration;
-
-            if (
-              Math.abs(
-                currentMedia.currentTime -
-                targetSec
-              ) >
-              0.3
-            ) {
-              currentMedia.currentTime =
-                targetSec;
-            }
-          }
-
-          this.drawImageCover(
-            currentMedia
-          );
-
-        // ==============================================
-        // AI SCRIPT
-        // ==============================================
-
-        } else if (
-          isScript
-        ) {
+        // AI SCRIPT (image inputs only).
+        if (isScript) {
           let accTime =
             0;
 
@@ -1500,9 +1459,20 @@ export class VideoRenderer {
     onProgress,
     onComplete,
     onCancel,
+    isVideoInput,
+    audioMixer,
+    onBuffering,
+    onError,
+    onVideoStarted,
   }) {
     this.isCancelled =
       false;
+
+    if (isVideoInput) {
+      return this.startSyncedVideo({ files, audioMixer, audioStream, totalDuration,
+        onStarted: onVideoStarted, onProgress, onComplete, onCancel, onBuffering,
+        onError, recording: true });
+    }
 
     /*
      * Đảm bảo không còn
@@ -2235,7 +2205,14 @@ export class VideoRenderer {
   // STOP
   // =========================================================
 
+  seek(seconds) {
+    this.videoSyncSession?.seek(seconds);
+  }
+
   stop() {
+    const videoSession = this.videoSyncSession;
+    this.videoSyncSession = null;
+    videoSession?.cancel();
     this.isCancelled =
       true;
 
