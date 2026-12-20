@@ -1,3 +1,4 @@
+const { createDbReadCache } = require('./dbReadCache');
 const monthPattern = /^(20\d{2}|2100)-(0[1-9]|1[0-2])$/;
 const employeePattern = /^[A-Za-z0-9_-]{1,128}$/;
 
@@ -31,7 +32,9 @@ async function initializeSalesTargets(pool) {
   )`);
 }
 
-function createSalesTargetStore(pool, getShopId = () => process.env.PANCAKE_SHOP_ID) {
+function createSalesTargetStore(pool, getShopId = () => process.env.PANCAKE_SHOP_ID, cacheOptions) {
+  const cache = createDbReadCache(cacheOptions);
+  const cacheKey = (shop, date) => JSON.stringify([shop, date]);
   function scope() {
     const shop = String(getShopId() || '').trim();
     if (!/^\d+$/.test(shop)) throw new TargetError('Chưa cấu hình PANCAKE_SHOP_ID.', 503);
@@ -39,26 +42,38 @@ function createSalesTargetStore(pool, getShopId = () => process.env.PANCAKE_SHOP
   }
   return {
     async list(month) {
-      const { rows } = await pool.query('SELECT employee_id, target_vnd FROM sales_employee_targets WHERE shop_id = $1 AND target_month = $2::date ORDER BY employee_id', [scope(), validateMonth(month)]);
-      return rows.map((row) => ({ employeeId: row.employee_id, targetVnd: Number(row.target_vnd) }));
+      const shop = scope();
+      const date = validateMonth(month);
+      return cache.read(cacheKey(shop, date), async () => {
+        const { rows } = await pool.query('SELECT employee_id, target_vnd FROM sales_employee_targets WHERE shop_id = $1 AND target_month = $2::date ORDER BY employee_id', [shop, date]);
+        return rows.map((row) => ({ employeeId: row.employee_id, targetVnd: Number(row.target_vnd) }));
+      });
     },
     async save(month, changes) {
       const date = validateMonth(month);
       validateChanges(changes);
+      const shop = scope();
       // Một câu lệnh nguyên tử, chỉ ghi các nhân viên được gửi lên, không xóa mục tiêu khác.
       await pool.query(`INSERT INTO sales_employee_targets (shop_id, target_month, employee_id, target_vnd)
         SELECT $1, $2::date, item.employee_id, item.target_vnd
         FROM unnest($3::text[], $4::bigint[]) AS item(employee_id, target_vnd)
         ON CONFLICT (shop_id, target_month, employee_id)
-        DO UPDATE SET target_vnd = EXCLUDED.target_vnd, updated_at = NOW()`, [scope(), date, changes.map((row) => row.employeeId), changes.map((row) => row.targetVnd)]);
+        DO UPDATE SET target_vnd = EXCLUDED.target_vnd, updated_at = NOW()`, [shop, date, changes.map((row) => row.employeeId), changes.map((row) => row.targetVnd)]);
+      cache.invalidate(cacheKey(shop, date));
     },
   };
 }
 
-// Khởi tạo pool ở thời điểm sử dụng, để kiểm thử API không cần DB thật.
+// A single lazy store for the whole backend process: GET targets and legacy
+// ranking share the same cache; no database connection merely on module import.
+let defaultStore;
+function getDefaultStore() {
+  if (!defaultStore) defaultStore = createSalesTargetStore(require('../database/db').pool);
+  return defaultStore;
+}
 const store = {
-  list: (...args) => createSalesTargetStore(require('../database/db').pool).list(...args),
-  save: (...args) => createSalesTargetStore(require('../database/db').pool).save(...args),
+  list: (...args) => getDefaultStore().list(...args),
+  save: (...args) => getDefaultStore().save(...args),
 };
 
 module.exports = { TargetError, validateMonth, validateChanges, initializeSalesTargets, createSalesTargetStore, store };

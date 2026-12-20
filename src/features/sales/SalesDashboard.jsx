@@ -1,3 +1,4 @@
+import { startVisibleRefresh } from '../dashboard-shared/visibleRefresh';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createPortal } from 'react-dom';
@@ -130,10 +131,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
     } catch { /* private browsing */ }
   }, [customRateInput, hasCustomRate, parsedCustomRate]);
 
-  useEffect(() => {
-    const timer = setInterval(() => setRefresh((n) => n + 1), 60 * 1000);
-    return () => clearInterval(timer);
-  }, []);
+  useEffect(() => startVisibleRefresh(() => setRefresh((n) => n + 1)), []);
 
   useEffect(() => {
     const controller = new AbortController();

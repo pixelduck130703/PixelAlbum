@@ -1,3 +1,4 @@
+import { startVisibleRefresh } from '../dashboard-shared/visibleRefresh';
 import { Component, useEffect, useMemo, useState } from 'react';
 import DashboardSystemFilter from '../dashboard-shared/DashboardSystem';
 import {warehouseInSystem,resolveSystemWarehouseIds} from '../dashboard-shared/systemScope.js';
@@ -88,7 +89,7 @@ function WarehouseDashboardContent(){
   const rate=rateMode==='780'?780:rateMode==='online'&&Number.isFinite(live)&&live>0?live:750;
 
   useEffect(()=>{try{localStorage.setItem(RATE_KEY,rateMode);}catch{}},[rateMode]);
-  useEffect(()=>{const t=setInterval(()=>setRefresh(n=>n+1),60000);return()=>clearInterval(t);},[]);
+  useEffect(() => startVisibleRefresh(() => setRefresh(n => n + 1)), []);
   useEffect(()=>{
     const controller=new AbortController();
     setExchangeReady(false);

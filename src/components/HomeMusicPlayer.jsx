@@ -34,10 +34,13 @@ function HomeMusicPlayer({ visible = true }) {
    * Chỉ gọi API một lần trong vòng đời ứng dụng.
    */
   useEffect(() => {
+    // Dashboard routes hide this player. Do not wake PostgreSQL for a
+    // home-music query until a route that actually displays it is opened.
+    if (!visible) return undefined;
     let cancelled = false;
 
     const loadMusic = async () => {
-      if (musicLoaded && globalTrack) {
+      if (musicLoaded) {
         setTrack(globalTrack);
         setLoading(false);
         return;
@@ -105,7 +108,7 @@ function HomeMusicPlayer({ visible = true }) {
        * Không pause audio khi component unmount.
        */
     };
-  }, []);
+  }, [visible]);
 
   /*
    * Đồng bộ trạng thái nút loa với Audio global.

@@ -1,0 +1,52 @@
+{
+  "version": "19.66",
+  "basedOn": "PixelAlbum V19.65 verified frontend and original backend from the project copy",
+  "installedAt": "2026-12-20T16:49:16.498Z",
+  "entries": [
+    {
+      "path": "server/services/dbReadCache.js",
+      "originalSha256": null,
+      "installedSha256": "e8ac23c108a2fb745f81dc2efe4d1808db85bbbdb13f04e17481721e69e3b6e9"
+    },
+    {
+      "path": "server/services/saleTargets.js",
+      "originalSha256": "872dbeeb126b6b6b19565c77c21e580b1c986fe44bcb6b2a43d41a7bbee6c4f1",
+      "installedSha256": "9279ffbafeb45e9f6dd3dac9a9e61bb5bb22b475951a880d4d01311be96a2d7e"
+    },
+    {
+      "path": "server/services/salesTargets.js",
+      "originalSha256": "6cefc2da8b9042b1f038101304fdc3829b00c909be7f42afb0ba843376e70535",
+      "installedSha256": "73a0b98e3b25113b24d99ee2a12713091f6ab66148c6a7c1131b46249c8992d9"
+    },
+    {
+      "path": "server/tests/dbReadCache.test.js",
+      "originalSha256": null,
+      "installedSha256": "1c61457fedecb8d683426ae06da7939a3ed09b632503dea4d06ec4b308dd431d"
+    },
+    {
+      "path": "src/components/HomeMusicPlayer.jsx",
+      "originalSha256": "2e76d7f2bf329413814ed8d72945b4a3513088f6b9f40378a6beee927a6ba8e8",
+      "installedSha256": "07d4982cb9318ce4d3437270cb77d38a6dc6efdcfdde930a9e9140fe498d4a9b"
+    },
+    {
+      "path": "src/features/dashboard-shared/visibleRefresh.js",
+      "originalSha256": null,
+      "installedSha256": "75d6649e8d7fcff63b2c084ea57d7a032f08dbf084ab60c93f63c5f85ff3ddbc"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "originalSha256": "2be8d3f6d917525c07c9c5711b62e705ba2223d8349b51866d0ec2b37e7d472c",
+      "installedSha256": "5f3d869811028dca54914f34b9c66e846d0a54e24fcc8948a951d01fb5486388"
+    },
+    {
+      "path": "src/features/sales/tests/visibleRefresh.test.js",
+      "originalSha256": null,
+      "installedSha256": "7b47b5f8242c6f51a637b390b1e64d96db6cea1267ae58c235fcf5eaae49a769"
+    },
+    {
+      "path": "src/features/warehouse/WarehouseDashboard.jsx",
+      "originalSha256": "a9d62dce21cba83dc682485651bc48b74dccd0afd27130c87d2d975fa7324f49",
+      "installedSha256": "5ecbb605210dc58df4bc12c9ec541963dfbb3958c2d37827749983ddcb8be7be"
+    }
+  ]
+}
