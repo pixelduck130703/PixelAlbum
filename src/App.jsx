@@ -28,6 +28,7 @@ import './features/dashboard-shared/LiquidGlass.css';
 import './features/dashboard-shared/LiquidGlassV1937Fix.css';
 
 import './features/dashboard-shared/LiquidGlassV1938Dropdowns.css';
+import './features/dashboard-shared/UniformDashboardControls.css';
 function App() {
   const location = useLocation();
 

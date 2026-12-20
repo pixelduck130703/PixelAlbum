@@ -3,6 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import api from '../services/api';
 import { AudioMixer } from '../services/audioMixer';
 import { VideoRenderer } from '../services/videoRenderer';
+import { addDividedImagesToZip, dividedMedia, videoDownloadName } from '../services/mediaDownloadNames';
 import {
     generateThaiSpeechAudio,
     analyzeVideoScriptWithAi,
@@ -183,10 +184,10 @@ export default function VideoCreator() {
     const [showMediaExistPopup, setShowMediaExistPopup] = useState(false);
     const pendingPiecesRef = useRef([]);
     const pendingMediaNamesRef = useRef([]);
-    const pendingSourceNameRef = useRef('');
 
     const [mediaType, setMediaType] = useState('images');
     const [mediaFiles, setMediaFiles] = useState([]);
+    // Original uploaded name for each media item (including generated crops).
     const [mediaFileNames, setMediaFileNames] = useState([]);
     const [aspectRatio, setAspectRatio] = useState('9:16');
 
@@ -272,14 +273,11 @@ export default function VideoCreator() {
     const [isSavingVideo, setIsSavingVideo] = useState(false);
     const savingVideoRef = useRef(false);
 
-    // Giữ nguyên tên gốc (kể cả dấu tiếng Việt/Thái), chỉ thay phần mở rộng.
-    const getVideoFileName = () => {
-        const sourceName = mediaFiles.length > 0 ? mediaFileNames[0] : divideSourceName;
-        const name = sourceName || 'video';
-        const dotIndex = name.lastIndexOf('.');
-        const baseName = dotIndex > 0 ? name.slice(0, dotIndex) : name;
-        return `${baseName}.mp4`;
-    };
+    // Capture the first actual input in the current order, or the source
+    // image before automatic division. Never use a crop or blob URL as a name.
+    const getVideoSourceName = () => mediaFiles.length > 0
+        ? mediaFileNames[0]
+        : divideSourceName;
 
     const handleSaveVideo = async () => {
         if (!outputVideoUrl || savingVideoRef.current) return;
@@ -288,7 +286,7 @@ export default function VideoCreator() {
         let writable = null;
         try {
             let fileHandle = null;
-            let downloadName = outputVideoName || 'video.mp4';
+            const downloadName = outputVideoName || 'video.mp4';
             const isWebm = /\.webm$/i.test(downloadName);
             if (window.isSecureContext && typeof window.showSaveFilePicker === 'function') {
                 // Mở ngay trong lần bấm nút, trước khi tải dữ liệu video.
@@ -298,19 +296,9 @@ export default function VideoCreator() {
                         ? { description: 'Video WebM', accept: { 'video/webm': ['.webm'] } }
                         : { description: 'Video MP4', accept: { 'video/mp4': ['.mp4'] } }],
                 });
-            } else {
-                const enteredName = window.prompt(
-                    'Nhập tên video muốn lưu. Nơi lưu sẽ theo cài đặt tải xuống của trình duyệt.',
-                    downloadName
-                );
-                if (enteredName === null) return;
-                downloadName = enteredName.trim();
-                if (!downloadName) {
-                    alert('Vui lòng nhập tên file video.');
-                    return;
-                }
-                if (!/\.(mp4|webm)$/i.test(downloadName)) downloadName += isWebm ? '.webm' : '.mp4';
             }
+            // Browsers without SaveFilePicker use their normal download
+            // settings with the same filename; do not prompt for a new name.
 
             const response = await fetch(outputVideoUrl);
             if (!response.ok) throw new Error(`Không thể tải dữ liệu video (HTTP ${response.status}).`);
@@ -582,7 +570,6 @@ export default function VideoCreator() {
         setOutputVideoName('video.mp4');
         pendingPiecesRef.current = [];
         pendingMediaNamesRef.current = [];
-        pendingSourceNameRef.current = '';
         setThaiScript('');
         setVietnameseScript('');
         setVoiceFile(null);
@@ -675,17 +662,11 @@ export default function VideoCreator() {
         return newPieces;
     };
 
-    // V19.47: tick => ảnh gốc + các mảnh, không tick => chỉ các mảnh như trước.
-    const prepareDividedMedia = (pieces) => {
-        const baseName = (divideSourceName || 'image').replace(/\.[^/.]+$/, '');
-        if (!includeOriginalInDivide || !divideSourceImage) {
-            return { files: pieces, names: pieces.map(() => divideSourceName) };
-        }
-        return {
-            files: [divideSourceImage, ...pieces],
-            names: [divideSourceName || 'image_original.png', ...pieces.map((_, idx) => baseName + '_piece_' + (idx + 1) + '.jpg')],
-        };
-    };
+    // Tick: include the unchanged original. Every resulting frame carries
+    // the original file name as export provenance (the ZIP crops are numbered).
+    const prepareDividedMedia = (pieces) => dividedMedia(
+        divideSourceImage, divideSourceName, pieces, includeOriginalInDivide
+    );
 
     const processDivideImageFile = (file) => {
         if (!file || !file.type.startsWith('image/')) {
@@ -738,7 +719,6 @@ export default function VideoCreator() {
             if (mediaFiles.length > 0) {
                 pendingPiecesRef.current = files;
                 pendingMediaNamesRef.current = names;
-                pendingSourceNameRef.current = divideSourceName;
                 setShowMediaExistPopup(true);
             } else {
                 setMediaType('images');
@@ -760,7 +740,6 @@ export default function VideoCreator() {
         setActiveTab('images');
         setMediaFiles(pendingPiecesRef.current);
         setMediaFileNames(pendingMediaNamesRef.current);
-        pendingSourceNameRef.current = '';
         pendingPiecesRef.current = [];
         pendingMediaNamesRef.current = [];
         setShowMediaExistPopup(false);
@@ -779,27 +758,26 @@ export default function VideoCreator() {
             setDividedPieces(pieces);
             const JSZip = await loadJSZip();
             const zip = new JSZip();
-            const baseFileName = (divideSourceName || 'image').replace(/\.[^/.]+$/, '');
+            let originalData = null;
             if (includeOriginalInDivide && divideSourceImage) {
                 const originalResponse = await fetch(divideSourceImage);
                 if (!originalResponse.ok) throw new Error('Không đọc được ảnh gốc để lưu ZIP.');
-                const originalBlob = await originalResponse.blob();
-                const originalExtension = (divideSourceName || '').match(/\.[^./\\]+$/)?.[0] || '.png';
-                zip.file(baseFileName + '_original' + originalExtension, originalBlob);
+                // Preserve source bytes and extension; no re-encoding of original.
+                originalData = new Uint8Array(await originalResponse.arrayBuffer());
             }
-            pieces.forEach((dataUrl, idx) => {
-                const base64Data = dataUrl.split(',')[1];
-                zip.file(`${baseFileName}_piece_${idx + 1}.jpg`, base64Data, { base64: true });
-            });
+            const zipName = addDividedImagesToZip(zip, divideSourceName, pieces, originalData);
             const content = await zip.generateAsync({ type: 'blob' });
             const zipUrl = URL.createObjectURL(content);
             const a = document.createElement('a');
-            a.href = zipUrl;
-            a.download = `${baseFileName}_divided_${divideRows}x${divideCols}.zip`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(zipUrl);
+            try {
+                a.href = zipUrl;
+                a.download = zipName;
+                document.body.appendChild(a);
+                a.click();
+            } finally {
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(zipUrl), 60000);
+            }
         } catch (err) {
             console.error(err);
             alert('Lỗi đóng gói ZIP: ' + (err.message || 'Không thể tạo file ZIP.'));
@@ -1183,7 +1161,7 @@ export default function VideoCreator() {
             return;
         }
         stopAllActivities();
-        const downloadName = getVideoFileName();
+        const downloadName = videoDownloadName(getVideoSourceName());
         setIsGeneratingGrok(true);
         setGrokStatusText('Đang kết nối xAI Grok...');
         try {
@@ -1508,7 +1486,7 @@ export default function VideoCreator() {
         setProgress(0);
         setOutputVideoUrl(null);
         try {
-            const downloadName = getVideoFileName();
+            const sourceName = getVideoSourceName();
             const { mixer, renderer, audioStream, targetDuration, aiTimeline, readyMedia } = await prepareSession(false, runId);
             if (!isCurrentRun()) return;
 
@@ -1550,8 +1528,7 @@ export default function VideoCreator() {
                     setVideoBuffering('');
                     setOutputVideoUrl(videoUrl);
                     // Giữ đúng phần mở rộng khi browser chỉ xuất được WebM.
-                    setOutputVideoName(mimeType === 'video/webm'
-                        ? downloadName.replace(/\.mp4$/i, '.webm') : downloadName);
+                    setOutputVideoName(videoDownloadName(sourceName, mimeType));
                     setRendering(false);
                     setProgress(100);
                     // GHI NHẬN SỐ VIDEO ĐƯỢC XUẤT RA VÀO DATABASE THÔNG QUA AXIOS INSTANCE
@@ -3168,7 +3145,7 @@ export default function VideoCreator() {
                                     disabled={isSavingVideo}
                                     style={{ ...styles.downloadButton, border: 'none', opacity: isSavingVideo ? 0.6 : 1 }}
                                 >
-                                    {isSavingVideo ? '⏳ Đang lưu...' : '📥 Lưu Video (.mp4)'}
+                                    {isSavingVideo ? '⏳ Đang lưu...' : /\.webm$/i.test(outputVideoName) ? '📥 Lưu Video (.webm)' : '📥 Lưu Video (.mp4)'}
                                 </button>
                                 <button
                                     type="button"
