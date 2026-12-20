@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import EmployeeSearch from './EmployeeSearch';
+import DashboardSystemFilter from '../../dashboard-shared/DashboardSystem';
 import ReportPeriodPicker from '../../dashboard-shared/ReportPeriodPicker';
 import EmployeeAvatar from './EmployeeAvatar';
 import EmployeeOrdersDrawer from './EmployeeOrdersDrawer'; // V19_56_EMPLOYEE_ORDERS
@@ -10,18 +11,21 @@ import { PERIODS, rankingRange, rankingRangeError, filterRanking, rankingShowsCo
 import { fetchSalesEmployees, fetchSalesRanking, salesErrorMessage } from '../../../services/salesService';
 import { SALES_FILTER_KEYS, readRankingFilters, saveSalesFilters, resolveWarehouseChoice } from '../utils/salesFilterStorage';
 import { fetchSaleMarketingEmployees, fetchSaleMarketingRanking } from '../../sale/saleMarketingAdapter';
-import { fetchMarketingRealSalesRanking } from '../realSalesAdapter';
+import { fetchMarketingRealSalesRanking, fetchMarketingRealSalesEmployees } from '../realSalesAdapter';
+import {systemWarehouseChoice} from '../../dashboard-shared/systemScope.js';
+import { mergeEmployeeRoster, eligibleEmployees, rankingRowsForEmployees } from '../models/employeeCoverage.js';
 
 const format = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 const money = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 const displayDate = (d) => d.split('-').reverse().join('/');
 
-function MultiEmployees({ employees, selected, onChange, disabled }) {
+function MultiEmployees({ employees, searchEmployees = employees, selected, onChange, disabled }) {
   const [query, setQuery] = useState('');
   const ids = selected === null ? employees.map((p) => p.id) : selected;
   const active = new Set(ids);
   const count = employees.filter((p) => active.has(p.id)).length;
-  const visible = employees.filter((p) => normalizeEmployeeSearch(p.name).includes(normalizeEmployeeSearch(query)));
+  const normalizedQuery = normalizeEmployeeSearch(query);
+  const visible = (normalizedQuery ? searchEmployees : employees).filter((p) => normalizeEmployeeSearch(p.name).includes(normalizedQuery));
   function toggle(id) { onChange(active.has(id) ? ids.filter((v) => v !== id) : [...ids, id]); }
   return <div className="sd-field sd-ranking-people">
     <span>NHÂN VIÊN (CHỌN NHIỀU)</span>
@@ -33,20 +37,27 @@ function MultiEmployees({ employees, selected, onChange, disabled }) {
       <div className="sd-ranking-menu">
         <input type="search" placeholder="Tìm tên nhân viên..." aria-label="Tìm nhiều nhân viên" value={query} onChange={(e) => setQuery(e.target.value)} />
         <div className="sd-ranking-actions"><button type="button" disabled={disabled} onClick={() => onChange(null)}>Chọn tất cả</button><button type="button" disabled={disabled} onClick={() => onChange([])}>Bỏ chọn tất cả</button></div>
-        <div className="sd-ranking-options">{visible.length ? visible.map((p) => <label key={p.id}><input type="checkbox" disabled={disabled} checked={active.has(p.id)} onChange={() => toggle(p.id)}/><EmployeeAvatar name={p.name} src={p.avatarUrl}/><span className="sd-employee-picker-name">{p.name}</span></label>) : <p>Không tìm thấy nhân viên.</p>}</div>
+        <div className="sd-ranking-options">{visible.length ? visible.map((p) => <label key={p.id}><input type="checkbox" disabled={disabled} checked={active.has(p.id)} onChange={() => toggle(p.id)}/><EmployeeAvatar name={p.name} src={p.avatarUrl}/><span className="sd-employee-picker-name">{p.name}</span></label>) : <p>{!normalizedQuery && searchEmployees.length ? 'Gõ tên để tìm nhân viên trong danh sách cơ sở.' : 'Không tìm thấy nhân viên.'}</p>}</div>
         <small>{count} nhân viên được chọn · Bấm tiêu đề để đóng</small>
       </div>
     </details>
   </div>;
 }
 
-export default function SalesRanking({ warehouseOptions, refresh, rate = 780, team = 'marketing', onErrorChange }) {
+export default function SalesRanking({ warehouseOptions, system='all', systemIds, warehousesReady=true, refresh, rate = 780, team = 'marketing', onErrorChange, onSystemChange, viewMode, setViewMode, expanded, setExpanded }) {
   const isSale = team === 'sale';
-  const savedRankingKey = isSale ? 'pixelalbum-sale-ranking-filters-v1' : SALES_FILTER_KEYS.ranking;
+  const baseRankingKey = isSale ? 'pixelalbum-sale-ranking-filters-v1' : SALES_FILTER_KEYS.ranking;
+  const savedRankingKey=baseRankingKey+':system-v1:'+system;
   const today = todayInBangkok();
-  const [initialFilters] = useState(() => readRankingFilters(today, isSale ? {getItem: () => localStorage.getItem('pixelalbum-sale-ranking-filters-v1')} : undefined));
-  const [warehouseChoice, setWarehouse] = useState(initialFilters.warehouseChoice);
-  const warehouseId = resolveWarehouseChoice(warehouseChoice, warehouseOptions);
+  const [initialFilters] = useState(() => readRankingFilters(today,{getItem:()=>{
+    const saved=JSON.parse(localStorage.getItem(savedRankingKey)||'null');
+    const previous=JSON.parse(localStorage.getItem(baseRankingKey)||'{}');
+    const dates=JSON.parse(localStorage.getItem(baseRankingKey+':system-dates')||'{}');
+    return JSON.stringify({period:previous?.period,customStart:previous?.customStart,customEnd:previous?.customEnd,warehouseChoice:'',selected:null,...saved,...dates});
+  }}));
+  const [warehouseChoice, setWarehouse] = useState(initialFilters.warehouseChoice ?? '');
+  const warehouseId = !warehousesReady || systemIds===null ? null : systemWarehouseChoice(warehouseChoice,warehouseOptions);
+  const employeeWarehouseScope=warehouseId||systemIds||'';
   const [savedSelection, setSelected] = useState(initialFilters.selected);
   const selected = warehouseChoice !== null && warehouseId !== warehouseChoice ? null : savedSelection;
   const [period, setPeriod] = useState(initialFilters.period);
@@ -54,8 +65,6 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
   const [customEnd, setCustomEnd] = useState(initialFilters.customEnd);
   const [retry, setRetry] = useState(0);
   // Mặc định là danh sách; chuyển chế độ không làm thay đổi bộ lọc hay dữ liệu API.
-  const [viewMode, setViewMode] = useState('list');
-  const [expanded, setExpanded] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const panelRef = useRef(null);
   const expandButtonRef = useRef(null);
@@ -77,18 +86,15 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
   const employeeReady = scope !== null && employeeState.scope === scope && !employeeError;
   const data = !invalid && report.key === key ? report.data : null;
   const error = !invalid && report.key === key ? report.error : '';
-  // Chỉ hiển thị nhân viên có doanh thu thực tế dương trong khoảng ngày của bảng
-  // xếp hạng. Dùng cùng dữ liệu /sales/ranking cho cả ô chọn nhiều nhân viên và
-  // các dòng bảng, kể cả khi chọn "Tất cả các kho" (backend trả về toàn bộ nhân viên).
-  const activeEmployees = useMemo(() => {
-    if (!data) return [];
-    const activeIds = new Set(data.rows.filter((row) => row.revenueThb > 0).map((row) => row.employeeId));
-    return employees.filter((employee) => activeIds.has(employee.id));
-  }, [data, employees]);
-  const rows = useMemo(
-    () => filterRanking(data?.rows || [], activeEmployees, selected).filter((row) => row.revenueThb > 0),
-    [data, activeEmployees, selected],
-  );
+  // V19.62: merge named actual report rows and roster. Keep the chosen
+  // warehouse scope; allow searching for roster members without a current sale.
+  const searchableEmployees = useMemo(() => data && scope !== null
+    ? mergeEmployeeRoster(employees, data.rows, warehouseId === '', isSale) : [], [employees, data, warehouseId, scope, isSale]);
+  const activeEmployees = useMemo(() => data ? eligibleEmployees(
+    searchableEmployees, data.rows, data.targetEmployeeIds || [], selected || [],
+  ) : [], [data, searchableEmployees, selected]);
+  const rows = useMemo(() => rankingRowsForEmployees(data, activeEmployees, selected),
+    [data, activeEmployees, selected]);
   const loading = !invalid && (!employeeReady || report.version !== version);
   // Ưu tiên ảnh từ danh sách nhân viên đã lọc; Sale cũng có thể trả ảnh trong báo cáo.
   const avatarById = useMemo(() => new Map(activeEmployees.map((person) => [person.id, person.avatarUrl])), [activeEmployees]);
@@ -139,29 +145,30 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
 
   useEffect(() => {
     saveSalesFilters(savedRankingKey, { warehouseChoice, selected: savedSelection, period, customStart, customEnd });
-  }, [warehouseChoice, savedSelection, period, customStart, customEnd, savedRankingKey]);
+    saveSalesFilters(baseRankingKey+':system-dates',{period,customStart,customEnd});
+  }, [warehouseChoice, savedSelection, period, customStart, customEnd, savedRankingKey,baseRankingKey]);
 
   useEffect(() => {
     if (scope === null) return;
     const controller = new AbortController();
-    (isSale ? fetchSaleMarketingEmployees : fetchSalesEmployees)(warehouseId, lookupMonth, controller.signal, lookupStart, lookupEnd).then((items) => {
+    (isSale ? fetchSaleMarketingEmployees : fetchMarketingRealSalesEmployees)(employeeWarehouseScope, lookupMonth, controller.signal, lookupStart, lookupEnd).then((items) => {
       if (!controller.signal.aborted) setEmployeeState({ scope, items, error: '' });
     }).catch((e) => {
       if (!controller.signal.aborted) setEmployeeState({ scope, items: [], error: salesErrorMessage(e) });
     });
     return () => controller.abort();
-  }, [warehouseId, scope, lookupMonth, lookupStart, lookupEnd, refresh, retry, isSale]);
+  }, [warehouseId, scope, lookupMonth, lookupStart, lookupEnd, refresh, retry, isSale, employeeWarehouseScope]);
 
   useEffect(() => {
-    if (invalid) return;
+    if (invalid || systemIds===null) return;
     const controller = new AbortController();
-    (isSale ? fetchSaleMarketingRanking : fetchMarketingRealSalesRanking)(start, end, controller.signal).then((result) => {
+    (isSale ? fetchSaleMarketingRanking : fetchMarketingRealSalesRanking)(start, end, controller.signal, systemIds).then((result) => {
       if (!controller.signal.aborted) setReport({ key, data: result, error: '', version });
     }).catch((e) => {
       if (!controller.signal.aborted) setReport({ key, data: null, error: salesErrorMessage(e), version });
     });
     return () => controller.abort();
-  }, [start, end, invalid, key, version, isSale]);
+  }, [start, end, invalid, key, version, isSale, systemIds]);
 
   function changeWarehouse(value) { setWarehouse(value); setSelected(null); }
   function changeSelected(value) { setWarehouse(warehouseId); setSelected(value); }
@@ -173,8 +180,8 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
   const totalTarget = assignedTargets.reduce((sum, row) => sum + row.targetVnd, 0);
   useEffect(() => {
     if (typeof onErrorChange !== 'function') return;
-    onErrorChange(error ? `Bảng xếp hạng: ${error}` : employeeError ? `Không tải được nhân viên xếp hạng: ${employeeError}` : showCompletion && data?.targetError ? 'Không tải được mục tiêu bảng xếp hạng. Doanh số vẫn hiển thị.' : '');
-  }, [error, employeeError, showCompletion, data?.targetError, onErrorChange]);
+    onErrorChange(warehousesReady && systemIds === null ? 'Không xác định đủ mã kho bảng xếp hạng của hệ thống '+system+'. Kiểm tra tên kho Pancake và thử lại.' : error ? `Bảng xếp hạng: ${error}` : employeeError ? `Không tải được nhân viên xếp hạng: ${employeeError}` : showCompletion && data?.targetError ? 'Không tải được mục tiêu bảng xếp hạng. Doanh số vẫn hiển thị.' : '');
+  }, [error, employeeError, showCompletion, data?.targetError, onErrorChange, warehousesReady, systemIds, system]);
   const selectEmployee = (row) => setSelectedEmployee({ employeeId: row.employeeId, name: row.name, rankingOrders: row.orders });
   return <><section
     ref={panelRef}
@@ -206,16 +213,17 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
         <button type="button" className="sd-secondary" onClick={() => setRetry((n) => n + 1)}>↻ Làm mới</button>
       </div>
     </div>
-    <div className="sd-ranking-filters">
-      <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={changeWarehouse} label="CƠ SỞ" noun="cơ sở" emptyLabel="VALLEY" />
-      <MultiEmployees key={warehouseId} employees={activeEmployees} selected={selected} onChange={changeSelected} disabled={!employeeReady || !data || !activeEmployees.length}/>
+    <div className="sd-ranking-filters sd-local-system-filters">
+      <DashboardSystemFilter system={system} onChange={onSystemChange} ariaLabel="Hệ thống bảng xếp hạng"/>
+      <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={changeWarehouse} label="CƠ SỞ" noun="cơ sở" emptyLabel="Tất cả các cơ sở" disabled={!warehousesReady || systemIds === null} />
+      <MultiEmployees key={warehouseId} employees={activeEmployees} searchEmployees={searchableEmployees} selected={selected} onChange={changeSelected} disabled={!employeeReady || !data || !searchableEmployees.length}/>
       <ReportPeriodPicker value={period} onChange={setPeriod} start={customStart} end={customEnd} onDatesChange={(from, to) => { setCustomStart(from); setCustomEnd(to); }} today={today} options={PERIODS} fieldClass="sd-field"/>
       {/* Lịch một ngày và khoảng ngày đã chuyển sang ReportPeriodPicker. */}
     </div>
     <div className="sd-ranking-meta"><span>{invalid ? 'Khoảng ngày chưa hợp lệ' : `${displayDate(start)} – ${displayDate(end)}`} · {rows.length} nhân viên</span><span role="status">{error || employeeError ? 'Lỗi tải dữ liệu' : invalid ? 'Chưa tải' : loading ? 'Đang đồng bộ...' : data ? `Cập nhật ${new Date(data.updatedAt).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Bangkok' })} · Mỗi 1 phút` : ''}</span></div>
     {invalid && <p className="sd-alert" role="alert">{invalid}</p>}
-    {warehouseId === null && <p className="sd-filter-note">Đang tìm cơ sở VALLEY. Chọn cơ sở khác nếu không tìm thấy.</p>}
-    {employeeReady && data && !activeEmployees.length && <p className="sd-alert sd-alert-neutral">Không có nhân viên có doanh thu dương trong khoảng ngày đã chọn tại cơ sở này. Chọn kỳ khác hoặc Tất cả các cơ sở.</p>}
+    {warehouseId === null && <p className="sd-filter-note">Đang tải danh sách kho của hệ thống.</p>}
+    {employeeReady && data && !activeEmployees.length && <p className="sd-alert sd-alert-neutral">Chưa có nhân viên phát sinh hoặc có mục tiêu trong kỳ. Gõ tên để tìm nhân viên hoặc chọn Tất cả các cơ sở.</p>}
     <div id="sd-ranking-visualization" ref={rankingRevealRef} className={`sd-ranking-visualization${rankingVisible ? ' sd-countup-ranking-visible' : ''}`}>
       {viewMode === 'list' ? <><div className="sd-ranking-table-wrap sd-ranking-desktop-wrap" tabIndex={0} role="region" aria-label="Cuộn bảng xếp hạng desktop">
       <table className={`sd-ranking-table${showCompletion ? ' sd-ranking-with-completion' : ''}`}>
@@ -226,7 +234,7 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
         const completion = row.targetVnd > 0 ? row.revenueThb * rate / row.targetVnd : null;
         return <tr key={row.employeeId} className="sd-clickable-employee" role="button" tabIndex={0} aria-label={`Xem đơn hàng của ${row.name}`} onClick={() => selectEmployee(row)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectEmployee(row); } }}>
             <td><div className="sd-ranking-person">
-              <span className={`sd-ranking-position sd-rank-${index + 1}`}>{String(index + 1).padStart(2, '0')}</span>
+              <span className={`sd-ranking-position sd-rank-${index + 1}`}>{row.revenueThb > 0 ? String(index + 1).padStart(2, '0') : '—'}</span>
               <EmployeeAvatar name={row.name} src={avatarById.get(row.employeeId) || row.avatarUrl} />
               <strong className="sd-ranking-employee-name">{row.name}</strong>
             </div></td>
@@ -245,7 +253,7 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
       <div className="sd-mobile-rank-list" role="region" aria-label={isSale ? 'Bảng xếp hạng Sale trên điện thoại' : 'Bảng xếp hạng Marketing trên điện thoại'} tabIndex={0}>
         {rows.map((row, index) => <article className="sd-mobile-rank-card sd-clickable-employee" key={row.employeeId} role="button" tabIndex={0} aria-label={`Xem đơn hàng của ${row.name}`} onClick={() => selectEmployee(row)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectEmployee(row); } }}>
           <div className="sd-mobile-rank-head">
-            <span className={`sd-mobile-rank-position sd-rank-${index + 1}`}>{String(index + 1).padStart(2, '0')}</span>
+            <span className={`sd-mobile-rank-position sd-rank-${index + 1}`}>{row.revenueThb > 0 ? String(index + 1).padStart(2, '0') : '—'}</span>
             <EmployeeAvatar name={row.name} src={avatarById.get(row.employeeId) || row.avatarUrl} />
             <strong className="sd-mobile-rank-name">{row.name}</strong>
           </div>
@@ -285,12 +293,12 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
           <div className="sd-ranking-chart-list">
             {rows.map((row, index) => <div className="sd-ranking-chart-row sd-clickable-employee" key={row.employeeId} role="button" tabIndex={0} aria-label={`Xem đơn hàng của ${row.name}`} onClick={() => selectEmployee(row)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectEmployee(row); } }}>
               <div className="sd-ranking-chart-name" title={row.name}>
-                <span className={`sd-ranking-position sd-rank-${index + 1}`}>{String(index + 1).padStart(2, '0')}</span>
+                <span className={`sd-ranking-position sd-rank-${index + 1}`}>{row.revenueThb > 0 ? String(index + 1).padStart(2, '0') : '—'}</span>
                 <EmployeeAvatar name={row.name} src={avatarById.get(row.employeeId) || row.avatarUrl} />
                 <strong>{row.name}</strong>
               </div>
               <div className="sd-ranking-chart-track" role="img" aria-label={`${row.name}: ${format.format(row.revenueThb)} baht`}>
-                <span className="sd-ranking-chart-fill" style={{ width: `${maxChartRevenue > 0 ? Math.max(1, (row.revenueThb / maxChartRevenue) * 100) : 0}%` }} />
+                <span className="sd-ranking-chart-fill" style={{ width: `${maxChartRevenue > 0 && row.revenueThb > 0 ? Math.max(1, (row.revenueThb / maxChartRevenue) * 100) : 0}%` }} />
               </div>
               <strong className="sd-ranking-chart-value">{index < 10 ? <AnimatedNumber value={`฿${format.format(row.revenueThb)}`} duration={900}/> : `฿${format.format(row.revenueThb)}`}</strong>
             </div>)}
@@ -299,6 +307,6 @@ export default function SalesRanking({ warehouseOptions, refresh, rate = 780, te
       </div>}
     </div>
   </section>
-  {selectedEmployee && <EmployeeOrdersDrawer employee={selectedEmployee} start={start} end={end} team={team} warehouseOptions={warehouseOptions} onClose={() => setSelectedEmployee(null)} />}
+  {selectedEmployee && <EmployeeOrdersDrawer employee={selectedEmployee} start={start} end={end} team={team} warehouseOptions={warehouseOptions} systemIds={systemIds} onClose={() => setSelectedEmployee(null)} />}
   </>;
 }

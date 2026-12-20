@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import {orderInScope} from '../../dashboard-shared/systemScope.js';
 import { fetchEmployeeOrders } from '../employeeOrdersService';
 import './EmployeeOrdersDrawer.css';
 
@@ -38,7 +39,7 @@ function downloadCsv({ employeeName, start, end, rows }) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function EmployeeOrdersDrawer({ employee, start, end, team = 'marketing', warehouseOptions = [], onClose }) {
+export default function EmployeeOrdersDrawer({ employee, start, end, team = 'marketing', warehouseOptions = [], systemIds, onClose }) {
   const employeeId = employee?.employeeId || '';
   const employeeName = employee?.name || 'Nhân viên';
   const [dataState, setDataState] = useState({ key: '', loading: false, data: null, error: '' });
@@ -82,7 +83,7 @@ export default function EmployeeOrdersDrawer({ employee, start, end, team = 'mar
   const warehouseNames = useMemo(() => new Map(warehouseOptions.map(w => [String(w.id), w.name])), [warehouseOptions]);
   const data = dataState.key === key ? dataState.data : null;
   const loading = dataState.key !== key || dataState.loading;
-  const orders = useMemo(() => (data?.orders || []).map(o => ({ ...o, warehouseName: warehouseNames.get(String(o.warehouseId)) || o.warehouseId || '—' })), [data, warehouseNames]);
+  const orders = useMemo(() => (data?.orders || []).filter(o=>orderInScope(o,systemIds)).map(o => ({ ...o, warehouseName: warehouseNames.get(String(o.warehouseId)) || o.warehouseId || '—' })), [data, warehouseNames,systemIds]);
   const statuses = useMemo(() => [...new Set(orders.map(o => o.statusName).filter(Boolean))], [orders]);
   const filtered = useMemo(() => {
     const q = search.toLocaleLowerCase('vi').trim();
@@ -109,7 +110,7 @@ export default function EmployeeOrdersDrawer({ employee, start, end, team = 'mar
           <button ref={closeRef} type="button" className="sd-day-drawer-close" aria-label="Đóng danh sách đơn hàng" onClick={onClose}>✕</button>
         </header>
         <div className="sd-day-drawer-body">
-          <p className="sd-day-drawer-explain">Chỉ hiện đơn <strong>được tạo trong khoảng ngày này và đang gắn đúng mã nhân viên</strong> theo dữ liệu Pancake POS. Không đưa đơn của nhân viên khác vào danh sách.</p>
+          <p className="sd-day-drawer-explain">Chỉ hiện đơn <strong>được tạo trong khoảng ngày này và đang gắn đúng mã nhân viên</strong> theo dữ liệu Pancake POS. Không đưa đơn của nhân viên khác vào danh sách. {systemIds!==undefined && 'Chỉ hiển thị đơn thuộc các kho trong hệ thống đã chọn.'}</p>
           {loading && <p className="sd-day-drawer-info" role="status">Đang tìm đơn hàng thuộc {employeeName} trên Pancake… Khoảng ngày dài có thể cần tải nhiều trang.</p>}
           {!loading && dataState.error && <div className="sd-day-drawer-error" role="alert"><p>{dataState.error}</p><button type="button" onClick={() => setRetry(n => n + 1)}>Thử lại</button></div>}
           {!loading && data && <>

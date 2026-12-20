@@ -1,0 +1,90 @@
+{
+  "version": "19.64",
+  "basedOn": "PixelAlbum V19.63 NTN/VINNY (delivered payload; normalized LF SHA256)",
+  "entries": [
+    {
+      "path": "src/App.jsx",
+      "beforeSha256": [
+        "ea1a5836976c60c62740f3827bea18f00b5d52f3a09c334f4e0ebd914fe71011"
+      ],
+      "afterSha256": "9de347e6331251ae54fd0bbe7f20e4cb0c3564779107491003a6cc58d9de64ca"
+    },
+    {
+      "path": "src/features/dashboard-shared/DashboardHeader.css",
+      "beforeSha256": [
+        "6b05aaf851f2695a54840d0a71abe81f148e7a95ba19841d025e7bfe0240a89c"
+      ],
+      "afterSha256": "521f8be49b985a529d421fb99283a5e4ff6a4e1becb183e7fb9cb3c8ba742561"
+    },
+    {
+      "path": "src/features/dashboard-shared/DashboardHeader.jsx",
+      "beforeSha256": [
+        "a3b09c0ca6f6efb748d4639499d895b8a93d5282027c945e2da71d879b84531b"
+      ],
+      "afterSha256": "e7441087320e00ecc8ec0820001e467fea3868dfdebc8c2c562b569112270f27"
+    },
+    {
+      "path": "src/features/dashboard-shared/DashboardSystem.css",
+      "beforeSha256": [
+        "8400906c505ef483a9f6960dd71078c6535cedd47047b2356a56549e05ebfc9d"
+      ],
+      "afterSha256": "ccf2765f67b6be980aecb79fd46b8036126f74b6765ca87e0c29fec7572c5982"
+    },
+    {
+      "path": "src/features/dashboard-shared/DashboardSystem.jsx",
+      "beforeSha256": [
+        "9220eb56edfc082740d388fcfb3ff7184253a6d454d62e55dff679e5ae79a896"
+      ],
+      "afterSha256": "21901c4e5d92b15798b77214654bf1d00afef2e6a4d92f30fc747fef2662f29a"
+    },
+    {
+      "path": "src/features/goals/GoalsDashboard.jsx",
+      "beforeSha256": [
+        "49aee089ff844c7b2b301bea0d3fda983df13db951f70f102c08a0e66061a916"
+      ],
+      "afterSha256": "64547a932cc0345fac3d2563c063bc070bdcb6caf87a05c8a1528e382ce5c220"
+    },
+    {
+      "path": "src/features/sale/SaleTargetManager.jsx",
+      "beforeSha256": [
+        "f47ee5a87acb2a5858e698f49daf9f9e2f373e9214a66c62c7bb3dc53e165502"
+      ],
+      "afterSha256": "fed14b884d9c7c1d683a5d1a0c21c109d505a8d11acc740af71d0b3885df33c4"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "beforeSha256": [
+        "67e2a622a70acfe77f409c96214c680fe0b1f2546993b375e7166e0fb9b8518a"
+      ],
+      "afterSha256": "9aaa0e70fe14473f7c3a7b5750136dde43bac75d045c4bb355a35ce1bbb15680"
+    },
+    {
+      "path": "src/features/sales/components/EmployeeTargetManager.jsx",
+      "beforeSha256": [
+        "f77982a440361933cdd082435093507cdd31e1ca1be31a2d9fef0944ba7d9ce3"
+      ],
+      "afterSha256": "707cfc00df75cb779147a095a59725ea5524ff435859a9ff34dc46931e181700"
+    },
+    {
+      "path": "src/features/sales/components/SalesRanking.jsx",
+      "beforeSha256": [
+        "2e0ad1458f04f00481814d1b685c3fd4210e4f30c53cd7c95ca8484eaafcb14e"
+      ],
+      "afterSha256": "92f64dd1cf61e01e350e4ef19630ceac073479c9f8f7518ebe3f295b8db0e94c"
+    },
+    {
+      "path": "src/features/sales/tests/localSystemFilters.test.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "2c01e1dc76020fc167d67397f696131c1683a9ff24fdff858e9ba3bf00a13dd7"
+    },
+    {
+      "path": "src/features/warehouse/WarehouseDashboard.jsx",
+      "beforeSha256": [
+        "72e9745cc17df5c6999091fe088caf1dde2ae44a3a3a218bbc137b444d80f918"
+      ],
+      "afterSha256": "a9d62dce21cba83dc682485651bc48b74dccd0afd27130c87d2d975fa7324f49"
+    }
+  ]
+}

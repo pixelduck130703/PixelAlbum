@@ -1,0 +1,72 @@
+{
+  "version": "19.62",
+  "basedOn": "3baf133cc68b04bf1a95942b5a1e07ba0748e749",
+  "installedAt": "2026-12-20T13:45:41.504Z",
+  "entries": [
+    {
+      "path": "src/features/goals/GoalsDashboard.jsx",
+      "originalSha256": "a678196f49aeaed4c35dfca73744f1a90896e721741d23b266ee256beed8398e",
+      "installedSha256": "47a69d62bde7c5332fb7bb981114f193c09165ff56552ee682950c64fa338ae8"
+    },
+    {
+      "path": "src/features/sale/SaleTargetManager.jsx",
+      "originalSha256": "835f58ed652dc0461b105ab22ab6ff0fd2b3072f95cddced84aaecb5a84bc798",
+      "installedSha256": "1f1a710ddfa09477eddb49caf42f60e37bb14cec123b77b6f3249fb18a86c9a5"
+    },
+    {
+      "path": "src/features/sale/saleMarketingAdapter.js",
+      "originalSha256": "9c895ad120977ae4ab2729d55cff5029af3874bb795e0544ad68151407741bbd",
+      "installedSha256": "80705cdf47574d5c85b572821adefd2f8e2292990c3bfba2cc53fa2d9b414fcd"
+    },
+    {
+      "path": "src/features/sale/saleMarketingModel.js",
+      "originalSha256": "b469bc5834d8e1808e1a44473dbb3c9e2d67fe4bf6575789c83bcbc98aa32459",
+      "installedSha256": "ed9da6a798e05f28f3330cda52b274bd89f59bc5bd436c83fda65f53d9a469a8"
+    },
+    {
+      "path": "src/features/sale/tests/saleMarketingModel.test.js",
+      "originalSha256": "12f5fa02cb210046fdca7e55b82d0d3b5e329e48d2aceddff96ea1272d7c9864",
+      "installedSha256": "1293a70242e770c695d50586977bd9713d8cd0b0825a762661ff3ec36e03b5df"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.css",
+      "originalSha256": "f66dfb64ff944458491e4602b016b1a1b13a3d98a28cc3e0bf0ea296e90221f1",
+      "installedSha256": "1f7950708e42acd4750b8e96d39a559a4efef60d7cb8f443f28a143a3609f0db"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "originalSha256": "29ecca4397155113ac56c11050f11e4f385c6adaa3f8f85b7dc17515d11a4d88",
+      "installedSha256": "6cc7ec1b0ba1096f967a3c78f79bb5877364298679f59aebce1da4ce9b403655"
+    },
+    {
+      "path": "src/features/sales/components/EmployeeSearch.jsx",
+      "originalSha256": "35e7ad720b901df5b6e3ece35ddfe26d32ae4bc5ccd4a7d6cbe1dc2bd57a95d2",
+      "installedSha256": "1422bbec992e12d80307e19a53a13e0b333c22b1ad1a3230be2d51c2a96ff1d1"
+    },
+    {
+      "path": "src/features/sales/components/EmployeeTargetManager.jsx",
+      "originalSha256": "dfced75d47d2b0ff13cf9e5177e0f56527b4759713c5b99db93d1019ad742a25",
+      "installedSha256": "bc1f0da33647a79e5c83347601213c4d823d30f418cb869f67751725aff7dac7"
+    },
+    {
+      "path": "src/features/sales/components/SalesRanking.jsx",
+      "originalSha256": "a1a7f1af02f3336ba2412c3e474936d11d1710c0d43dfd8741b755509805aa30",
+      "installedSha256": "2f7e2e95632f161288b316ee4ba2548a42bda6b2a4b4b0c9660590c7c35d2a97"
+    },
+    {
+      "path": "src/features/sales/realSalesAdapter.js",
+      "originalSha256": "3eb4390b57aa0b5d3631501787947d471ad04f751eeaaad25e52cb08b069a4b9",
+      "installedSha256": "d8201305a0ccfda611904870b0c10aee3126aee7200f6332272c0ce343c0acbc"
+    },
+    {
+      "path": "src/features/sales/models/employeeCoverage.js",
+      "originalSha256": null,
+      "installedSha256": "03064d31d80dbd745481b8856b69070f55af16b7d27a96a4e0d3f3bf874ed1f7"
+    },
+    {
+      "path": "src/features/sales/tests/employeeCoverage.test.js",
+      "originalSha256": null,
+      "installedSha256": "f5f5f7b232a7b2d63e05f87ad2208a1b3cccabf1ba9da3bdfea7bd992bd754c9"
+    }
+  ]
+}

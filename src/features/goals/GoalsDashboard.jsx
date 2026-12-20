@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import {resolveSystemWarehouseIds,systemWarehouseOptions,systemWarehouseChoice} from '../dashboard-shared/systemScope.js';
 import DashboardHeader from '../dashboard-shared/DashboardHeader';
 import EmployeeTargetManager from '../sales/components/EmployeeTargetManager';
 import SaleTargetManager from '../sale/SaleTargetManager';
 import { todayInBangkok } from '../sales/models/salesDashboardModel';
 import { resolveWarehouseChoice } from '../sales/utils/salesFilterStorage';
 import { fetchSalesEmployees, fetchSalesWarehouses, fetchEmployeeTargets, saveEmployeeTargets, fetchExchangeRate, salesErrorMessage } from '../../services/salesService';
+import { fetchMarketingRealSalesEmployees } from '../sales/realSalesAdapter';
 import '../sales/SalesDashboard.css';
 import './GoalsDashboard.css';
 
@@ -20,19 +22,22 @@ function readRateMode() {
 }
 
 // Marketing dùng API /sales/targets, tách hẳn mục tiêu Sale.
-function MarketingGoals({ month, onMonthChange, rate, refresh }) {
+function MarketingGoals({ month, onMonthChange, rate, refresh, system, onSystemChange }) {
   const [warehouses, setWarehouses] = useState([]);
   const [warehouseError, setWarehouseError] = useState('');
-  const [warehouseChoice, setWarehouseChoice] = useState(null);
-  const warehouseOptions = useMemo(() => [{ id: '', name: 'Tất cả các cơ sở' }, ...warehouses], [warehouses]);
-  const warehouseId = resolveWarehouseChoice(warehouseChoice, warehouseOptions);
+  const [warehouseChoice, setWarehouseChoice] = useState('');
+  const [warehousesLoaded,setWarehousesLoaded]=useState(false);
+  const systemIds=useMemo(()=>resolveSystemWarehouseIds(warehouses,system),[warehouses,system]);
+  const warehouseOptions=useMemo(()=>[{id:'',name:'Tất cả các cơ sở'},...systemWarehouseOptions(warehouses,system)],[warehouses,system]);
+  const warehouseId=!warehousesLoaded||systemIds===null?null:systemWarehouseChoice(warehouseChoice,warehouseOptions);
+  const employeeWarehouseScope=warehouseId||systemIds||'';
   const [employeeState, setEmployeeState] = useState({ key: '', items: [], error: '' });
   const [targetState, setTargetState] = useState({ month: '', targets: null, canEdit: false, error: '' });
 
   useEffect(() => {
     const controller = new AbortController();
     fetchSalesWarehouses(controller.signal).then((items) => {
-      if (!controller.signal.aborted) { setWarehouses(items); setWarehouseError(''); }
+      if (!controller.signal.aborted) { setWarehouses(items); setWarehousesLoaded(true); setWarehouseError(''); }
     }).catch((error) => {
       if (!controller.signal.aborted) setWarehouseError(salesErrorMessage(error));
     });
@@ -43,13 +48,13 @@ function MarketingGoals({ month, onMonthChange, rate, refresh }) {
     if (warehouseId === null) return;
     const controller = new AbortController();
     const key = `${warehouseId}:${month}`;
-    fetchSalesEmployees(warehouseId, month, controller.signal).then((items) => {
+    fetchMarketingRealSalesEmployees(employeeWarehouseScope, month, controller.signal).then((items) => {
       if (!controller.signal.aborted) setEmployeeState({ key, items, error: '' });
     }).catch((error) => {
       if (!controller.signal.aborted) setEmployeeState({ key, items: [], error: salesErrorMessage(error) });
     });
     return () => controller.abort();
-  }, [month, warehouseId, refresh]);
+  }, [month, warehouseId, refresh, employeeWarehouseScope]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -75,9 +80,9 @@ function MarketingGoals({ month, onMonthChange, rate, refresh }) {
 
   return <>
     {warehouseError && <p className="sd-alert" role="alert">Không tải được danh sách cơ sở: {warehouseError}</p>}
-    {warehouseId === null && <p className="sd-alert sd-alert-neutral">Chưa tìm được cơ sở VALLEY. Hãy kiểm tra danh sách cơ sở hoặc tải lại.</p>}
+    {warehousesLoaded && systemIds===null && <p className="sd-alert">Không xác định đủ mã kho của hệ thống {system}. Vui lòng kiểm tra danh sách kho.</p>}
     {employeeError && <p className="sd-alert" role="alert">Không tải được nhân viên: {employeeError}</p>}
-    <EmployeeTargetManager team="marketing" employees={employees}
+    <EmployeeTargetManager team="marketing" employees={employees} system={system} onSystemChange={onSystemChange}
       month={month} onMonthChange={onMonthChange}
       warehouseId={warehouseId} warehouseOptions={warehouseOptions} onWarehouseChange={setWarehouseChoice}
       targets={currentTargets.targets} legacyTargets={{}} error={currentTargets.error}
@@ -89,6 +94,9 @@ export default function GoalsDashboard() {
   const today = todayInBangkok();
   const [searchParams, setSearchParams] = useSearchParams();
   const team = searchParams.get('team') === 'sale' ? 'sale' : 'marketing';
+  const [systemByTeam,setSystemByTeam] = useState({marketing:'all',sale:'all'});
+  const system = systemByTeam[team];
+  const changeSystem = (value) => setSystemByTeam(previous => ({ ...previous, [team]: value }));
   const requestedMonth = searchParams.get('goalMonth');
   const [month, setMonth] = useState(() => MONTH_RE.test(requestedMonth || '') ? requestedMonth : today.slice(0, 7));
   const [rateMode, setRateMode] = useState(readRateMode);
@@ -156,9 +164,10 @@ export default function GoalsDashboard() {
           ? 'Không lấy được tỷ giá trực tuyến; đang tạm quy đổi 750 VND/THB.'
           : ``}</p>
       </div>
+      {system!=='all' && <p className="sd-filter-note">Mục tiêu tháng vẫn lưu một lần cho mỗi nhân viên; lọc theo hệ thống {system} không chia hoặc nhân đôi mục tiêu.</p>}
       {team === 'marketing'
-        ? <MarketingGoals key="marketing" month={month} onMonthChange={changeMonth} rate={rate} refresh={refresh}/>
-        : <SaleTargetManager key="sale" month={month} onMonthChange={changeMonth} rate={rate} refresh={refresh}/>}
+        ? <MarketingGoals key={'marketing:'+system} system={system} onSystemChange={changeSystem} month={month} onMonthChange={changeMonth} rate={rate} refresh={refresh}/>
+        : <SaleTargetManager key={'sale:'+system} system={system} onSystemChange={changeSystem} month={month} onMonthChange={changeMonth} rate={rate} refresh={refresh}/>}
     </div>
   </main>;
 }

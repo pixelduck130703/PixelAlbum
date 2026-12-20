@@ -1,4 +1,6 @@
 import { Component, useEffect, useMemo, useState } from 'react';
+import DashboardSystemFilter from '../dashboard-shared/DashboardSystem';
+import {warehouseInSystem,resolveSystemWarehouseIds} from '../dashboard-shared/systemScope.js';
 import DashboardHeader from '../dashboard-shared/DashboardHeader';
 import DashboardErrorDialog from '../dashboard-shared/DashboardErrorDialog';
 import AnimatedNumber from '../dashboard-shared/AnimatedNumber';
@@ -63,6 +65,7 @@ export default function WarehouseDashboard() {
 }
 
 function WarehouseDashboardContent(){
+  const [system,setSystem]=useState('all');
   const today=todayInBangkok();
   const [period,setPeriod]=useState('today');
   const [start,setStart]=useState(today);
@@ -78,7 +81,9 @@ function WarehouseDashboardContent(){
   const [from,to]=useMemo(()=>rangeForPeriod(period,today,start,end),[period,today,start,end]);
   const rangeError=dateRangeError(from,to,today);
   const key=`${from}:${to}`;
-  const ready=report.key===key&&!report.loading&&!report.error;
+  const reportReady=report.key===key&&!report.loading&&!report.error;
+  const systemIds=useMemo(()=>resolveSystemWarehouseIds(report.rows.map(r=>({id:r.warehouseId,name:r.name})),system),[report.rows,system]);
+  const ready=reportReady&&systemIds!==null;
   const live=Number(exchange?.rate);
   const rate=rateMode==='780'?780:rateMode==='online'&&Number.isFinite(live)&&live>0?live:750;
 
@@ -102,15 +107,18 @@ function WarehouseDashboardContent(){
     return()=>controller.abort();
   },[from,to,key,rangeError,refresh]);
 
-  const reportRows = useMemo(() => report.rows.filter((row) => !isInactiveOrphanWarehouse(row)), [report.rows]);
+  const reportRows = useMemo(() => systemIds===null?[]:report.rows.filter((row) => !isInactiveOrphanWarehouse(row) && warehouseInSystem(system,row.name)), [report.rows,system,systemIds]);
   const warehouseOptions=useMemo(()=>reportRows.map(({warehouseId:id,name})=>({id,name})).sort((a,b)=>a.name.localeCompare(b.name,'vi')),[reportRows]);
-  const visible=useMemo(()=>sortedWarehouses(reportRows.filter(r=>warehouseId==='all'||r.warehouseId===warehouseId),sortBy,descending),[reportRows,warehouseId,sortBy,descending]);
+  const selectedWarehouse=warehouseOptions.some(w=>w.id===warehouseId)?warehouseId:'all';
+  useEffect(()=>{if(warehouseId!==selectedWarehouse && ready)setWarehouseId(selectedWarehouse);},[warehouseId,selectedWarehouse,ready]);
+  const visible=useMemo(()=>sortedWarehouses(reportRows.filter(r=>selectedWarehouse==='all'||r.warehouseId===selectedWarehouse),sortBy,descending),[reportRows,selectedWarehouse,sortBy,descending]);
   const totals=useMemo(()=>totalWarehouses(visible),[visible]);
   const insights=useMemo(()=>buildWarehouseInsights(visible),[visible]);
   const reportRange = from === to ? displayDate(from) : `${displayDate(from)} – ${displayDate(to)}`;
   /* V19.55: hiển thị lỗi kết nối bằng popup, không chèn banner dài vào dashboard. */
   const warehouseConnectionErrors = [
     rangeError,
+    reportReady&&systemIds===null&&'Không xác định đủ mã kho của hệ thống '+system+'. Vui lòng đối chiếu tên kho Pancake.',
     report.key === key && report.error && `Không tải được báo cáo Cơ sở: ${report.error}`,
     rateMode === 'online' && exchangeReady && (!Number.isFinite(live) || live <= 0) && 'Không tải được tỉ giá trực tuyến. Đang dùng tỉ giá dự phòng 750 VND/THB.',
   ].filter(Boolean);
@@ -120,7 +128,7 @@ function WarehouseDashboardContent(){
     const fields=['name',...columns.map(([id])=>id)];
     const rows=[...visible.map(r=>[...fields.map(k=>r[k]??''),r.revenueThb==null?'':Math.round(r.revenueThb*rate)]),
       ['TỔNG',...columns.map(([id])=>totals[id]??''),totals.revenueThb==null?'':Math.round(totals.revenueThb*rate)]];
-    downloadCsv(`bao-cao-kho-${from}_${to}.csv`,[headers,...rows]);
+    downloadCsv(`bao-cao-kho-${system}-${from}_${to}.csv`,[headers,...rows]);
   }
   return <main className="sd-root wh-root">
     <DashboardHeader active="warehouse"/>
@@ -133,10 +141,11 @@ function WarehouseDashboardContent(){
           <button type="button" className="sd-primary" disabled={report.loading||!!rangeError} onClick={()=>setRefresh(n=>n+1)}>{report.loading?'Đang tải...':'↻ Làm mới'}</button>
         </div>
       </div>
-      <section className="wh-filters" aria-label="Bộ lọc báo cáo cơ sở">
+      <section className="wh-filters sd-local-system-filters" aria-label="Bộ lọc báo cáo cơ sở">
+        <DashboardSystemFilter system={system} onChange={(value) => { setWarehouseId('all'); setSystem(value); }} fieldClass="wh-field" ariaLabel="Hệ thống báo cáo cơ sở"/>
+        <label className="wh-field"><span>CƠ SỞ</span><select value={selectedWarehouse} onChange={e=>setWarehouseId(e.target.value)}><option value="all">Tất cả cơ sở</option>{warehouseOptions.map(wh=><option value={wh.id} key={wh.id}>{wh.name}</option>)}</select></label>
         <ReportPeriodPicker value={period} onChange={setPeriod} start={start} end={end} onDatesChange={(from, to) => { setStart(from); setEnd(to); }} today={today} options={PERIODS} fieldClass="wh-field"/>
         {/* Lịch một ngày và khoảng ngày đã chuyển sang ReportPeriodPicker. */}
-        <label className="wh-field"><span>CƠ SỞ</span><select value={warehouseId} onChange={e=>setWarehouseId(e.target.value)}><option value="all">Tất cả cơ sở</option>{warehouseOptions.map(wh=><option value={wh.id} key={wh.id}>{wh.name}</option>)}</select></label>
         <label className="wh-field"><span>TỈ GIÁ (VND/THB)</span><select value={rateMode} onChange={e=>setRateMode(e.target.value)}><option value="750">750</option><option value="online">Trực tuyến</option><option value="780">780</option></select></label>
       </section>
 

@@ -1,8 +1,21 @@
 import api from '../../services/api';
+import {getScopedConvertedReport} from '../sale/scopedSaleReport';
+import {scopedWeeklyRanks} from '../sale/scopedSaleModel.js';
+import {daysInMonth,fullWeekRange,todayInBangkok} from './models/salesDashboardModel.js';
 
 // Backend đã có /api/sales/weekly-ranks: dữ liệu Pancake gốc, xếp theo thứ Hai–Chủ Nhật.
 // Chìa khoá là ngày thứ Hai; tuần giao tháng có thể có ngày bắt đầu ở tháng trước.
-export async function fetchWeeklyRanks(month, employeeId, team, signal) {
+export async function fetchWeeklyRanks(month, employeeId, team, signal, systemIds) {
+  if (systemIds !== undefined) {
+    const today=todayInBangkok();
+    const first=month+'-01';
+    if(first>today)return {};
+    const last=month+'-'+String(daysInMonth(month)).padStart(2,'0');
+    const start=fullWeekRange(first).startDate;
+    const end=fullWeekRange(last).endDate;
+    const report=await getScopedConvertedReport(start,end<today?end:today,team==='sale'?'assign':'marketer',systemIds,signal);
+    return scopedWeeklyRanks(report,employeeId,team);
+  }
   const { data } = await api.get('/sales/weekly-ranks', {
     params: { month, employeeId, team }, signal, timeout: 60000,
   });

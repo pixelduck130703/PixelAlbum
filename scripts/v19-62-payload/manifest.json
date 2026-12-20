@@ -1,0 +1,71 @@
+{
+  "version": "19.62",
+  "basedOn": "3baf133cc68b04bf1a95942b5a1e07ba0748e749",
+  "entries": [
+    {
+      "path": "src/features/goals/GoalsDashboard.jsx",
+      "beforeSha256": "a678196f49aeaed4c35dfca73744f1a90896e721741d23b266ee256beed8398e",
+      "afterSha256": "47a69d62bde7c5332fb7bb981114f193c09165ff56552ee682950c64fa338ae8"
+    },
+    {
+      "path": "src/features/sale/SaleTargetManager.jsx",
+      "beforeSha256": "7becefa1c612a7eb86cd34bd0f1303872b25dfe0213e349aa531d8b28deb5da9",
+      "afterSha256": "f65b9aecbeda9f4b57666470ce9706d18ef0b22d85209bcdcb693044e32dec1c"
+    },
+    {
+      "path": "src/features/sale/saleMarketingAdapter.js",
+      "beforeSha256": "9c895ad120977ae4ab2729d55cff5029af3874bb795e0544ad68151407741bbd",
+      "afterSha256": "80705cdf47574d5c85b572821adefd2f8e2292990c3bfba2cc53fa2d9b414fcd"
+    },
+    {
+      "path": "src/features/sale/saleMarketingModel.js",
+      "beforeSha256": "a14cc6ac81a0d40f2249998a755456a9293cd2771c944ee5977dd3801353c171",
+      "afterSha256": "ed5ac717036bd146bc96f95fe5e1e5868984fb0792aa38021950da80dfb90b94"
+    },
+    {
+      "path": "src/features/sale/tests/saleMarketingModel.test.js",
+      "beforeSha256": "12f5fa02cb210046fdca7e55b82d0d3b5e329e48d2aceddff96ea1272d7c9864",
+      "afterSha256": "1293a70242e770c695d50586977bd9713d8cd0b0825a762661ff3ec36e03b5df"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.css",
+      "beforeSha256": "9f773cdbad0b677d53b56a380549d0e1f9646c6038aab8116e4d12a4278d807e",
+      "afterSha256": "65285385d2c31b0716020ccd857395363c3ffd7d48854c6cba01460234ff0b40"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "beforeSha256": "29ecca4397155113ac56c11050f11e4f385c6adaa3f8f85b7dc17515d11a4d88",
+      "afterSha256": "6cc7ec1b0ba1096f967a3c78f79bb5877364298679f59aebce1da4ce9b403655"
+    },
+    {
+      "path": "src/features/sales/components/EmployeeSearch.jsx",
+      "beforeSha256": "abb691e8a08e88334b16e86fc253960eed3071c05c1f47a849ea560009e5f6dc",
+      "afterSha256": "1225723286d97ee2421356a76291718230bb48d48ed9c6bd635402afa91a6688"
+    },
+    {
+      "path": "src/features/sales/components/EmployeeTargetManager.jsx",
+      "beforeSha256": "6de74e0a661cd52a877528f70ee2ce50fa9f96effc93795c03a104a9f5b04307",
+      "afterSha256": "f10c2b7b6fe62e77ca966294cd6d10a6b7ec80a23e9bc45b8b40678be8663113"
+    },
+    {
+      "path": "src/features/sales/components/SalesRanking.jsx",
+      "beforeSha256": "a1a7f1af02f3336ba2412c3e474936d11d1710c0d43dfd8741b755509805aa30",
+      "afterSha256": "2f7e2e95632f161288b316ee4ba2548a42bda6b2a4b4b0c9660590c7c35d2a97"
+    },
+    {
+      "path": "src/features/sales/realSalesAdapter.js",
+      "beforeSha256": "3eb4390b57aa0b5d3631501787947d471ad04f751eeaaad25e52cb08b069a4b9",
+      "afterSha256": "d8201305a0ccfda611904870b0c10aee3126aee7200f6332272c0ce343c0acbc"
+    },
+    {
+      "path": "src/features/sales/models/employeeCoverage.js",
+      "beforeSha256": null,
+      "afterSha256": "03064d31d80dbd745481b8856b69070f55af16b7d27a96a4e0d3f3bf874ed1f7"
+    },
+    {
+      "path": "src/features/sales/tests/employeeCoverage.test.js",
+      "beforeSha256": null,
+      "afterSha256": "f5f5f7b232a7b2d63e05f87ad2208a1b3cccabf1ba9da3bdfea7bd992bd754c9"
+    }
+  ]
+}

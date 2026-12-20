@@ -1,3 +1,4 @@
+import { hasSalesActivity } from '../sales/models/employeeCoverage.js';
 // Giữ chính xác loại chỉ số Pancake đang hiển thị; không trộn Tiền hàng và Doanh số.
 export function convertSaleReport(report) {
   if (!report || !Array.isArray(report.rows) || !Array.isArray(report.employeeDaily)) {
@@ -23,7 +24,7 @@ export function convertSaleReport(report) {
 }
 
 export function saleEmployeesFromReport(converted) {
-  return converted.rows.filter((row) => row.revenueThb > 0).map(({ employeeId, name, avatarUrl }) => ({ id: employeeId, name, avatarUrl: avatarUrl || null }));
+  return converted.rows.filter((row) => hasSalesActivity(row)).map(({ employeeId, name, avatarUrl }) => ({ id: employeeId, name, avatarUrl: avatarUrl || null }));
 }
 
 export function saleRankingWithTargets(converted, targets = {}, month = '') {

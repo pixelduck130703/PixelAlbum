@@ -1,7 +1,9 @@
+import { getScopedConvertedReport } from './scopedSaleReport';
 import { dailyRanksFromReport } from '../sales/models/dailyRankFromReport';
 import { fetchSaleReport, fetchSaleTargets, saveSaleTargets } from './saleService';
 import { todayInBangkok, daysInMonth } from '../sales/models/salesDashboardModel';
 import { fetchSalesEmployees } from '../../services/salesService';
+import { summarizeEmployeeTargets } from '../sales/models/employeeCoverage.js';
 import { convertSaleReport, saleEmployeesFromReport, saleRankingWithTargets } from './saleMarketingModel';
 
 function endOfMonth(month) {
@@ -14,7 +16,7 @@ function periodOf(month) {
   return { start, end, future: start > end };
 }
 async function getSale(start, end, warehouseId, signal) {
-  return convertSaleReport(await fetchSaleReport(start, end, 'assign', warehouseId, signal, '1', 'inserted_at'));
+  return getScopedConvertedReport(start,end,'assign',warehouseId,signal);
 }
 // Lọc kho đúng như Marketing: kho lọc danh sách người; doanh số cá nhân toàn shop.
 export async function fetchSaleMarketingEmployees(warehouseId, month, signal, customStart, customEnd) {
@@ -38,8 +40,8 @@ export async function fetchSaleMarketingEmployees(warehouseId, month, signal, cu
   }
 }
 
-export async function fetchSaleMarketingRanking(start, end, signal) {
-  const converted = await getSale(start, end, '', signal);
+export async function fetchSaleMarketingRanking(start, end, signal, systemIds) {
+  const converted = await getSale(start, end, systemIds === undefined ? '' : systemIds, signal);
   const month = start.slice(0, 7) === end.slice(0, 7) ? start.slice(0, 7) : '';
   let targets = {};
   let targetError = false;
@@ -52,15 +54,16 @@ export async function fetchSaleMarketingRanking(start, end, signal) {
   }
   return {
     rows: saleRankingWithTargets(converted, targets, month),
+    ...summarizeEmployeeTargets(month ? [targets] : [], month ? [month] : []),
     updatedAt: converted.updatedAt, targetError,
     measureLabel: converted.measureLabel,
   };
 }
 
-export async function fetchSaleMarketingDaily(month, employeeId, signal) {
+export async function fetchSaleMarketingDaily(month, employeeId, signal, systemIds) {
   const period = periodOf(month);
   if (period.future) return { rows: [], updatedAt: null, measureLabel: 'Doanh số' };
-  const converted = await getSale(period.start, period.end, '', signal);
+  const converted = await getSale(period.start, period.end, systemIds === undefined ? '' : systemIds, signal);
   return {
     rows: converted.employeeDaily.filter((row) => row.employeeId === employeeId),
     dailyRanks: dailyRanksFromReport(converted, employeeId, 'sale'),

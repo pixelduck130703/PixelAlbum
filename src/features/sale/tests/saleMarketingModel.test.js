@@ -24,9 +24,10 @@ test('Thiếu phí vận chuyển thì báo lỗi, không dùng price làm doanh
   const missing={...report,rows:report.rows.map(r=>({...r,salesThb:null}))};
   assert.throws(()=>convertSaleReport(missing),/shipping_fee|Doanh số/);
 });
-test('Danh sách nhân viên Sale chỉ chọn người có số liệu dương',()=>{
-  const names=saleEmployeesFromReport(convertSaleReport(report));
-  assert.deepEqual(names,[{id:'staff1',name:'Sale A'},{id:'__unassigned__',name:'Chưa phân công'}]);
+test('Danh sách nhân viên Sale nhận người có đơn dù doanh số bằng 0, giữ nhóm chưa phân công hiện có',()=>{
+  const withOrder={...report,rows:report.rows.map(r=>r.employeeId==='staff2'?{...r,orders:1}:r)};
+  const names=saleEmployeesFromReport(convertSaleReport(withOrder));
+  assert.deepEqual(names,[{id:'staff1',name:'Sale A',avatarUrl:null},{id:'__unassigned__',name:'Chưa phân công',avatarUrl:null},{id:'staff2',name:'Sale B',avatarUrl:null}]);
 });
 test('Mục tiêu Sale nhận từ bảng Sale riêng, không lấy mục tiêu Marketing',()=>{
   const month='2026-11';

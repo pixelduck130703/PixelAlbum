@@ -1,0 +1,62 @@
+/* V19.64 — system filters belong inside each report, aligned with existing fields. */
+.sd-root .sd-ranking-filters.sd-local-system-filters,
+.sd-root .wh-filters.sd-local-system-filters {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+}
+.sd-root .sd-filterbar.sd-local-system-filters {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+.sd-root .sd-filterbar.sd-local-system-filters > .sd-status {
+  grid-column: 1 / -1;
+}
+.sd-root .sd-target-manager .sd-target-toolbar.sd-local-system-filters {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: start !important;
+}
+.sd-root .sd-local-system-filters > :is(.sd-field, .wh-field) {
+  min-width: 0;
+}
+.sd-root .sd-local-system-filters select {
+  cursor: pointer;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+@media (min-width: 1301px) {
+  .sd-root .sd-filterbar.sd-local-system-filters {
+    grid-template-columns: minmax(130px,.9fr) minmax(145px,1fr) minmax(145px,1.1fr) minmax(190px,1.3fr) minmax(155px,1fr) minmax(120px,.8fr) minmax(145px,.9fr);
+    align-items: end;
+  }
+  .sd-root .sd-filterbar.sd-local-system-filters > .sd-status { grid-column: auto; }
+}
+@media (max-width: 1150px) {
+  .sd-root .sd-target-manager .sd-target-toolbar.sd-local-system-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .sd-root .sd-target-manager .sd-target-toolbar.sd-local-system-filters > .sd-field:last-child {
+    grid-column: auto !important;
+  }
+}
+@media (max-width: 900px) {
+  .sd-root .sd-ranking-filters.sd-local-system-filters,
+  .sd-root .wh-filters.sd-local-system-filters,
+  .sd-root .sd-filterbar.sd-local-system-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sd-root .sd-ranking-filters.sd-local-system-filters > .sd-field:last-of-type {
+    grid-column: auto;
+  }
+}
+@media (max-width: 720px) {
+  .sd-root .sd-target-manager .sd-target-toolbar.sd-local-system-filters {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+@media (max-width: 479px) {
+  .sd-root .sd-ranking-filters.sd-local-system-filters,
+  .sd-root .wh-filters.sd-local-system-filters,
+  .sd-root .sd-filterbar.sd-local-system-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

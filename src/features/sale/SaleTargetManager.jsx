@@ -1,13 +1,16 @@
+import {resolveSystemWarehouseIds,systemWarehouseOptions,systemWarehouseChoice} from '../dashboard-shared/systemScope.js';
+import {fetchSaleMarketingEmployees} from './saleMarketingAdapter';
 import { useEffect, useMemo, useState } from 'react';
 import EmployeeTargetManager from '../sales/components/EmployeeTargetManager';
 import { fetchSalesEmployees, fetchSalesWarehouses, salesErrorMessage } from '../../services/salesService';
 import './SaleDashboard.css';
 import { fetchSaleReport, fetchSaleTargets, saveSaleTargets } from './saleService';
 import { todayInBangkok } from '../sales/models/salesDashboardModel';
+import { hasSalesActivity, mergeEmployeeRoster } from '../sales/models/employeeCoverage.js';
 
 // Quản lý mục tiêu Sale ngay trong tab Sale, lưu ở bảng PostgreSQL riêng.
 // Không dựa vào tên chứa "Sale" vì nhân viên có thể đặt tên bất kỳ.
-export default function SaleTargetManager({ month, onMonthChange, rate, refresh, onSaved }) {
+export default function SaleTargetManager({ month, onMonthChange, rate, refresh, onSaved, system='all', onSystemChange }) {
   const today = todayInBangkok();
   const [roster, setRoster] = useState([]);
   const [activeIds, setActiveIds] = useState([]);
@@ -15,17 +18,31 @@ export default function SaleTargetManager({ month, onMonthChange, rate, refresh,
   const [state, setState] = useState({month:'',targets:null,canEdit:false,error:''});
   const [loadError, setLoadError] = useState('');
   const [warehouse, setWarehouse] = useState('');
-  const [warehouses, setWarehouses] = useState([{id:'',name:'Tất cả cơ sở'}]);
+  const [rawWarehouses,setRawWarehouses]=useState([]);
+  const [warehouseReady,setWarehouseReady]=useState(false);
+  const systemIds=useMemo(()=>resolveSystemWarehouseIds(rawWarehouses,system),[rawWarehouses,system]);
+  const warehouses=useMemo(()=>[{id:'',name:'Tất cả cơ sở'},...systemWarehouseOptions(rawWarehouses,system)],[rawWarehouses,system]);
+  const warehouseId=systemWarehouseChoice(warehouse,warehouses);
+  const employeeWarehouseScope=warehouseId||systemIds||'';
   const maxMonth = today.slice(0,7);
   useEffect(() => {
     let disposed=false;const controller=new AbortController();
     fetchSalesWarehouses(controller.signal)
-      .then(items=>{if(!disposed)setWarehouses([{id:'',name:'Tất cả cơ sở'},...items])}).catch(()=>{});
+      .then(items=>{if(!disposed){setRawWarehouses(items);setWarehouseReady(true);}}).catch(e=>{if(!disposed)setLoadError(salesErrorMessage(e));});
     return ()=>{disposed=true;controller.abort()};
   },[refresh]);
   useEffect(()=>{
     const controller=new AbortController();
     setLoadError('');
+    setRoster([]);setActiveIds([]);
+    if(system!=='all') {
+      if(!warehouseReady)return ()=>controller.abort();
+      if(systemIds===null){setLoadError('Không xác định đủ mã kho của hệ thống '+system);return ()=>controller.abort();}
+      fetchSaleMarketingEmployees(employeeWarehouseScope,month,controller.signal).then(items=>{
+        if(!controller.signal.aborted){setRoster(mergeEmployeeRoster(items));setActiveIds(items.map(p=>p.id));}
+      }).catch(e=>{if(!controller.signal.aborted)setLoadError(salesErrorMessage(e));});
+      return ()=>controller.abort();
+    }
     const start=`${month}-01`;
     const end=month>maxMonth ? null : month===maxMonth ? today : `${month}-${String(new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate()).padStart(2,'0')}`;
     if(!end) {setRoster([]);setActiveIds([]);return ()=>controller.abort()}
@@ -42,19 +59,11 @@ export default function SaleTargetManager({ month, onMonthChange, rate, refresh,
       }
       const report=reportResult.value;
       // Lấy đủ nhân viên Sale từ dữ liệu phân công, không phụ thuộc nhân viên Marketing.
-      const people=new Map(employees.map(person=>[person.id,person]));
-      for (const row of report.rows) {
-        if (row.employeeId && row.employeeId !== '__unassigned__') {
-          const existing = people.get(row.employeeId);
-          if (!existing) people.set(row.employeeId, { id: row.employeeId, name: row.name, avatarUrl: row.avatarUrl || null });
-          else if (!existing.avatarUrl && row.avatarUrl) people.set(row.employeeId, { ...existing, avatarUrl: row.avatarUrl });
-        }
-      }
-      setRoster([...people.values()]);
-      setActiveIds(report.rows.filter(row=>row.revenueThb>0).map(row=>row.employeeId));
+      setRoster(mergeEmployeeRoster(employees, report.rows));
+      setActiveIds(report.rows.filter(hasSalesActivity).map(row=>row.employeeId));
     });
     return ()=>controller.abort();
-  },[month,maxMonth,today,warehouse,refresh]);
+  },[month,maxMonth,today,warehouse,refresh,system,systemIds,warehouseReady,employeeWarehouseScope]);
   useEffect(()=>{
     const controller=new AbortController();
     fetchSaleTargets(month,controller.signal)
@@ -76,11 +85,11 @@ export default function SaleTargetManager({ month, onMonthChange, rate, refresh,
   return <div className="sa-goal-admin">
     <div className="sa-goal-admin-tools">
       <strong>Quản lý mục tiêu Sale</strong>
-      <label><input type="checkbox" checked={all} onChange={event=>setAll(event.target.checked)}/> Hiện cả nhân viên chưa có đơn</label>
+      <label><input type="checkbox" disabled={system!=='all'} checked={all} onChange={event=>setAll(event.target.checked)}/> Hiện cả nhân viên chưa có đơn</label>
     </div>
     {loadError && <p className="sa-alert" role="alert">Không tải được nhân viên Sale: {loadError}</p>}
-    <EmployeeTargetManager key="sale-target-manager" employees={employees} month={month} onMonthChange={onMonthChange}
-      warehouseId={warehouse} warehouseOptions={warehouses} onWarehouseChange={setWarehouse}
+    <EmployeeTargetManager key="sale-target-manager" employees={employees} system={system} onSystemChange={onSystemChange} searchEmployees={!warehouseId || all ? roster : employees} month={month} onMonthChange={onMonthChange}
+      warehouseId={warehouseId} warehouseOptions={warehouses} onWarehouseChange={setWarehouse}
       targets={state.month===month?state.targets:null} legacyTargets={{}}
       error={state.month===month?state.error:''}
       canEdit={state.month===month&&state.canEdit&&!state.error} onSave={saveTargets} rate={rate}/>

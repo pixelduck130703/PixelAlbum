@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import EmployeeSearch from './components/EmployeeSearch';
 import SalesRanking from './components/SalesRanking';
 import DayOrdersDrawer from './components/DayOrdersDrawer';
@@ -27,7 +28,10 @@ import DashboardHeader from '../dashboard-shared/DashboardHeader';
 import DashboardErrorDialog from '../dashboard-shared/DashboardErrorDialog';
 import AnimatedNumber, { AnimatedProgressFill, useRevealOnView } from '../dashboard-shared/AnimatedNumber';
 import { fetchSaleMarketingEmployees, fetchSaleMarketingRanking, fetchSaleMarketingDaily, fetchSaleMarketingTargets } from '../sale/saleMarketingAdapter';
-import { fetchMarketingRealSalesDaily, fetchMarketingRealSalesRanking } from './realSalesAdapter';
+import { fetchMarketingRealSalesDaily, fetchMarketingRealSalesRanking, fetchMarketingRealSalesEmployees } from './realSalesAdapter';
+import DashboardSystemFilter from '../dashboard-shared/DashboardSystem';
+import {resolveSystemWarehouseIds,systemWarehouseOptions,systemWarehouseChoice,scopedTemporaryEmployeeId} from '../dashboard-shared/systemScope.js';
+import { eligibleEmployees, mergeEmployeeRoster, summarizeEmployeeTargets } from './models/employeeCoverage.js';
 
 const vi = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 const rateFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
@@ -88,83 +92,33 @@ function StatsRow({ title, left, right, tone = '' }) {
 }
 
 export default function SalesDashboard({ team = 'marketing' }) {
-  const isSale = team === 'sale';
-  const personFiltersKey = isSale ? 'pixelalbum-sale-personal-filters-v1' : SALES_FILTER_KEYS.personal;
-  const today = todayInBangkok();
-  const [initialFilters] = useState(() => readPersonalFilters(today, isSale ? {getItem: () => localStorage.getItem('pixelalbum-sale-personal-filters-v1')} : undefined));
-  const [month, setMonth] = useState(() => {
-    try { const value=new URLSearchParams(window.location.search).get('goalMonth'); return value&&/^20\d{2}-(0[1-9]|1[0-2])$/.test(value)?value:initialFilters.month; }
-    catch { return initialFilters.month; }
-  });
-  const [chosenEmployee, setEmployee] = useState(initialFilters.chosenEmployee);
-  const [warehouseChoice, setWarehouseChoice] = useState(initialFilters.warehouseChoice);
+  const [overlayParent, setOverlayParent] = useState(null);
+  const [personalSystem, setPersonalSystem] = useState('all');
+  const [rankingSystem, setRankingSystem] = useState('all');
+  // View mode and expanded state belong to the ranking, not to its selected system.
+  const [rankingView, setRankingView] = useState('list');
+  const [rankingExpanded, setRankingExpanded] = useState(false);
   const [warehouseState, setWarehouseState] = useState({ items: [], error: '', loaded: false });
-  const [targetState, setTargetState] = useState({ month: '', targets: null, canEdit: false, error: '' });
-  const targetRequest = useRef(null);
-  const dailyTableScrollRef = useRef(null);
-  const lastDailyAutoScrollKey = useRef('');
   const [refresh, setRefresh] = useState(0);
-  const [employeeState, setEmployeeState] = useState({ scope: '', items: [], error: '', version: -1 });
-  const [activeSalesState, setActiveSalesState] = useState({ month: '', ids: null, error: '', version: -1 });
-  const [salesState, setSalesState] = useState({ key: '', requestKey: '', rows: [], error: '', updatedAt: null, measureLabel: 'Doanh số' });
-  const [adjacentState, setAdjacentState] = useState({ key: '', rows: [], previous: false, next: false, error: '' });
-  const [weeklyRanksState, setWeeklyRanksState] = useState({ key: '', ranks: {}, error: '' });
   const [exchange, setExchange] = useState(null);
   const [fxRetry, setFxRetry] = useState(0);
   const [rankingConnectionError, setRankingConnectionError] = useState('');
   const onRankingErrorChange = useCallback((value) => { setRankingConnectionError((previous) => previous === value ? previous : value); }, []);
-  const [selectedDay, setSelectedDay] = useState('');
   const [selectedRateMode, setSelectedRateMode] = useState(storedRateMode);
   const [customRateInput, setCustomRateInput] = useState(storedCustomRate);
-  const [temporaryRevenue, setTemporaryRevenue] = useState({ scope: '', entries: {} });
-  const [revenueDrafts, setRevenueDrafts] = useState({ scope: '', values: {} });
-  const [editingRevenueScope, setEditingRevenueScope] = useState('');
-  const [temporaryNotice, setTemporaryNotice] = useState(null);
-  const warehouseOptions = [{ id: '', name: 'Tất cả các cơ sở' }, ...warehouseState.items];
-  const warehouseId = resolveWarehouseChoice(warehouseChoice, warehouseOptions);
-  const lookupMonth = month > today.slice(0, 7) ? today.slice(0, 7) : month;
-  const scope = warehouseId === null ? '' : warehouseId ? `${warehouseId}:${lookupMonth}` : 'all';
-  const employees = employeeState.scope === scope ? employeeState.items : [];
-  // Danh sách kho (và phần đặt mục tiêu) vẫn giữ dữ liệu gốc từ Pancake.
-  // Riêng bộ lọc nhân viên chỉ cho chọn người có doanh thu DƯƠNG trong tháng báo cáo.
-  const activeIds = activeSalesState.month === month ? activeSalesState.ids : null;
-  const activeReady = activeSalesState.month === month && activeSalesState.version === refresh;
-  const activeError = activeReady ? activeSalesState.error : '';
-  const selectableEmployees = useMemo(() => {
-    if (activeIds === null) return [];
-    const ids = new Set(activeIds);
-    return employees.filter((person) => ids.has(person.id));
-  }, [employees, activeIds]);
-  const employee = (warehouseChoice === null || warehouseChoice === warehouseId) && selectableEmployees.some((u) => u.id === chosenEmployee) ? chosenEmployee : '';
-  const listReady = warehouseId !== null && employeeState.scope === scope && employeeState.version === refresh;
-  const noEmployees = listReady && activeReady && !employeeState.error && !activeError && !selectableEmployees.length;
-  const key = `${isSale ? 'sale:' : ''}${employee}:${month}`;
-  const monthTargets = targetState.month === month ? targetState.targets : null;
-  const targetError = targetState.month === month ? targetState.error : '';
-  const targetVnd = monthTargets && employee ? getEmployeeTarget(monthTargets, employee, month) : null;
-  const hasGoal = targetVnd > 0;
-  const noGoal = Boolean(monthTargets && employee && !hasGoal);
-  const goalLabel = hasGoal ? vnd(targetVnd) : noGoal ? 'Chưa đặt' : '—';
   const liveRate = Number(exchange?.rate);
   const hasLiveRate = Number.isFinite(liveRate) && liveRate > 0;
   const parsedCustomRate = Number(String(customRateInput).trim().replace(',', '.'));
   const hasCustomRate = Number.isFinite(parsedCustomRate) && parsedCustomRate > 0 && parsedCustomRate <= 1000000;
   const rate = selectedRateMode === '780' ? 780 : selectedRateMode === 'online' && hasLiveRate ? liveRate : selectedRateMode === 'custom' && hasCustomRate ? parsedCustomRate : 750;
   const onlineRateOffline = selectedRateMode === 'online' && !hasLiveRate;
-  const requestKey = `${key}:${refresh}`;
-  const ready = Boolean(employee) && salesState.requestKey === requestKey && !salesState.error;
-  const hasCurrentData = Boolean(employee) && salesState.key === key && !salesState.error;
-  const canEditTemporaryRevenue = Boolean(employee && hasCurrentData && targetState.month === month && targetState.canEdit && !targetError);
-  const isEditingRevenue = canEditTemporaryRevenue && editingRevenueScope === key;
-  const storedOverrides = canEditTemporaryRevenue && temporaryRevenue.scope === key ? temporaryRevenue.entries : {};
-  const currentDrafts = revenueDrafts.scope === key ? revenueDrafts.values : {};
-  const adjustedDates = Object.keys(storedOverrides).length;
-  const error = (listReady ? employeeState.error : '') || activeError || (salesState.requestKey === requestKey ? salesState.error : '');
-  const loading = !error && !noEmployees && (warehouseId === null ? !warehouseState.loaded && !warehouseState.error : !listReady || !activeReady || (!!employee && !ready));
 
-  useEffect(() => {
-    saveSalesFilters(personFiltersKey, { month, warehouseChoice, chosenEmployee });
-  }, [month, warehouseChoice, chosenEmployee, personFiltersKey]);
+  const rankIds = useMemo(() => resolveSystemWarehouseIds(warehouseState.items, rankingSystem), [warehouseState.items, rankingSystem]);
+  const rankWarehouseOptions = useMemo(() => [{ id: '', name: 'Tất cả các cơ sở' }, ...systemWarehouseOptions(warehouseState.items, rankingSystem)], [warehouseState.items, rankingSystem]);
+  const changeRankingSystem = useCallback((value) => {
+    setRankingConnectionError('');
+    setRankingSystem(value);
+  }, []);
 
   useEffect(() => {
     try { localStorage.setItem(RATE_MODE_KEY, selectedRateMode); } catch { /* private browsing */ }
@@ -175,20 +129,6 @@ export default function SalesDashboard({ team = 'marketing' }) {
       if (hasCustomRate) localStorage.setItem(RATE_CUSTOM_KEY, String(parsedCustomRate));
     } catch { /* private browsing */ }
   }, [customRateInput, hasCustomRate, parsedCustomRate]);
-
-  // Các điều chỉnh là dữ liệu riêng tại trình duyệt, tách theo nhân viên/tháng.
-  // Đọc lại khi thay nhân viên hoặc tháng; không ghi vào API/backend.
-  useEffect(() => {
-    const [employeeId, selectedMonth] = [employee, month];
-    const localEmployeeId = isSale ? `sale-assign-${employeeId}` : employeeId;
-    const load = () => setTemporaryRevenue({ scope: key, entries: readTemporaryRevenue(localEmployeeId, selectedMonth) });
-    load();
-    const onStorage = (event) => {
-      if (event.key === temporaryRevenueStorageKey(localEmployeeId, selectedMonth)) load();
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, [key, employee, month, isSale]);
 
   useEffect(() => {
     const timer = setInterval(() => setRefresh((n) => n + 1), 60 * 1000);
@@ -207,42 +147,166 @@ export default function SalesDashboard({ team = 'marketing' }) {
   }, [refresh]);
 
   useEffect(() => {
+    const controller = new AbortController();
+    fetchExchangeRate(controller.signal).then((result) => {
+      if (!controller.signal.aborted) setExchange(result);
+    }).catch(() => {
+      if (!controller.signal.aborted) setExchange((previous) => previous ? { ...previous, stale: true } : { unavailable: true });
+    });
+    return () => controller.abort();
+  }, [refresh, fxRetry]);
+
+  return <main className="sd-root" ref={setOverlayParent}>
+    <DashboardHeader active={team}/>
+    <div className="sd-shell">
+      <SalesDashboardContent key={team + ':personal:' + personalSystem}
+        team={team} system={personalSystem} onSystemChange={setPersonalSystem} overlayParent={overlayParent}
+        warehouseState={warehouseState} refresh={refresh} setRefresh={setRefresh}
+        exchange={exchange} setFxRetry={setFxRetry} rankingConnectionError={rankingConnectionError} setRankingConnectionError={setRankingConnectionError}
+        selectedRateMode={selectedRateMode} setSelectedRateMode={setSelectedRateMode} customRateInput={customRateInput} setCustomRateInput={setCustomRateInput}
+        rate={rate} hasLiveRate={hasLiveRate} hasCustomRate={hasCustomRate} onlineRateOffline={onlineRateOffline}/>
+      <SalesRanking key={team + ':ranking:' + rankingSystem} team={team}
+        warehouseOptions={rankWarehouseOptions} system={rankingSystem} systemIds={rankIds}
+        warehousesReady={warehouseState.loaded} refresh={refresh} rate={rate} onErrorChange={onRankingErrorChange}
+        onSystemChange={changeRankingSystem} viewMode={rankingView} setViewMode={setRankingView}
+        expanded={rankingExpanded} setExpanded={setRankingExpanded}/>
+    </div>
+    <button type="button" className="sd-scroll-top-v1959" aria-label="Cuộn lên đầu trang" title="Lên đầu trang" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6M12 8v12"/></svg>
+    </button>
+  </main>;
+}
+
+function SalesDashboardContent({ team, system, onSystemChange, overlayParent, warehouseState, refresh, setRefresh, exchange, setFxRetry, rankingConnectionError, setRankingConnectionError, selectedRateMode, setSelectedRateMode, customRateInput, setCustomRateInput, rate, hasLiveRate, hasCustomRate, onlineRateOffline }) {
+  const isSale = team === 'sale';
+  const basePersonFiltersKey = isSale ? 'pixelalbum-sale-personal-filters-v1' : SALES_FILTER_KEYS.personal;
+  const personFiltersKey = basePersonFiltersKey+':system-v1:'+system;
+  const today = todayInBangkok();
+  const [initialFilters] = useState(() => readPersonalFilters(today, {getItem: () => {
+    const saved=JSON.parse(localStorage.getItem(personFiltersKey)||'null');
+    const previous=JSON.parse(localStorage.getItem(basePersonFiltersKey)||'{}');
+    const date=JSON.parse(localStorage.getItem(basePersonFiltersKey+':system-date')||'{}');
+    return JSON.stringify({...{warehouseChoice:'',chosenEmployee:''},...saved,month:date?.month||saved?.month||previous?.month});
+  }}));
+  const [month, setMonth] = useState(() => {
+    try { const value=new URLSearchParams(window.location.search).get('goalMonth'); return value&&/^20\d{2}-(0[1-9]|1[0-2])$/.test(value)?value:initialFilters.month; }
+    catch { return initialFilters.month; }
+  });
+  const [chosenEmployee, setEmployee] = useState(initialFilters.chosenEmployee);
+  const [warehouseChoice, setWarehouseChoice] = useState(initialFilters.warehouseChoice ?? '');
+  const [targetState, setTargetState] = useState({ month: '', targets: null, canEdit: false, error: '' });
+  const targetRequest = useRef(null);
+  const dailyTableScrollRef = useRef(null);
+  const lastDailyAutoScrollKey = useRef('');
+  const [employeeState, setEmployeeState] = useState({ scope: '', items: [], error: '', version: -1 });
+  const [activeSalesState, setActiveSalesState] = useState({ month: '', rows: null, error: '', version: -1 });
+  const [salesState, setSalesState] = useState({ key: '', requestKey: '', rows: [], error: '', updatedAt: null, measureLabel: 'Doanh số' });
+  const [adjacentState, setAdjacentState] = useState({ key: '', rows: [], previous: false, next: false, error: '' });
+  const [weeklyRanksState, setWeeklyRanksState] = useState({ key: '', ranks: {}, error: '' });
+  const [selectedDay, setSelectedDay] = useState('');
+  const [temporaryRevenue, setTemporaryRevenue] = useState({ scope: '', entries: {} });
+  const [revenueDrafts, setRevenueDrafts] = useState({ scope: '', values: {} });
+  const [editingRevenueScope, setEditingRevenueScope] = useState('');
+  const [temporaryNotice, setTemporaryNotice] = useState(null);
+  const systemIds = useMemo(() => resolveSystemWarehouseIds(warehouseState.items,system),[warehouseState.items,system]);
+  const warehouseOptions = useMemo(() => [{ id: '', name: 'Tất cả các cơ sở' }, ...systemWarehouseOptions(warehouseState.items,system)],[warehouseState.items,system]);
+  const warehouseId = !warehouseState.loaded || systemIds === null ? null : systemWarehouseChoice(warehouseChoice,warehouseOptions);
+  const employeeWarehouseScope = warehouseId || systemIds || '';
+  const lookupMonth = month > today.slice(0, 7) ? today.slice(0, 7) : month;
+  const scope = warehouseId === null ? '' : warehouseId ? `${warehouseId}:${lookupMonth}` : 'all';
+  const employees = employeeState.scope === scope ? employeeState.items : [];
+  // V19.62: keep people with orders, sales or an assigned target. Searching
+  // may also find any actual roster member (no invented employee IDs).
+  const activeRows = activeSalesState.month === month ? activeSalesState.rows : null;
+  const activeReady = activeSalesState.month === month && activeSalesState.version === refresh;
+  const activeError = activeReady ? activeSalesState.error : '';
+  const searchableEmployees = useMemo(() => {
+    if (warehouseId === null || activeRows === null) return [];
+    return mergeEmployeeRoster(employees, activeRows, warehouseId === '', isSale);
+  }, [employees, activeRows, warehouseId, isSale]);
+  const selectableEmployees = useMemo(() => {
+    const targets = targetState.month === month ? targetState.targets : null;
+    const { targetEmployeeIds } = summarizeEmployeeTargets([targets || {}], [month]);
+    return eligibleEmployees(searchableEmployees, activeRows || [], targetEmployeeIds, [chosenEmployee]);
+  }, [searchableEmployees, activeRows, targetState, month, chosenEmployee]);
+  const employee = searchableEmployees.some((u) => u.id === chosenEmployee) ? chosenEmployee : '';
+  const listReady = warehouseId !== null && employeeState.scope === scope && employeeState.version === refresh;
+  const noEmployees = listReady && activeReady && !employeeState.error && !activeError && !searchableEmployees.length;
+  const key = `${isSale ? 'sale:' : ''}${employee}:${month}`;
+  const monthTargets = targetState.month === month ? targetState.targets : null;
+  const targetError = targetState.month === month ? targetState.error : '';
+  const targetVnd = monthTargets && employee ? getEmployeeTarget(monthTargets, employee, month) : null;
+  const hasGoal = targetVnd > 0;
+  const noGoal = Boolean(monthTargets && employee && !hasGoal);
+  const goalLabel = hasGoal ? vnd(targetVnd) : noGoal ? 'Chưa đặt' : '—';
+  const requestKey = `${key}:${refresh}`;
+  const ready = Boolean(employee) && salesState.requestKey === requestKey && !salesState.error;
+  const hasCurrentData = Boolean(employee) && salesState.key === key && !salesState.error;
+  const canEditTemporaryRevenue = Boolean(employee && hasCurrentData && targetState.month === month && targetState.canEdit && !targetError);
+  const isEditingRevenue = canEditTemporaryRevenue && editingRevenueScope === key;
+  const storedOverrides = canEditTemporaryRevenue && temporaryRevenue.scope === key ? temporaryRevenue.entries : {};
+  const currentDrafts = revenueDrafts.scope === key ? revenueDrafts.values : {};
+  const adjustedDates = Object.keys(storedOverrides).length;
+  const error = (listReady ? employeeState.error : '') || activeError || (salesState.requestKey === requestKey ? salesState.error : '');
+  const loading = !error && !noEmployees && (warehouseId === null ? !warehouseState.loaded && !warehouseState.error : !listReady || !activeReady || (!!employee && !ready));
+
+  useEffect(() => {
+    saveSalesFilters(personFiltersKey, { month, warehouseChoice, chosenEmployee });
+    saveSalesFilters(basePersonFiltersKey+':system-date',{month});
+  }, [month, warehouseChoice, chosenEmployee, personFiltersKey,basePersonFiltersKey]);
+
+  // Các điều chỉnh là dữ liệu riêng tại trình duyệt, tách theo nhân viên/tháng.
+  // Đọc lại khi thay nhân viên hoặc tháng; không ghi vào API/backend.
+  useEffect(() => {
+    const [employeeId, selectedMonth] = [employee, month];
+    const localEmployeeId = scopedTemporaryEmployeeId(employeeId,isSale,system);
+    const load = () => setTemporaryRevenue({ scope: key, entries: readTemporaryRevenue(localEmployeeId, selectedMonth) });
+    load();
+    const onStorage = (event) => {
+      if (event.key === temporaryRevenueStorageKey(localEmployeeId, selectedMonth)) load();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [key, employee, month, isSale, system]);
+
+  useEffect(() => {
     if (warehouseId === null) return;
     const controller = new AbortController();
-    (isSale ? fetchSaleMarketingEmployees : fetchSalesEmployees)(warehouseId, lookupMonth, controller.signal).then((items) => {
+    (isSale ? fetchSaleMarketingEmployees : fetchMarketingRealSalesEmployees)(employeeWarehouseScope, lookupMonth, controller.signal).then((items) => {
       if (!controller.signal.aborted) setEmployeeState({ scope, items, error: '', version: refresh });
     }).catch((e) => {
       if (!controller.signal.aborted) setEmployeeState({ scope, items: [], error: salesErrorMessage(e), version: refresh });
     });
     return () => controller.abort();
-  }, [warehouseId, lookupMonth, scope, refresh, isSale]);
+  }, [warehouseId, lookupMonth, scope, refresh, isSale, employeeWarehouseScope]);
 
   // Một truy vấn thống kê theo tháng, không kiểm tra từng nhân viên riêng lẻ.
   // /sales/ranking đã có sẵn từ V12 và trả revenueThb theo nhân viên trên tất cả các kho.
   useEffect(() => {
+    if (systemIds === null) return;
     if (month > today.slice(0, 7)) {
-      setActiveSalesState({ month, ids: [], error: '', version: refresh });
+      setActiveSalesState({ month, rows: [], error: '', version: refresh });
       return undefined;
     }
     const controller = new AbortController();
     const start = `${month}-01`;
     const last = `${month}-${String(daysInMonth(month)).padStart(2, '0')}`;
     const end = last < today ? last : today;
-    (isSale ? fetchSaleMarketingRanking : fetchMarketingRealSalesRanking)(start, end, controller.signal).then(({ rows }) => {
+    (isSale ? fetchSaleMarketingRanking : fetchMarketingRealSalesRanking)(start, end, controller.signal, systemIds).then(({ rows }) => {
       if (!controller.signal.aborted) {
-        setActiveSalesState({ month, ids: rows.filter((row) => row.revenueThb > 0).map((row) => row.employeeId), error: '', version: refresh });
+        setActiveSalesState({ month, rows, error: '', version: refresh });
       }
     }).catch((cause) => {
       if (!controller.signal.aborted) {
         // Nếu làm mới thất bại, giữ danh sách đã xác minh của cùng tháng, không hiện lại 316 tài khoản.
         setActiveSalesState((previous) => ({
-          month, ids: previous.month === month ? previous.ids : null,
+          month, rows: previous.month === month ? previous.rows : null,
           error: salesErrorMessage(cause), version: refresh,
         }));
       }
     });
     return () => controller.abort();
-  }, [month, today, refresh, isSale]);
+  }, [month, today, refresh, isSale, systemIds]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -256,25 +320,15 @@ export default function SalesDashboard({ team = 'marketing' }) {
   }, [month, refresh, isSale]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetchExchangeRate(controller.signal).then((result) => {
-      if (!controller.signal.aborted) setExchange(result);
-    }).catch(() => {
-      if (!controller.signal.aborted) setExchange((previous) => previous ? { ...previous, stale: true } : { unavailable: true });
-    });
-    return () => controller.abort();
-  }, [refresh, fxRetry]);
-
-  useEffect(() => {
     if (!employee) return;
     const controller = new AbortController();
-    (isSale ? fetchSaleMarketingDaily : fetchMarketingRealSalesDaily)(month, employee, controller.signal).then((result) => {
+    (isSale ? fetchSaleMarketingDaily : fetchMarketingRealSalesDaily)(month, employee, controller.signal, systemIds).then((result) => {
       if (!controller.signal.aborted) setSalesState({ key, requestKey, rows: result.rows, dailyRanks: result.dailyRanks || {}, error: '', updatedAt: result.updatedAt, measureLabel: result.measureLabel || 'Doanh số' });
     }).catch((e) => {
       if (!controller.signal.aborted) setSalesState({ key, requestKey, rows: [], error: salesErrorMessage(e), updatedAt: null });
     });
     return () => controller.abort();
-  }, [month, employee, key, requestKey, isSale]);
+  }, [month, employee, key, requestKey, isSale, systemIds]);
 
   // Chỉ tải hai tháng giáp ranh khi tuần đầu/cuối thực sự kéo qua tháng đó.
   // Không thêm các ngày ngoài tháng vào bảng, tổng tháng hay biểu đồ.
@@ -292,11 +346,11 @@ export default function SalesDashboard({ team = 'marketing' }) {
     const adjacentKey = requestKey;
     const loadMonth = async (neighborMonth, start, end) => {
       if (start > today) return [];
-      const result = await (isSale ? fetchSaleMarketingDaily : fetchMarketingRealSalesDaily)(neighborMonth, employee, controller.signal);
+      const result = await (isSale ? fetchSaleMarketingDaily : fetchMarketingRealSalesDaily)(neighborMonth, employee, controller.signal, systemIds);
       const fullRows = buildRows(neighborMonth, result.rows);
       // Số chỉnh tạm trong tháng liền kề chỉ hiển thị với người có quyền chỉnh tạm.
       const overrides = canEditTemporaryRevenue
-        ? readTemporaryRevenue(isSale ? `sale-assign-${employee}` : employee, neighborMonth)
+        ? readTemporaryRevenue(scopedTemporaryEmployeeId(employee,isSale,system), neighborMonth)
         : {};
       return applyTemporaryRevenue(fullRows, overrides, today).filter((row) => row.date >= start && row.date <= end);
     };
@@ -319,7 +373,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
       });
     });
     return () => controller.abort();
-  }, [employee, hasCurrentData, requestKey, month, isSale, today, canEditTemporaryRevenue]);
+  }, [employee, hasCurrentData, requestKey, month, isSale, today, canEditTemporaryRevenue, systemIds, system]);
 
   // V19.57: hạng ngày đồng bộ trực tiếp từ dữ liệu sale-report của biểu đồ.
 
@@ -328,7 +382,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
   useEffect(() => {
     if (!employee || !hasCurrentData) return undefined;
     const controller = new AbortController();
-    fetchWeeklyRanks(month, employee, isSale ? 'sale' : 'marketing', controller.signal)
+    fetchWeeklyRanks(month, employee, isSale ? 'sale' : 'marketing', controller.signal, systemIds)
       .then((ranks) => {
         if (!controller.signal.aborted) setWeeklyRanksState({ key: requestKey, ranks, error: '' });
       })
@@ -336,7 +390,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
         if (!controller.signal.aborted) setWeeklyRanksState({ key: requestKey, ranks: {}, error: salesErrorMessage(cause) });
       });
     return () => controller.abort();
-  }, [employee, hasCurrentData, requestKey, month, isSale]);
+  }, [employee, hasCurrentData, requestKey, month, isSale, systemIds]);
 
   function changeWarehouse(value) {
     if (value !== warehouseId || (warehouseChoice !== null && warehouseChoice !== warehouseId)) setEmployee('');
@@ -434,7 +488,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
   function saveTemporaryEdits() {
     if (!isEditingRevenue || normalizedDrafts.invalidDates.length) return;
     try {
-      writeTemporaryRevenue(isSale ? `sale-assign-${employee}` : employee, month, normalizedDrafts.entries);
+      writeTemporaryRevenue(scopedTemporaryEmployeeId(employee,isSale,system), month, normalizedDrafts.entries);
       setTemporaryRevenue({ scope: key, entries: normalizedDrafts.entries });
       setEditingRevenueScope('');
       setTemporaryNotice({ scope: key, error: false, message: Object.keys(normalizedDrafts.entries).length
@@ -454,7 +508,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
     if (!canEditTemporaryRevenue || (!adjustedDates && !hasAdjustedRevenue)) return;
     if (!window.confirm(`Khôi phục doanh thu Pancake gốc cho nhân viên đang chọn, tháng ${month}? Điều chỉnh tạm của tháng này sẽ bị xóa.`)) return;
     try {
-      writeTemporaryRevenue(isSale ? `sale-assign-${employee}` : employee, month, {});
+      writeTemporaryRevenue(scopedTemporaryEmployeeId(employee,isSale,system), month, {});
       setTemporaryRevenue({ scope: key, entries: {} });
       setRevenueDrafts({ scope: key, values: {} });
       setEditingRevenueScope('');
@@ -502,7 +556,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
   const dashboardConnectionErrors = [
     error && `Không kết nối được báo cáo doanh số: ${error}`,
     warehouseState.error && `Không tải được danh sách cơ sở: ${warehouseState.error}`,
-    warehouseState.loaded && warehouseId === null && 'Không tìm thấy cơ sở đã chọn trong danh sách. Vui lòng kiểm tra lại.',
+    warehouseState.loaded && systemIds === null && 'Không xác định đủ mã kho của hệ thống '+system+'. Kiểm tra tên kho Pancake và thử lại.',
     targetError && `Không tải được mục tiêu: ${targetError}`,
     adjacentReady && adjacentState.error && adjacentState.error,
     dailyRanksError && `Không tải được xếp hạng ngày: ${dailyRanksError}`,
@@ -510,28 +564,29 @@ export default function SalesDashboard({ team = 'marketing' }) {
     rankingConnectionError,
     onlineRateOffline && exchange?.unavailable && 'Không kết nối được tỉ giá trực tuyến. Tỉ giá đang tạm quy đổi 750 VND/THB.',
   ].filter(Boolean);
-  return <main className="sd-root">
-    <DashboardHeader active={team}/>
+  return <>
     <DashboardErrorDialog errors={dashboardConnectionErrors} busy={loading} onRetry={() => { setRankingConnectionError(''); setFxRetry((n) => n + 1); setRefresh((n) => n + 1); }} />
-    <div className="sd-shell">
-      <div className="sd-heading">
+      <div className="sd-heading sd-personal-heading">
         <div><div className="sd-overline">{isSale ? 'DOANH SỐ SALE' : 'BÁO CÁO DOANH SỐ'}</div><h1>Tổng quan tháng {Number(monthNumber)}/{year}</h1></div>
-        <button type="button" className="sd-primary" disabled={loading} onClick={() => setRefresh((n) => n + 1)}><Icon type="refresh"/> {loading ? 'Đang tải...' : 'Đồng bộ ngay'}</button>
+        <div className="sd-personal-heading-actions">
+          <div className={`sd-status ${error ? 'sd-status-error' : ready ? 'sd-status-ok' : ''}`} role="status"><span className="sd-dot" aria-hidden="true"/><span className="sd-status-label">{error ? 'Lỗi kết nối' : loading ? 'Đang đồng bộ' : 'Pancake POS'}</span><small>{hasCurrentData && !error && salesState.updatedAt ? new Date(salesState.updatedAt).toLocaleString('vi-VN', {timeZone:'Asia/Bangkok'}) : 'Tự tải mỗi 1 phút'}</small></div>
+          <button type="button" className="sd-primary" disabled={loading} onClick={() => setRefresh((n) => n + 1)}><Icon type="refresh"/> {loading ? 'Đang tải...' : 'Đồng bộ ngay'}</button>
+        </div>
       </div>
       <nav className="sd-mobile-only sd-mobile-nav" aria-label="Đi nhanh đến báo cáo">
         <a href="#sd-summary">Thống kê</a><a href="#sd-daily">Theo ngày</a><a href="#sd-chart">Biểu đồ</a><a href="#sd-ranking">Xếp hạng</a><Link to={`/targets-dashboard?team=${team}&goalMonth=${month}`}>Mục tiêu</Link>
       </nav>
-      <div className="sd-filterbar">
-        <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={changeWarehouse} label="CƠ SỞ" noun="cơ sở" emptyLabel="VALLEY" disabled={!warehouseState.loaded && !warehouseState.error}/>
-        <EmployeeSearch employees={selectableEmployees} value={employee} onChange={changeEmployee} emptyLabel={activeError ? 'Lỗi lọc nhân viên' : noEmployees ? 'Không có doanh thu tháng này' : listReady && activeReady ? 'Chọn nhân viên' : 'Đang lọc nhân viên...'}/>
+      <div className="sd-filterbar sd-local-system-filters">
+        <DashboardSystemFilter system={system} onChange={onSystemChange} ariaLabel="Hệ thống báo cáo cá nhân"/>
+        <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={changeWarehouse} label="CƠ SỞ" noun="cơ sở" emptyLabel="Tất cả các cơ sở" disabled={!warehouseState.loaded || systemIds===null}/>
+        <EmployeeSearch employees={selectableEmployees} searchEmployees={searchableEmployees} value={employee} onChange={changeEmployee} emptyLabel={activeError ? 'Lỗi lọc nhân viên' : noEmployees ? 'Không có nhân viên' : listReady && activeReady ? 'Chọn nhân viên' : 'Đang lọc nhân viên...'}/>
         <label className="sd-field"><span>THÁNG BÁO CÁO</span><div className="sd-month"><button aria-label="Tháng trước" type="button" onClick={() => setMonth(shiftMonth(month, -1))}><Icon type="left"/></button><input aria-label="Tháng báo cáo" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)}/><button aria-label="Tháng sau" type="button" onClick={() => setMonth(shiftMonth(month, 1))}><Icon type="right"/></button></div></label>
         <div className="sd-field"><span>MỤC TIÊU (VND)</span><Link className="sd-target-link" to={`/targets-dashboard?team=${team}&goalMonth=${month}`}><span>{goalLabel}</span><small>Quản lý mục tiêu →</small></Link></div>
         <label className="sd-field sd-rate-group"><span>TỈ GIÁ (VND/THB)</span><select aria-label="Chọn tỉ giá quy đổi" value={selectedRateMode} onChange={(event) => setSelectedRateMode(event.target.value)}><option value="750">750</option><option value="780">780</option><option value="online">Trực tuyến</option><option value="custom">Tự nhập</option></select>{selectedRateMode === 'custom' && <input className="sd-custom-rate-input" type="number" inputMode="decimal" min="1" max="1000000" step="0.01" aria-label="Nhập tỷ giá VND cho một THB" placeholder="Nhập VND/THB" value={customRateInput} onChange={(event) => setCustomRateInput(event.target.value)} />}{selectedRateMode === 'custom' && !hasCustomRate && <small className="sd-fx-inline-status" role="status">Nhập tỷ giá lớn hơn 0; tạm tính 750.</small>}{onlineRateOffline && <small className="sd-fx-inline-status" role="status">{exchange?.unavailable ? 'Mất kết nối tỉ giá · đang tạm tính 750' : 'Đang tải tỉ giá · tạm tính 750'}</small>}{selectedRateMode === 'online' && hasLiveRate && exchange?.stale && <small className="sd-fx-inline-status" role="status">Đang dùng tỉ giá cũ đã lưu</small>}</label>
-        <div className={`sd-status ${error ? 'sd-status-error' : ready ? 'sd-status-ok' : ''}`} role="status"><span className="sd-dot"/> {error ? 'Lỗi kết nối' : loading ? 'Đang đồng bộ' : 'Pancake POS'}<small>{hasCurrentData && !error && salesState.updatedAt ? new Date(salesState.updatedAt).toLocaleString('vi-VN', {timeZone:'Asia/Bangkok'}) : 'Tự tải mỗi 1 phút'}</small></div>
       </div>
-      {noEmployees && <div className="sd-alert sd-alert-neutral">Không có nhân viên đạt doanh thu dương trong tháng {month} với cơ sở đang chọn. Chọn tháng hoặc cơ sở khác.</div>}
-      {listReady && activeReady && selectableEmployees.length > 0 && !employee && <div className="sd-alert sd-alert-neutral">Hãy chọn nhân viên có doanh thu trong tháng để xem báo cáo cá nhân.</div>}
-      {warehouseId && <p className="sd-filter-note">Cơ sở chỉ lọc danh sách nhân viên; doanh số và mục tiêu vẫn tính trên tất cả các cơ sở.</p>}
+      {noEmployees && <div className="sd-alert sd-alert-neutral">Không tìm thấy nhân viên tại cơ sở đang chọn. Chọn Tất cả các cơ sở để tìm trong danh sách nhân viên.</div>}
+      {listReady && activeReady && searchableEmployees.length > 0 && !employee && <div className="sd-alert sd-alert-neutral">Chọn nhân viên để xem báo cáo cá nhân. Có thể gõ tên để tìm cả người chưa phát sinh doanh số.</div>}
+      {(warehouseId || system !== 'all') && <p className="sd-filter-note">Doanh số tính trong {system === 'all' ? 'toàn shop' : 'hệ thống '+system}; cơ sở chỉ lọc nhân viên. Mục tiêu tháng giữ nguyên theo từng nhân viên, không tự chia hệ thống.</p>}
       {ready && !error && !salesState.rows.length && <div className="sd-alert sd-alert-neutral">Pancake chưa trả bản ghi cho nhân viên và tháng này. Các ngày chưa có dữ liệu được giữ trống.</div>}
       {hasAdjustedRevenue && <div className="sd-temp-banner" role="status"><strong>Doanh số đang được điều chỉnh tạm</strong><span>{isEditingRevenue ? 'Đang xem trước số liệu nhập.' : 'Đang dùng số đã lưu trên trình duyệt này.'} {futureForecastDays > 0 ? `${futureForecastDays} ngày tương lai là doanh số DỰ KIẾN, đã được cộng vào các tổng hiển thị.` : ''} Dữ liệu Pancake và bảng xếp hạng không thay đổi.</span></div>}
 
@@ -549,7 +604,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
           <AnimatedProgressFill value={fillWidth} color={color}/><strong><AnimatedNumber value={percent(summary.ratio)} duration={1200}/></strong>
         </div>
         <div className="sd-progress-details"><span>Đã đạt <b><AnimatedNumber value={vnd(summary.revenueVnd)} duration={1000}/></b></span><span>Còn thiếu <b><AnimatedNumber value={vnd(summary.remainingVnd)} duration={1000}/></b></span></div>
-        <div className="sd-legend" aria-label="Thang 11 màu tiến độ">{PROGRESS_COLORS.map((c, i) => <div key={c}><span style={{ background: c }}/><small>{i * 10}%{i === 10 ? '+' : ''}</small></div>)}</div>
+        <div className="sd-legend" aria-label="Thang 10 mức tiến độ từ 10% đến 100% trở lên">{PROGRESS_COLORS.slice(1).map((c, i) => <div key={c}><span style={{ background: c }}/><small>{(i + 1) * 10}%{i === 9 ? '+' : ''}</small></div>)}</div>
       </section>
 
       <div className="sd-main-grid">
@@ -668,12 +723,9 @@ export default function SalesDashboard({ team = 'marketing' }) {
           </div>
         </div>
       </section>
-      <SalesRanking key={team} team={team} warehouseOptions={warehouseOptions} refresh={refresh} rate={rate} onErrorChange={onRankingErrorChange}/>
-    </div>
-    <DayOrdersDrawer date={selectedDay} onClose={closeDayOrders} employeeId={employee} employeeName={detailEmployee?.name || ''}
-      team={team} today={today} warehouseOptions={warehouseOptions} daySummary={detailRow}/>
-    <button type="button" className="sd-scroll-top-v1959" aria-label="Cuộn lên đầu trang" title="Lên đầu trang" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6M12 8v12"/></svg>
-    </button>
-  </main>;
+    {/* Keep the fixed drawer outside the shell's stacking context, as in V19.63. */}
+    {overlayParent && createPortal(
+      <DayOrdersDrawer date={selectedDay} onClose={closeDayOrders} employeeId={employee} employeeName={detailEmployee?.name || ''}
+      team={team} today={today} warehouseOptions={warehouseOptions} systemIds={systemIds} daySummary={detailRow}/>, overlayParent)}
+  </>;
 }

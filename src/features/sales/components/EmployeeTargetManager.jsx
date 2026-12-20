@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import EmployeeSearch from './EmployeeSearch';
+import DashboardSystemFilter from '../../dashboard-shared/DashboardSystem';
 import EmployeeAvatar from './EmployeeAvatar';
 import { DEFAULT_EMPLOYEE_ID, employeeTargetKey, getEmployeeTarget, normalizeEmployeeSearch, parseTargetDraft } from '../models/salesDashboardModel';
 import { SALES_FILTER_KEYS, readTargetFilter, saveSalesFilters } from '../utils/salesFilterStorage';
@@ -8,7 +9,7 @@ import { SALES_FILTER_KEYS, readTargetFilter, saveSalesFilters } from '../utils/
 const format = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 const rateFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 
-export default function EmployeeTargetManager({ employees, month, onMonthChange, warehouseId, warehouseOptions, onWarehouseChange, targets, legacyTargets, error, canEdit, onSave, rate, team = 'marketing' }) {
+export default function EmployeeTargetManager({ employees, searchEmployees = employees, month, onMonthChange, warehouseId, warehouseOptions, onWarehouseChange, targets, legacyTargets, error, canEdit, onSave, rate, team = 'marketing', system = 'all', onSystemChange }) {
   const targetFiltersKey = team === 'sale' ? 'pixelalbum-sale-target-filters-v1' : SALES_FILTER_KEYS.targets;
   const [query, setQuery] = useState(() => readTargetFilter(team === 'sale' ? {getItem: () => localStorage.getItem('pixelalbum-sale-target-filters-v1')} : undefined));
   const [drafts, setDrafts] = useState({});
@@ -16,8 +17,10 @@ export default function EmployeeTargetManager({ employees, month, onMonthChange,
   const [saving, setSaving] = useState(false);
   useEffect(() => { saveSalesFilters(targetFiltersKey, { query }); }, [query, targetFiltersKey]);
   const normalized = normalizeEmployeeSearch(query);
-  const visible = employees.filter((person) => normalizeEmployeeSearch(person.name).includes(normalized));
-  const pending = employees.flatMap((person) => {
+  const candidates = normalized ? searchEmployees : employees;
+  const eligibleForEdits = [...new Map([...searchEmployees, ...employees].map(person => [person.id, person])).values()];
+  const visible = candidates.filter((person) => normalizeEmployeeSearch(person.name).includes(normalized));
+  const pending = eligibleForEdits.flatMap((person) => {
     const key = employeeTargetKey(person.id, month);
     return Object.hasOwn(drafts, key) ? [[key, parseTargetDraft(drafts[key])]] : [];
   });
@@ -37,7 +40,7 @@ export default function EmployeeTargetManager({ employees, month, onMonthChange,
 
   async function save(event) {
     event.preventDefault();
-    if (!editable || !pending.length || invalid || !employees.length) return;
+    if (!editable || !pending.length || invalid || !eligibleForEdits.length) return;
     setSaving(true);
     try {
       await onSave(month, Object.fromEntries(pending));
@@ -52,9 +55,10 @@ export default function EmployeeTargetManager({ employees, month, onMonthChange,
 
   return <section className="sd-panel sd-target-manager" id="sd-employee-targets" aria-labelledby="sd-target-title">
     <div className="sd-section-heading"><div><h2 id="sd-target-title">Mục tiêu từng nhân viên</h2></div><span className="sd-target-count">{employees.length} nhân viên</span></div>
-    <div className="sd-target-toolbar">
+    <div className={`sd-target-toolbar${onSystemChange ? ' sd-local-system-filters' : ''}`}>
+      {onSystemChange && <DashboardSystemFilter system={system} onChange={onSystemChange} ariaLabel="Hệ thống mục tiêu nhân viên"/>}
       <label className="sd-field"><span>THÁNG NHẬP MỤC TIÊU</span><input type="month" value={month} onChange={(event) => event.target.value && onMonthChange(event.target.value)}/></label>
-      <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={onWarehouseChange} label="LỌC NHÂN VIÊN THEO CƠ SỞ" noun="cơ sở" emptyLabel="VALLEY" disabled={saving}/>
+      <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={onWarehouseChange} label="LỌC NHÂN VIÊN THEO CƠ SỞ" noun="cơ sở" emptyLabel="Tất cả các cơ sở" disabled={saving}/>
       <label className="sd-field"><span>TÌM NHÂN VIÊN</span><input type="search" placeholder="Nhập tên nhân viên..." value={query} onChange={(event) => setQuery(event.target.value)}/></label>
     </div>
     {error && <p className="sd-target-notice sd-target-error" role="alert">{error}{targets ? ' · Đang hiển thị mục tiêu đã tải trước đó.' : ''}</p>}
@@ -79,7 +83,7 @@ export default function EmployeeTargetManager({ employees, month, onMonthChange,
             <td className="sd-target-thb">{amount > 0 ? `฿${format.format(amount / rate)}` : '—'}</td>
             <td><span className={`sd-target-badge ${edited && amount == null ? 'sd-target-invalid' : edited ? 'sd-target-pending' : !saved ? 'sd-target-unset' : ''}`}>{edited ? amount == null ? 'Không hợp lệ' : amount === 0 ? 'Bỏ mục tiêu (chưa lưu)' : 'Chưa lưu' : !targets ? 'Chưa tải' : saved > 0 ? 'Đã lưu CSDL' : 'Chưa đặt'}</span></td>
           </tr>;
-        })}{!visible.length && <tr><td colSpan={4} className="sd-target-empty">{employees.length ? 'Không tìm thấy nhân viên.' : 'Chưa tải được danh sách nhân viên.'}</td></tr>}</tbody>
+        })}{!visible.length && <tr><td colSpan={4} className="sd-target-empty">{searchEmployees.length ? 'Không tìm thấy nhân viên.' : 'Chưa tải được danh sách nhân viên.'}</td></tr>}</tbody>
       </table></div>
       <div className="sd-target-actions"><div><span>{pending.length ? `${pending.length} nhân viên có thay đổi` : 'Chưa có thay đổi'}</span><small>Để trống hoặc nhập 0 rồi lưu để bỏ mục tiêu.</small></div><div><button type="button" className="sd-secondary" disabled={!pending.length || saving} onClick={() => { clearMonthDrafts(); setNotice(null); }}>Hủy thay đổi</button><button className="sd-primary" type="submit" disabled={!editable || !pending.length || invalid}>{saving ? 'Đang lưu...' : `Lưu mục tiêu${pending.length ? ` (${pending.length})` : ''}`}</button></div></div>
       {notice?.month === month && <p role="status" className={`sd-target-notice ${notice.error ? 'sd-target-error' : ''}`}>{notice.text}</p>}

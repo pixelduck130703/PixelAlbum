@@ -1,0 +1,10 @@
+/* Shared compact, balanced selector for all dashboard pages. */
+.sd-root .sd-system-filter {flex: 1 0 100%;width:100%;max-width:100%;display:flex;align-items:center;justify-content:center;gap:12px;min-width:0;margin:0;}
+.sd-root .sd-system-label {font-size:11px;letter-spacing:.06em;font-weight:800;color:#475a74;white-space:nowrap;}
+.sd-root .sd-system-options {width:min(100%, 540px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border:1px solid #c6d9ef;border-radius:14px;background:rgba(230,240,250,.64);box-shadow:inset 0 1px 0 #fff9;}
+.sd-root .sd-system-options button {min-width:0;min-height:36px;display:flex;align-items:center;justify-content:center;white-space:normal;text-align:center;border:1px solid transparent;border-radius:10px;padding:6px 8px;color:#233e5e;background:transparent;font:inherit;font-size:13px;font-weight:800;cursor:pointer;}
+.sd-root .sd-system-options button.is-active {color:#fff;background:#2868c5;border-color:#2868c5;box-shadow:0 2px 8px #2563eb30;}
+.sd-root .sd-system-options button:not(.is-active):hover {background:rgba(255,255,255,.8);}
+.sd-root .sd-system-options button:focus-visible {outline:2px solid #133b83;outline-offset:2px;}
+@media(max-width:740px){.sd-root .sd-system-filter {order:4;gap:6px;align-items:center;}.sd-root .sd-system-label {font-size:10px;letter-spacing:0;}.sd-root .sd-system-options {flex:1;width:auto;gap:3px;padding:3px;}.sd-root .sd-system-options button {min-height:34px;padding:5px 3px;font-size:clamp(10px,2.7vw,12px);}}
+@media(max-width:350px){.sd-root .sd-system-filter {flex-wrap:wrap;justify-content:flex-start;}.sd-root .sd-system-options {flex-basis:100%;}}

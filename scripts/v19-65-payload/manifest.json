@@ -1,0 +1,27 @@
+{
+  "version": "19.65",
+  "basedOn": "PixelAlbum V19.64 Local System Filters",
+  "entries": [
+    {
+      "path": "src/features/dashboard-shared/DashboardSystem.css",
+      "beforeSha256": [
+        "ccf2765f67b6be980aecb79fd46b8036126f74b6765ca87e0c29fec7572c5982"
+      ],
+      "afterSha256": "c59c01e9757e1ae0fefc94318ffcff49049cf8665e4e1992f19102865cc6fe2e"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "beforeSha256": [
+        "9aaa0e70fe14473f7c3a7b5750136dde43bac75d045c4bb355a35ce1bbb15680"
+      ],
+      "afterSha256": "2be8d3f6d917525c07c9c5711b62e705ba2223d8349b51866d0ec2b37e7d472c"
+    },
+    {
+      "path": "src/features/sales/tests/localSystemFilters.test.js",
+      "beforeSha256": [
+        "2c01e1dc76020fc167d67397f696131c1683a9ff24fdff858e9ba3bf00a13dd7"
+      ],
+      "afterSha256": "974357912b131d5e62c8b35651225cd6f90d9be8cbfac178802049d2c9b96e1b"
+    }
+  ]
+}
