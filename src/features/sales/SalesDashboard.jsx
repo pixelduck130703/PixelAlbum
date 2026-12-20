@@ -1,3 +1,4 @@
+import TargetOfflineNotice from './components/TargetOfflineNotice';
 import { startVisibleRefresh } from '../dashboard-shared/visibleRefresh';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -236,7 +237,7 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
   const targetVnd = monthTargets && employee ? getEmployeeTarget(monthTargets, employee, month) : null;
   const hasGoal = targetVnd > 0;
   const noGoal = Boolean(monthTargets && employee && !hasGoal);
-  const goalLabel = hasGoal ? vnd(targetVnd) : noGoal ? 'Chưa đặt' : '—';
+  const goalLabel = hasGoal ? vnd(targetVnd) : noGoal && !targetError ? 'Chưa đặt' : '—';
   const requestKey = `${key}:${refresh}`;
   const ready = Boolean(employee) && salesState.requestKey === requestKey && !salesState.error;
   const hasCurrentData = Boolean(employee) && salesState.key === key && !salesState.error;
@@ -310,7 +311,7 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
     const controller = new AbortController();
     targetRequest.current = controller;
     (isSale ? fetchSaleMarketingTargets : fetchEmployeeTargets)(month, controller.signal).then((result) => {
-      if (!controller.signal.aborted) setTargetState({ month, ...result, error: '' });
+      if (!controller.signal.aborted) setTargetState({ month, ...result, error: result.targetOffline ? 'Cơ sở dữ liệu mục tiêu tạm thời không khả dụng.' : '' });
     }).catch((error) => {
       if (!controller.signal.aborted) setTargetState((previous) => ({ month, targets: previous.month === month ? previous.targets : null, canEdit: false, error: error?.response?.data?.message || 'Không tải được mục tiêu từ cơ sở dữ liệu.' }));
     });
@@ -555,7 +556,6 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
     error && `Không kết nối được báo cáo doanh số: ${error}`,
     warehouseState.error && `Không tải được danh sách cơ sở: ${warehouseState.error}`,
     warehouseState.loaded && systemIds === null && 'Không xác định đủ mã kho của hệ thống '+system+'. Kiểm tra tên kho Pancake và thử lại.',
-    targetError && `Không tải được mục tiêu: ${targetError}`,
     adjacentReady && adjacentState.error && adjacentState.error,
     dailyRanksError && `Không tải được xếp hạng ngày: ${dailyRanksError}`,
     weeklyRanksError && `Không tải được xếp hạng tuần: ${weeklyRanksError}`,
@@ -582,6 +582,7 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
         <div className="sd-field"><span>MỤC TIÊU (VND)</span><Link className="sd-target-link" to={`/targets-dashboard?team=${team}&goalMonth=${month}`}><span>{goalLabel}</span><small>Quản lý mục tiêu →</small></Link></div>
         <label className="sd-field sd-rate-group"><span>TỈ GIÁ (VND/THB)</span><select aria-label="Chọn tỉ giá quy đổi" value={selectedRateMode} onChange={(event) => setSelectedRateMode(event.target.value)}><option value="750">750</option><option value="780">780</option><option value="online">Trực tuyến</option><option value="custom">Tự nhập</option></select>{selectedRateMode === 'custom' && <input className="sd-custom-rate-input" type="number" inputMode="decimal" min="1" max="1000000" step="0.01" aria-label="Nhập tỷ giá VND cho một THB" placeholder="Nhập VND/THB" value={customRateInput} onChange={(event) => setCustomRateInput(event.target.value)} />}{selectedRateMode === 'custom' && !hasCustomRate && <small className="sd-fx-inline-status" role="status">Nhập tỷ giá lớn hơn 0; tạm tính 750.</small>}{onlineRateOffline && <small className="sd-fx-inline-status" role="status">{exchange?.unavailable ? 'Mất kết nối tỉ giá · đang tạm tính 750' : 'Đang tải tỉ giá · tạm tính 750'}</small>}{selectedRateMode === 'online' && hasLiveRate && exchange?.stale && <small className="sd-fx-inline-status" role="status">Đang dùng tỉ giá cũ đã lưu</small>}</label>
       </div>
+      {targetError && <TargetOfflineNotice cached={monthTargets !== null}/>}
       {noEmployees && <div className="sd-alert sd-alert-neutral">Không tìm thấy nhân viên tại cơ sở đang chọn. Chọn Tất cả các cơ sở để tìm trong danh sách nhân viên.</div>}
       {listReady && activeReady && searchableEmployees.length > 0 && !employee && <div className="sd-alert sd-alert-neutral">Chọn nhân viên để xem báo cáo cá nhân. Có thể gõ tên để tìm cả người chưa phát sinh doanh số.</div>}
       {(warehouseId || system !== 'all') && <p className="sd-filter-note">Doanh số tính trong {system === 'all' ? 'toàn shop' : 'hệ thống '+system}; cơ sở chỉ lọc nhân viên. Mục tiêu tháng giữ nguyên theo từng nhân viên, không tự chia hệ thống.</p>}
@@ -591,14 +592,14 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
 
       <section className="sd-metrics" aria-label="Chỉ số tổng quan">
         <Metric label={`${'Tổng doanh số'}${futureForecastDays ? ' (có dự kiến)' : ''}`} value={vnd(summary.revenueVnd)} note={thb(summary.revenueThb)} icon="chart" tone="sd-blue"/>
-        <Metric label="Mục tiêu tháng" value={goalLabel} note={noGoal ? 'Chưa đặt mục tiêu' : hasGoal ? thb(summary.targetThb) : ''} icon="target" tone="sd-purple"/>
+        <Metric label="Mục tiêu tháng" value={goalLabel} note={targetError ? (hasGoal ? 'Mục tiêu đã tải trước đó' : 'Mục tiêu chưa đồng bộ') : noGoal ? 'Chưa đặt mục tiêu' : hasGoal ? thb(summary.targetThb) : ''} icon="target" tone="sd-purple"/>
         <Metric label="Tổng số đơn" value={number(summary.orders)} note={null} icon="bag" tone="sd-green"/>
         <Metric label="Số ngày còn lại" value={summary.daysLeft === 0 ? 'HẾT THÁNG' : `${summary.daysLeft} ngày`} note={null} icon="calendar" tone="sd-orange"/>
       </section>
 
       <section className="sd-progress-card">
-        <div className="sd-section-heading"><div><h2>Tiến độ hoàn thành mục tiêu</h2></div><span className="sd-progress-tag" style={{ backgroundColor: `${color}45` }}>{summary.ratio == null ? (noGoal ? 'Chưa đặt mục tiêu' : 'Chưa có dữ liệu') : summary.ratio >= 1 ? 'Đã đạt mục tiêu' : 'Đang thực hiện'}</span></div>
-        <div className="sd-progress-track" role="progressbar" aria-label="Tiến độ doanh số" aria-valuenow={summary.ratio == null ? undefined : Math.round(fillWidth)} aria-valuemin={0} aria-valuemax={100} aria-valuetext={noGoal ? 'Chưa đặt mục tiêu' : percent(summary.ratio)}>
+        <div className="sd-section-heading"><div><h2>Tiến độ hoàn thành mục tiêu</h2></div><span className="sd-progress-tag" style={{ backgroundColor: `${color}45` }}>{targetError ? (hasGoal ? 'Mục tiêu đã tải trước đó' : 'Mục tiêu chưa đồng bộ') : summary.ratio == null ? (noGoal ? 'Chưa đặt mục tiêu' : 'Chưa có dữ liệu') : summary.ratio >= 1 ? 'Đã đạt mục tiêu' : 'Đang thực hiện'}</span></div>
+        <div className="sd-progress-track" role="progressbar" aria-label="Tiến độ doanh số" aria-valuenow={summary.ratio == null ? undefined : Math.round(fillWidth)} aria-valuemin={0} aria-valuemax={100} aria-valuetext={targetError ? (hasGoal ? 'Theo mục tiêu đã tải trước đó: '+percent(summary.ratio) : 'Mục tiêu chưa đồng bộ') : noGoal ? 'Chưa đặt mục tiêu' : percent(summary.ratio)}>
           <AnimatedProgressFill value={fillWidth} color={color}/><strong><AnimatedNumber value={percent(summary.ratio)} duration={1200}/></strong>
         </div>
         <div className="sd-progress-details"><span>Đã đạt <b><AnimatedNumber value={vnd(summary.revenueVnd)} duration={1000}/></b></span><span>Còn thiếu <b><AnimatedNumber value={vnd(summary.remainingVnd)} duration={1000}/></b></span></div>

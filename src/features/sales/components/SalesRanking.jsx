@@ -8,12 +8,15 @@ import AnimatedNumber, { useRevealOnView } from '../../dashboard-shared/Animated
 import { ShoppingCart, Coins } from 'lucide-react';
 import { normalizeEmployeeSearch, progressColor, todayInBangkok } from '../models/salesDashboardModel';
 import { PERIODS, rankingRange, rankingRangeError, filterRanking, rankingShowsCompletion } from '../models/salesRankingModel';
-import { fetchSalesEmployees, fetchSalesRanking, salesErrorMessage } from '../../../services/salesService';
+import { fetchSalesEmployees, fetchSalesRanking, fetchEmployeeTargets, salesErrorMessage } from '../../../services/salesService';
 import { SALES_FILTER_KEYS, readRankingFilters, saveSalesFilters, resolveWarehouseChoice } from '../utils/salesFilterStorage';
-import { fetchSaleMarketingEmployees, fetchSaleMarketingRanking } from '../../sale/saleMarketingAdapter';
+import { fetchSaleMarketingEmployees, fetchSaleMarketingRanking, fetchSaleMarketingTargets } from '../../sale/saleMarketingAdapter';
 import { fetchMarketingRealSalesRanking, fetchMarketingRealSalesEmployees } from '../realSalesAdapter';
 import {systemWarehouseChoice} from '../../dashboard-shared/systemScope.js';
 import { mergeEmployeeRoster, eligibleEmployees, rankingRowsForEmployees } from '../models/employeeCoverage.js';
+
+import TargetOfflineNotice from './TargetOfflineNotice';
+import { attachRankingTargets, rankingTargetMonths, targetResult } from '../models/targetAvailability.js';
 
 const format = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 const money = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
@@ -69,6 +72,7 @@ export default function SalesRanking({ warehouseOptions, system='all', systemIds
   const panelRef = useRef(null);
   const expandButtonRef = useRef(null);
   const [employeeState, setEmployeeState] = useState({ scope: null, items: [], error: '' });
+  const [targetState, setTargetState] = useState({ key: '', targets: null, error: '' });
   const [report, setReport] = useState({ key: '', data: null, error: '', version: '' });
   const [start, end] = rankingRange(period, today, customStart, customEnd);
   useEffect(() => { setSelectedEmployee(null); }, [start, end, team]);
@@ -84,7 +88,10 @@ export default function SalesRanking({ warehouseOptions, system='all', systemIds
   const employees = useMemo(() => scope !== null && employeeState.scope === scope ? employeeState.items : [], [employeeState, scope]);
   const employeeError = scope !== null && employeeState.scope === scope ? employeeState.error : '';
   const employeeReady = scope !== null && employeeState.scope === scope && !employeeError;
-  const data = !invalid && report.key === key ? report.data : null;
+  const targetKey = `${team}:${key}`;
+  const targetMonths = useMemo(() => invalid ? [] : rankingTargetMonths(team, start, end), [invalid, team, start, end]);
+  const data = useMemo(() => attachRankingTargets(!invalid && report.key === key ? report.data : null, targetState, targetMonths, targetKey), [invalid, report, key, targetState, targetMonths, targetKey]);
+  const targetEmptyLabel = data?.targetError ? 'Chưa xác nhận' : data?.targetPending ? 'Đang tải' : 'Chưa đặt';
   const error = !invalid && report.key === key ? report.error : '';
   // V19.62: merge named actual report rows and roster. Keep the chosen
   // warehouse scope; allow searching for roster members without a current sale.
@@ -170,6 +177,22 @@ export default function SalesRanking({ warehouseOptions, system='all', systemIds
     return () => controller.abort();
   }, [start, end, invalid, key, version, isSale, systemIds]);
 
+  // Separate effect: revenue/roster are rendered even if targets time out.
+  useEffect(() => {
+    if (invalid || !targetMonths.length || systemIds === null) return;
+    const controller = new AbortController();
+    const fetchTargets = isSale ? fetchSaleMarketingTargets : fetchEmployeeTargets;
+    Promise.all(targetMonths.map(month => fetchTargets(month, controller.signal))).then(results => {
+      if (!controller.signal.aborted) setTargetState(previous => targetResult(previous, targetKey, {
+        targets: results.map(result => result.targets),
+        canEdit: false, targetOffline: results.some(result => result.targetOffline),
+      }));
+    }).catch(error => {
+      if (!controller.signal.aborted) setTargetState(previous => targetResult(previous, targetKey, null, salesErrorMessage(error)));
+    });
+    return () => controller.abort();
+  }, [invalid, targetMonths, targetKey, version, isSale, systemIds]);
+
   function changeWarehouse(value) { setWarehouse(value); setSelected(null); }
   function changeSelected(value) { setWarehouse(warehouseId); setSelected(value); }
   const maxChartRevenue = Math.max(0, ...rows.map((row) => Number(row.revenueThb) || 0));
@@ -180,8 +203,8 @@ export default function SalesRanking({ warehouseOptions, system='all', systemIds
   const totalTarget = assignedTargets.reduce((sum, row) => sum + row.targetVnd, 0);
   useEffect(() => {
     if (typeof onErrorChange !== 'function') return;
-    onErrorChange(warehousesReady && systemIds === null ? 'Không xác định đủ mã kho bảng xếp hạng của hệ thống '+system+'. Kiểm tra tên kho Pancake và thử lại.' : error ? `Bảng xếp hạng: ${error}` : employeeError ? `Không tải được nhân viên xếp hạng: ${employeeError}` : showCompletion && data?.targetError ? 'Không tải được mục tiêu bảng xếp hạng. Doanh số vẫn hiển thị.' : '');
-  }, [error, employeeError, showCompletion, data?.targetError, onErrorChange, warehousesReady, systemIds, system]);
+    onErrorChange(warehousesReady && systemIds === null ? 'Không xác định đủ mã kho bảng xếp hạng của hệ thống '+system+'. Kiểm tra tên kho Pancake và thử lại.' : error ? `Bảng xếp hạng: ${error}` : employeeError ? `Không tải được nhân viên xếp hạng: ${employeeError}` : '');
+  }, [error, employeeError, onErrorChange, warehousesReady, systemIds, system]);
   const selectEmployee = (row) => setSelectedEmployee({ employeeId: row.employeeId, name: row.name, rankingOrders: row.orders });
   return <><section
     ref={panelRef}
@@ -221,6 +244,7 @@ export default function SalesRanking({ warehouseOptions, system='all', systemIds
       {/* Lịch một ngày và khoảng ngày đã chuyển sang ReportPeriodPicker. */}
     </div>
     <div className="sd-ranking-meta"><span>{invalid ? 'Khoảng ngày chưa hợp lệ' : `${displayDate(start)} – ${displayDate(end)}`} · {rows.length} nhân viên</span><span role="status">{error || employeeError ? 'Lỗi tải dữ liệu' : invalid ? 'Chưa tải' : loading ? 'Đang đồng bộ...' : data ? `Cập nhật ${new Date(data.updatedAt).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Bangkok' })} · Mỗi 1 phút` : ''}</span></div>
+    {data?.targetError && <TargetOfflineNotice cached={data.targetCached}/>}
     {invalid && <p className="sd-alert" role="alert">{invalid}</p>}
     {warehouseId === null && <p className="sd-filter-note">Đang tải danh sách kho của hệ thống.</p>}
     {employeeReady && data && !activeEmployees.length && <p className="sd-alert sd-alert-neutral">Chưa có nhân viên phát sinh hoặc có mục tiêu trong kỳ. Gõ tên để tìm nhân viên hoặc chọn Tất cả các cơ sở.</p>}
@@ -241,12 +265,12 @@ export default function SalesRanking({ warehouseOptions, system='all', systemIds
             <td>{index < 10 ? <AnimatedNumber value={format.format(row.orders)} duration={800}/> : format.format(row.orders)}</td>
             <td className="sd-ranking-money"><strong className="sd-ranking-revenue">{index < 10 ? <AnimatedNumber value={`฿${format.format(row.revenueThb)}`} duration={900}/> : `฿${format.format(row.revenueThb)}`}</strong></td>
             <td className="sd-ranking-money"><strong className="sd-ranking-revenue-vnd">{index < 10 ? <AnimatedNumber value={`${money.format(row.revenueThb * rate)} ₫`} duration={900}/> : `${money.format(row.revenueThb * rate)} ₫`}</strong></td>
-            {showCompletion && <td className="sd-ranking-money">{row.targetVnd > 0 ? <strong className="sd-ranking-target">{money.format(row.targetVnd)} ₫</strong> : <span className="sd-ranking-unset">{data.targetError ? 'Không tải được' : 'Chưa đặt'}</span>}</td>}
-            {showCompletion && <td>{completion === null ? <span className="sd-ranking-unset">{data.targetError ? 'Không tải được' : 'Chưa đặt'}</span> : <div className="sd-ranking-progress" title={`Mục tiêu: ${money.format(row.targetVnd)} ₫`}><span style={{ width: `${Math.max(0, Math.min(100, completion * 100))}%`, background: progressColor(completion) }}/><strong>{format.format(completion * 100)}%</strong></div>}</td>}
+            {showCompletion && <td className="sd-ranking-money">{row.targetVnd > 0 ? <strong className="sd-ranking-target">{money.format(row.targetVnd)} ₫</strong> : <span className="sd-ranking-unset">{targetEmptyLabel}</span>}</td>}
+            {showCompletion && <td>{completion === null ? <span className="sd-ranking-unset">{targetEmptyLabel}</span> : <div className="sd-ranking-progress" title={`Mục tiêu: ${money.format(row.targetVnd)} ₫`}><span style={{ width: `${Math.max(0, Math.min(100, completion * 100))}%`, background: progressColor(completion) }}/><strong>{format.format(completion * 100)}%</strong></div>}</td>}
           </tr>; })}
           {!rows.length && <tr><td colSpan={showCompletion ? 6 : 4} className="sd-ranking-empty">{invalid || error || employeeError ? 'Chưa có dữ liệu hiển thị.' : loading ? 'Đang tải dữ liệu...' : 'Chưa chọn nhân viên hoặc không có nhân viên phù hợp.'}</td></tr>}
         </tbody>
-        {rows.length > 0 && <tfoot><tr><td>TỔNG ({rows.length})</td><td>{format.format(totalOrders)}</td><td className="sd-ranking-money"><AnimatedNumber value={`฿${format.format(totalRevenue)}`} duration={1000}/></td><td className="sd-ranking-money"><AnimatedNumber value={`${money.format(totalRevenue * rate)} ₫`} duration={1000}/></td>{showCompletion && <><td className="sd-ranking-money">{data.targetError ? 'Không tải được' : assignedTargets.length ? <>{money.format(totalTarget)} ₫{assignedTargets.length < rows.length && <small className="sd-ranking-target-count">{assignedTargets.length}/{rows.length} đã đặt</small>}</> : 'Chưa đặt'}</td><td>—</td></>}</tr></tfoot>}
+        {rows.length > 0 && <tfoot><tr><td>TỔNG ({rows.length})</td><td>{format.format(totalOrders)}</td><td className="sd-ranking-money"><AnimatedNumber value={`฿${format.format(totalRevenue)}`} duration={1000}/></td><td className="sd-ranking-money"><AnimatedNumber value={`${money.format(totalRevenue * rate)} ₫`} duration={1000}/></td>{showCompletion && <><td className="sd-ranking-money">{assignedTargets.length ? <>{money.format(totalTarget)} ₫{assignedTargets.length < rows.length && <small className="sd-ranking-target-count">{assignedTargets.length}/{rows.length} đã đặt</small>}</> : targetEmptyLabel}</td><td>—</td></>}</tr></tfoot>}
       </table>
       </div>
       {/* Mobile dùng thẻ riêng, không tái sử dụng table và các CSS cột desktop. */}

@@ -1,0 +1,132 @@
+{
+  "version": "19.67",
+  "basedOn": "PixelAlbum V19.66 verified source (frontend V19.65 + V19.66; server V19.66)",
+  "installedAt": "2026-12-20T17:16:48.072Z",
+  "entries": [
+    {
+      "path": "server/app.js",
+      "originalSha256": "77b7d952c1d99d01e02106323fd8a1fd10c24487a6f75ac84c6cb55c7aed3dc4",
+      "installedSha256": "c2f4f43c75077a681b120aefc122d1a0f3e1d82a45afe9b4b72552b28718b55f"
+    },
+    {
+      "path": "server/database/databaseGate.js",
+      "originalSha256": null,
+      "installedSha256": "4c611b57dc84ad1aacda26bff65e3a983cf2c49fdfa65c5552cdcb6f61f0a554"
+    },
+    {
+      "path": "server/database/db.js",
+      "originalSha256": "3a4f5ece43db409774f4be38cb7763dc85ff59d92baa7ef7c0511723850ed674",
+      "installedSha256": "aafd174f1166c2ff019c66cbd31e5b1086d9e390ef1bdcdae4351ef49f191854"
+    },
+    {
+      "path": "server/routes/saleTargets.js",
+      "originalSha256": "90539bea376d647cb14f7650e0695a06fad7eb5995002712a646b3e73af6ecd7",
+      "installedSha256": "5665e4de701e8c045e70d7a50e8930a2596bb101c6107dd6fc7076bdff6862b7"
+    },
+    {
+      "path": "server/routes/salesTargets.js",
+      "originalSha256": "513bede6d429d8b1197e32152550e2e59f8af929c8446b21bd15c401cc4115dd",
+      "installedSha256": "9eacbdcd0fb54a4fe4ae04624d444f93a102b7d5468df1506d13a58776d3ebb5"
+    },
+    {
+      "path": "server/services/dbReadCache.js",
+      "originalSha256": "e8ac23c108a2fb745f81dc2efe4d1808db85bbbdb13f04e17481721e69e3b6e9",
+      "installedSha256": "e21829b98c37125164c30890817de64ed9d347cff711db5a5f0bdade8dfe1297"
+    },
+    {
+      "path": "server/services/saleTargets.js",
+      "originalSha256": "9279ffbafeb45e9f6dd3dac9a9e61bb5bb22b475951a880d4d01311be96a2d7e",
+      "installedSha256": "7e1dddf0aa58a11b8dc15a7ef5a7dcae0e7e0444bd0364245216aac212a19fb6"
+    },
+    {
+      "path": "server/services/salesTargets.js",
+      "originalSha256": "73a0b98e3b25113b24d99ee2a12713091f6ab66148c6a7c1131b46249c8992d9",
+      "installedSha256": "e1317edd0423acd2d63e146e9646b6f3c2cd84116949b3c92ccf8de817ece7eb"
+    },
+    {
+      "path": "server/tests/databaseGate.test.js",
+      "originalSha256": null,
+      "installedSha256": "8d1452a75f4c854d13b72a0764b516ac32f4aa44eb2dc78e9154aac0bd82b4ae"
+    },
+    {
+      "path": "server/tests/dbReadCache.test.js",
+      "originalSha256": "1c61457fedecb8d683426ae06da7939a3ed09b632503dea4d06ec4b308dd431d",
+      "installedSha256": "79ac77138f0b7e28f6f2d6eb97ed75c6861ffc493088e2dd70797fdc0f0650da"
+    },
+    {
+      "path": "server/tests/neonOfflineIntegration.test.js",
+      "originalSha256": null,
+      "installedSha256": "91d929722c48985eff4ecfb4afb1371724eac2a30e0381acc0c4cabed9640f57"
+    },
+    {
+      "path": "src/features/goals/GoalsDashboard.jsx",
+      "originalSha256": "64547a932cc0345fac3d2563c063bc070bdcb6caf87a05c8a1528e382ce5c220",
+      "installedSha256": "03fc38614fb8068ffc6779c36517c259a76cc391bc2247e9363ab2454dc0cc3a"
+    },
+    {
+      "path": "src/features/sale/SaleTargetManager.jsx",
+      "originalSha256": "be0e03666468d14cd77c26f016bd3f0cffea5f177dab5682c94351f07d5b29e9",
+      "installedSha256": "e94959c3c7ab547c9d7ea68f7547f9bb65a00a3cafed3deadbd9aaa9e7e5ea7d"
+    },
+    {
+      "path": "src/features/sale/saleMarketingAdapter.js",
+      "originalSha256": "e5b57d0f9005bbf9d0c934f95121eac2310de175b98c632a681f9e5ff1f1df15",
+      "installedSha256": "efc3e1ef2642c554f05bb7d067c22997035a75b590153d62bc174a29c79a236d"
+    },
+    {
+      "path": "src/features/sale/saleService.js",
+      "originalSha256": "8d10712803c1636e8b057504a4d7a9fd6f06d8e9ce216a94174d576ec353fea5",
+      "installedSha256": "11c3805b221f1ed9e773ba0111d81bdc0e44ccf195e1ff703fab032150ce343d"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.css",
+      "originalSha256": "1f7950708e42acd4750b8e96d39a559a4efef60d7cb8f443f28a143a3609f0db",
+      "installedSha256": "f61ad863fafd699ffb31cd627ad7ef21665272835d6f2acccc0a5f3a679c6e1e"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "originalSha256": "5f3d869811028dca54914f34b9c66e846d0a54e24fcc8948a951d01fb5486388",
+      "installedSha256": "2c0f49a2ee17a051545409286c77b87709bfd6d36a274511810f20898e152362"
+    },
+    {
+      "path": "src/features/sales/components/EmployeeTargetManager.jsx",
+      "originalSha256": "c9630ab6c7e9b7c8c1a53f9a09297c6ca32a6de84511d6311547eab198ee0c3f",
+      "installedSha256": "f550b44753da45b0c3e89b0bbf4f8e29c41e60fda8518647d335a47adb66ddb9"
+    },
+    {
+      "path": "src/features/sales/components/SalesRanking.jsx",
+      "originalSha256": "92f64dd1cf61e01e350e4ef19630ceac073479c9f8f7518ebe3f295b8db0e94c",
+      "installedSha256": "5ce69f2f83d226a1faae3fa7d6f402b36984bfaac879a7c34d79a7bca2fcc880"
+    },
+    {
+      "path": "src/features/sales/components/TargetOfflineNotice.jsx",
+      "originalSha256": null,
+      "installedSha256": "71dea2eefa789ed430af50eb9f80916d52297bdcfd7d7f81662a463eb4f99130"
+    },
+    {
+      "path": "src/features/sales/models/targetAvailability.js",
+      "originalSha256": null,
+      "installedSha256": "a8bb34f969bef4966b640297649b33e410c222194030eb819d5b23a762bb6f68"
+    },
+    {
+      "path": "src/features/sales/realSalesAdapter.js",
+      "originalSha256": "96546ba617275a4f985baf51f71fb285ead59684fdf712d16d24be4d090e3847",
+      "installedSha256": "cd2dbe12cb3629bafc5c6e9781f25bc7709f2ade433334bb0c7db94a634673e2"
+    },
+    {
+      "path": "src/features/sales/tests/neonOfflineFrontend.test.js",
+      "originalSha256": null,
+      "installedSha256": "3943fbfb91a6721def08bd1c855158ec5e3430990b157a3f81ce5358201521db"
+    },
+    {
+      "path": "src/features/sales/tests/targetAvailability.test.js",
+      "originalSha256": null,
+      "installedSha256": "16e0ad1c2237c90dac24b74a4c049dce5dc8f6036a9e15a62ceb6a4c0c02793d"
+    },
+    {
+      "path": "src/services/salesService.js",
+      "originalSha256": "5af312276749dd974e5501b454c4b4a425d177f7ef0de311a6e34ddd065cac1d",
+      "installedSha256": "f441db659a5b82f6fbd4fdd97e8781d59e436fe58e1f35a00ad178c64a10d05c"
+    }
+  ]
+}

@@ -7,46 +7,26 @@ const { Pool, types } = require("pg");
  */
 types.setTypeParser(1082, (value) => value);
 
-if (!process.env.DATABASE_URL) {
-  throw new Error(
-    "Thiếu DATABASE_URL trong file server/.env hoặc Environment Variables"
-  );
+const { createDatabaseGate, isConnectionFailure } = require("./databaseGate");
+const databaseUrl = process.env.DATABASE_URL;
+const isLocalDatabase = /localhost|127\.0\.0\.1/.test(databaseUrl || "");
+let rawPool = null;
+// Do not fall back to implicit local PostgreSQL credentials if URL is missing.
+if (databaseUrl) {
+  try {
+    rawPool = new Pool({
+      connectionString: databaseUrl,
+      ssl: isLocalDatabase ? false : { rejectUnauthorized: false },
+      max: 10,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 10000,
+    });
+  } catch { console.warn("PostgreSQL chưa được cấu hình hợp lệ."); }
 }
+rawPool?.on("connect", () => console.log("✅ Đã kết nối PostgreSQL"));
 
-const isLocalDatabase =
-  process.env.DATABASE_URL.includes("localhost") ||
-  process.env.DATABASE_URL.includes("127.0.0.1");
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-
-  /*
-   * PostgreSQL Docker trên máy không cần SSL.
-   * Neon khi deploy online cần SSL.
-   */
-  ssl: isLocalDatabase
-    ? false
-    : {
-      rejectUnauthorized: false,
-    },
-
-  max: 10,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 10000,
-});
-
-pool.on("connect", () => {
-  console.log("✅ Đã kết nối PostgreSQL");
-});
-
-pool.on("error", (error) => {
-  console.error(
-    "❌ Lỗi PostgreSQL ngoài dự kiến:",
-    error
-  );
-});
-
-async function initializeDatabase() {
+async function initializeSchema() {
+  const pool = rawPool;
   await require('../services/salesTargets').initializeSalesTargets(pool);
   /*
    * ==========================
@@ -297,7 +277,23 @@ async function initializeDatabase() {
   console.log(
     "✅ Index album_view_by_person_daily đã sẵn sàng"
   );
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS app_stats (
+      stat_date DATE PRIMARY KEY DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,
+      visits INT DEFAULT 0,
+      exports INT DEFAULT 0
+    );
+  `);
 }
+
+const gate = createDatabaseGate({ rawPool, initialize: initializeSchema });
+const pool = gate.pool;
+const initializeDatabase = gate.ensureReady;
+rawPool?.on("error", (error) => {
+  if (isConnectionFailure(error)) gate.markOffline();
+  console.error("PostgreSQL: lỗi kết nối nền.", error.code || "UNKNOWN");
+});
+
 
 /*
  * ==========================
@@ -319,4 +315,6 @@ module.exports = {
   pool,
   initializeDatabase,
   testDatabaseConnection,
+  databaseIsOffline: gate.isOffline,
+  shouldProbeDatabase: gate.shouldProbe,
 };

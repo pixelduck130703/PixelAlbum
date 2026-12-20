@@ -1,7 +1,6 @@
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
-const { pool, initializeDatabase } = require("./database/db");
 const corsOptions = require("./config/cors");
 const corsError = require("./middleware/corsError");
 
@@ -33,30 +32,12 @@ app.use(require("./routes/sales"));
 app.use(corsError);
 
 const PORT = process.env.PORT || 5000;
-async function startServer() {
-  try {
-    await initializeDatabase();
-    
-    // Tự động kiểm tra và khởi tạo bảng app_stats trước khi mở cổng
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS app_stats (
-        stat_date DATE PRIMARY KEY DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,
-        visits INT DEFAULT 0,
-        exports INT DEFAULT 0
-      );
-    `);
-
-    app.listen(PORT, "0.0.0.0", () => {
-      console.log(
-        `🚀 Server running at http://localhost:${PORT}`
-      );
-    });
-  } catch (error) {
-    console.error(
-      "❌ Không thể khởi động server:",
-      error
-    );
-    process.exit(1);
-  }
+function startServer() {
+  // Open the HTTP port independently of PostgreSQL. Schema initialization
+  // happens on the first database operation, not on Render boot.
+  return app.listen(PORT, "0.0.0.0", () => {
+    console.log(`🚀 Server running at http://localhost:${PORT}`);
+  });
 }
-startServer();
+if (require.main === module) startServer();
+module.exports = { app, startServer };

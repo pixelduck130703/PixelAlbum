@@ -9,15 +9,23 @@ function createSaleTargetsRouter(readAccess, targets = store, employees = getEmp
   const router = express.Router();
   function fail(err, res) {
     if (err instanceof TargetError || err instanceof PancakeError) return res.status(err.status).json({ success:false, message:err.message });
-    return res.status(503).json({ success:false, message:'Không truy cập được mục tiêu Sale. Kiểm tra quyền tạo bảng PostgreSQL sales_sale_targets.' });
+    return res.status(503).json({ success:false, code:'TARGET_DB_UNAVAILABLE', message:'Không truy cập được cơ sở dữ liệu mục tiêu Sale.' });
   }
   router.get('/api/sales/sale-targets', readAccess, async (req, res) => {
     try {
       const month = req.query.month;
       validateMonth(month);
       res.set('Cache-Control', 'no-store');
-      res.json({ success:true, month, canEdit:canEdit(req), targets:await targets.list(month) });
-    } catch (err) { fail(err,res); }
+      const rows = await targets.list(month);
+      const offline = targets === store && require('../database/db').databaseIsOffline();
+      res.json({ success:true, month, canEdit:!offline && canEdit(req), targets:rows, ...(offline ? {targetOffline:true} : {}) });
+    } catch (err) {
+      if (targets === store && err?.code === 'DATABASE_UNAVAILABLE') {
+        const cached = targets.cached(req.query.month);
+        if (cached !== undefined) return res.json({ success: true, month: req.query.month, canEdit: false, targets: cached, targetOffline: true });
+      }
+      fail(err, res);
+    }
   });
   // PUT dùng admin theo mặc định; chế độ public cần bật hai biến môi trường.
   router.put('/api/sales/sale-targets', verifyGoalsWrite, async (req, res) => {

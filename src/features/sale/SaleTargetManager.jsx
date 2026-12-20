@@ -1,3 +1,4 @@
+import { startVisibleRefresh } from '../dashboard-shared/visibleRefresh';
 import {resolveSystemWarehouseIds,systemWarehouseOptions,systemWarehouseChoice} from '../dashboard-shared/systemScope.js';
 import {fetchSaleMarketingEmployees} from './saleMarketingAdapter';
 import { useEffect, useMemo, useState } from 'react';
@@ -15,6 +16,7 @@ export default function SaleTargetManager({ month, onMonthChange, rate, refresh,
   const [roster, setRoster] = useState([]);
   const [activeIds, setActiveIds] = useState([]);
   const [all, setAll] = useState(false);
+  const [targetRetry,setTargetRetry] = useState(0);
   const [state, setState] = useState({month:'',targets:null,canEdit:false,error:''});
   const [loadError, setLoadError] = useState('');
   const [warehouse, setWarehouse] = useState('');
@@ -67,17 +69,25 @@ export default function SaleTargetManager({ month, onMonthChange, rate, refresh,
   useEffect(()=>{
     const controller=new AbortController();
     fetchSaleTargets(month,controller.signal)
-      .then(result=>{if(!controller.signal.aborted)setState({month,...result,error:''})})
-      .catch(error=>{if(!controller.signal.aborted)setState({month,targets:null,canEdit:false,error:salesErrorMessage(error)})});
+      .then(result=>{if(!controller.signal.aborted)setState({month,...result,error:result.targetOffline?'Cơ sở dữ liệu mục tiêu tạm thời không khả dụng; chỉ xem.':''})})
+      .catch(error=>{if(!controller.signal.aborted)setState(previous=>({month,targets:previous.month===month?previous.targets:null,canEdit:false,error:salesErrorMessage(error)}))});
     return ()=>controller.abort();
-  },[month,refresh]);
+  },[month,refresh,targetRetry]);
+  const goalOffline=state.month===month && Boolean(state.error);
+  useEffect(()=>goalOffline?startVisibleRefresh(()=>setTargetRetry(n=>n+1)):undefined,[goalOffline]);
   const employees=useMemo(()=>{
     const ids=new Set(activeIds);
     const saved=state.month===month?state.targets:{};
     return roster.filter(person=>all||ids.has(person.id)||(saved?.[`${person.id}:${month}`]??0)>0);
   },[roster,activeIds,all,state,month]);
   async function saveTargets(targetMonth,changes) {
-    const result=await saveSaleTargets(targetMonth,changes);
+    let result;
+    try { result=await saveSaleTargets(targetMonth,changes); }
+    catch(error) {
+      if(error?.response?.data?.code==='TARGET_DB_UNAVAILABLE')
+        setState(previous=>previous.month===targetMonth?{...previous,canEdit:false,error:salesErrorMessage(error)}:previous);
+      throw error;
+    }
     setState(previous=>previous.month===targetMonth?{...previous,targets:{...previous.targets,...result.targets}}:previous);
     onSaved?.();
     return result;

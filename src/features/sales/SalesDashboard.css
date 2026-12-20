@@ -1127,3 +1127,23 @@
   letter-spacing: inherit !important;
   color: inherit !important;
 }
+
+/* V19.67 — Neon target errors do not cover the independent Pancake report. */
+.sd-target-offline-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(194, 132, 38, .30);
+  border-radius: 12px;
+  background: rgba(255, 244, 219, .85);
+  color: #704415;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.sd-target-offline-note svg { flex: 0 0 auto; margin-top: 1px; }
+.sd-target-offline-note strong { font-weight: 750; }
+@media (max-width: 767px) {
+  .sd-target-offline-note { padding: 8px 10px; font-size: 12px; }
+}

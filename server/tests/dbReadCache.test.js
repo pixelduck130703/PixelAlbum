@@ -141,3 +141,21 @@ test('real Marketing and Sale stores share repeated reads per shop/month, isolat
   await assert.rejects(sale.list(month),/read unavailable/);
   assert.equal(count(),9);
 });
+
+test('last authoritative data is accessible only as labeled offline fallback; forced probe deduplicates', async () => {
+  let time = 0, calls = 0;
+  const cache = createDbReadCache({ now: () => time });
+  assert.deepEqual(await cache.read('shop:month', async () => [{targetVnd:700}]), [{targetVnd:700}]);
+  const fail = async () => { calls++; throw Object.assign(new Error('unavailable'),{code:'DATABASE_UNAVAILABLE'}); };
+  await Promise.all(Array.from({length:8},()=>assert.rejects(cache.read('shop:month',fail,{force:true}),{code:'DATABASE_UNAVAILABLE'})));
+  assert.equal(calls,1);
+  assert.deepEqual(cache.peek('shop:month'),[{targetVnd:700}]);
+  assert.equal(cache.peek('other:month'),undefined);
+  assert.equal(cache.peek('shop:other'),undefined);
+  await assert.rejects(cache.read('shop:month',fail),{code:'DATABASE_UNAVAILABLE'});
+  time += 60000;
+  assert.deepEqual(await cache.read('shop:month',async()=>[{targetVnd:800}]),[{targetVnd:800}]);
+  assert.deepEqual(cache.peek('shop:month'),[{targetVnd:800}]);
+  cache.invalidate('shop:month');
+  assert.equal(cache.peek('shop:month'),undefined);
+});

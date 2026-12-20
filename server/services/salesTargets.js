@@ -41,13 +41,14 @@ function createSalesTargetStore(pool, getShopId = () => process.env.PANCAKE_SHOP
     return shop;
   }
   return {
-    async list(month) {
+    cached(month) { return cache.peek(cacheKey(scope(), validateMonth(month))); },
+    async list(month, options) {
       const shop = scope();
       const date = validateMonth(month);
       return cache.read(cacheKey(shop, date), async () => {
         const { rows } = await pool.query('SELECT employee_id, target_vnd FROM sales_employee_targets WHERE shop_id = $1 AND target_month = $2::date ORDER BY employee_id', [shop, date]);
         return rows.map((row) => ({ employeeId: row.employee_id, targetVnd: Number(row.target_vnd) }));
-      });
+      }, options);
     },
     async save(month, changes) {
       const date = validateMonth(month);
@@ -72,7 +73,8 @@ function getDefaultStore() {
   return defaultStore;
 }
 const store = {
-  list: (...args) => getDefaultStore().list(...args),
+  list: (month) => getDefaultStore().list(month, { force: require('../database/db').shouldProbeDatabase() }),
+  cached: (month) => getDefaultStore().cached(month),
   save: (...args) => getDefaultStore().save(...args),
 };
 

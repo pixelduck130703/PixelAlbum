@@ -3,7 +3,6 @@ import { dailyRanksFromReport } from '../sales/models/dailyRankFromReport';
 import { fetchSaleReport, fetchSaleTargets, saveSaleTargets } from './saleService';
 import { todayInBangkok, daysInMonth } from '../sales/models/salesDashboardModel';
 import { fetchSalesEmployees } from '../../services/salesService';
-import { summarizeEmployeeTargets } from '../sales/models/employeeCoverage.js';
 import { convertSaleReport, saleEmployeesFromReport, saleRankingWithTargets } from './saleMarketingModel';
 
 function endOfMonth(month) {
@@ -42,20 +41,10 @@ export async function fetchSaleMarketingEmployees(warehouseId, month, signal, cu
 
 export async function fetchSaleMarketingRanking(start, end, signal, systemIds) {
   const converted = await getSale(start, end, systemIds === undefined ? '' : systemIds, signal);
-  const month = start.slice(0, 7) === end.slice(0, 7) ? start.slice(0, 7) : '';
-  let targets = {};
-  let targetError = false;
-  if (month) {
-    try { targets = (await fetchSaleTargets(month, signal)).targets; }
-    catch (error) {
-      if (signal?.aborted) throw error;
-      targetError = true;
-    }
-  }
+  // Separate the Pancake response from the optional PostgreSQL targets.
   return {
-    rows: saleRankingWithTargets(converted, targets, month),
-    ...summarizeEmployeeTargets(month ? [targets] : [], month ? [month] : []),
-    updatedAt: converted.updatedAt, targetError,
+    rows: saleRankingWithTargets(converted),
+    updatedAt: converted.updatedAt,
     measureLabel: converted.measureLabel,
   };
 }

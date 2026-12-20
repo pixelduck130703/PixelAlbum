@@ -79,9 +79,9 @@ export default function EmployeeTargetManager({ employees, searchEmployees = emp
               <EmployeeAvatar name={person.name} src={person.avatarUrl}/>
               <strong className="sd-target-person-name">{person.name}</strong>
             </div></td>
-            <td><input aria-label={`Mục tiêu ${person.name} tháng ${month}`} aria-invalid={edited && amount == null} disabled={!editable} placeholder="Chưa đặt" inputMode="numeric" value={value} onChange={(event) => { setDrafts((previous) => ({ ...previous, [key]: event.target.value })); setNotice(null); }}/></td>
+            <td><input aria-label={`Mục tiêu ${person.name} tháng ${month}`} aria-invalid={edited && amount == null} disabled={!editable} placeholder={error ? "Chưa xác nhận" : "Chưa đặt"} inputMode="numeric" value={value} onChange={(event) => { setDrafts((previous) => ({ ...previous, [key]: event.target.value })); setNotice(null); }}/></td>
             <td className="sd-target-thb">{amount > 0 ? `฿${format.format(amount / rate)}` : '—'}</td>
-            <td><span className={`sd-target-badge ${edited && amount == null ? 'sd-target-invalid' : edited ? 'sd-target-pending' : !saved ? 'sd-target-unset' : ''}`}>{edited ? amount == null ? 'Không hợp lệ' : amount === 0 ? 'Bỏ mục tiêu (chưa lưu)' : 'Chưa lưu' : !targets ? 'Chưa tải' : saved > 0 ? 'Đã lưu CSDL' : 'Chưa đặt'}</span></td>
+            <td><span className={`sd-target-badge ${edited && amount == null ? 'sd-target-invalid' : edited ? 'sd-target-pending' : !saved ? 'sd-target-unset' : ''}`}>{edited ? amount == null ? 'Không hợp lệ' : amount === 0 ? 'Bỏ mục tiêu (chưa lưu)' : 'Chưa lưu' : error ? (saved > 0 ? 'Dữ liệu cũ' : 'Chưa xác nhận') : !targets ? 'Chưa tải' : saved > 0 ? 'Đã lưu CSDL' : 'Chưa đặt'}</span></td>
           </tr>;
         })}{!visible.length && <tr><td colSpan={4} className="sd-target-empty">{searchEmployees.length ? 'Không tìm thấy nhân viên.' : 'Chưa tải được danh sách nhân viên.'}</td></tr>}</tbody>
       </table></div>

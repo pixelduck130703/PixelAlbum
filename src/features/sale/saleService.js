@@ -24,7 +24,7 @@ const parseSaleTargets = (data, month) => {
   if (data?.success !== true || data.month !== month || typeof data.canEdit !== 'boolean' || !Array.isArray(data.targets) ||
     data.targets.some(x => typeof x?.employeeId !== 'string' || !Number.isSafeInteger(x.targetVnd) || x.targetVnd < 0))
     throw new Error('Dữ liệu mục tiêu Sale không hợp lệ.');
-  return { canEdit:data.canEdit, targets:Object.fromEntries(data.targets.map(x => [`${x.employeeId}:${month}`,x.targetVnd])) };
+  return { canEdit:data.canEdit && data.targetOffline !== true, targetOffline:data.targetOffline === true, targets:Object.fromEntries(data.targets.map(x => [`${x.employeeId}:${month}`,x.targetVnd])) };
 };
 export async function fetchSaleTargets(month,signal) {
   const {data}=await api.get('/sales/sale-targets',{params:{month},signal,timeout:15000});

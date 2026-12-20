@@ -27,7 +27,8 @@ function createSaleTargetStore(pool, getShopId = () => process.env.PANCAKE_SHOP_
   }
   return {
     ensureSchema,
-    async list(month) {
+    cached(month) { return cache.peek(cacheKey(shopId(), validateMonth(month))); },
+    async list(month, options) {
       const date = validateMonth(month);
       const shop = shopId();
       return cache.read(cacheKey(shop, date), async () => {
@@ -36,7 +37,7 @@ function createSaleTargetStore(pool, getShopId = () => process.env.PANCAKE_SHOP_
           'SELECT employee_id, target_vnd FROM sales_sale_targets WHERE shop_id = $1 AND target_month = $2::date ORDER BY employee_id',
           [shop, date]);
         return rows.map(row => ({ employeeId: row.employee_id, targetVnd: Number(row.target_vnd) }));
-      });
+      }, options);
     },
     async save(month, changes) {
       const date = validateMonth(month);
@@ -59,7 +60,8 @@ function getDefaultStore() {
   return defaultStore;
 }
 const store = {
-  list: (...args) => getDefaultStore().list(...args),
+  list: (month) => getDefaultStore().list(month, { force: require('../database/db').shouldProbeDatabase() }),
+  cached: (month) => getDefaultStore().cached(month),
   save: (...args) => getDefaultStore().save(...args),
 };
 const ensureSchema = () => getDefaultStore().ensureSchema();

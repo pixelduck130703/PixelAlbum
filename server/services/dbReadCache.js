@@ -19,10 +19,10 @@ function createDbReadCache({
     }
   }
 
-  function read(key, load) {
+  function read(key, load, { force = false } = {}) {
     const previous = entries.get(key);
     if (previous?.status === 'pending') return previous.promise;
-    if (previous && previous.expiresAt > now()) {
+    if (previous && previous.expiresAt > now() && (!force || previous.status === 'rejected')) {
       // LRU order does not extend TTL.
       entries.delete(key);
       entries.set(key, previous);
@@ -30,7 +30,7 @@ function createDbReadCache({
         ? Promise.resolve(previous.value)
         : Promise.reject(previous.error);
     }
-    const entry = { status: 'pending' };
+    const entry = { status: 'pending', lastValue: previous?.status === 'fulfilled' ? previous.value : previous?.lastValue };
     entries.delete(key);
     entries.set(key, entry);
     entry.promise = Promise.resolve().then(load).then(
@@ -40,6 +40,7 @@ function createDbReadCache({
         if (entries.get(key) === entry) {
           entry.status = 'fulfilled';
           entry.value = value;
+          delete entry.lastValue;
           entry.expiresAt = now() + ttlMs;
           delete entry.promise;
           trim();
@@ -63,6 +64,11 @@ function createDbReadCache({
 
   return {
     read,
+    // Used ONLY by explicit offline responses; never treated as a fresh read.
+    peek: (key) => {
+      const entry = entries.get(key);
+      return entry?.status === 'fulfilled' ? entry.value : entry?.lastValue;
+    },
     // Only invalidate after a confirmed write; a failing write stays a failure.
     invalidate: (key) => entries.delete(key),
   };

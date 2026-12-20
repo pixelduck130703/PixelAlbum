@@ -43,7 +43,7 @@ function parseTargets(data, month) {
   if (data?.success !== true || data.month !== month || typeof data.canEdit !== 'boolean' || !Array.isArray(data.targets) || data.targets.some((row) => typeof row?.employeeId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(row.employeeId) || !Number.isSafeInteger(row.targetVnd) || row.targetVnd < 0)) {
     throw new Error('Dữ liệu mục tiêu không hợp lệ.');
   }
-  return { canEdit: data.canEdit, targets: Object.fromEntries(data.targets.map((row) => [`${row.employeeId}:${month}`, row.targetVnd])) };
+  return { canEdit: data.canEdit && data.targetOffline !== true, targetOffline: data.targetOffline === true, targets: Object.fromEntries(data.targets.map((row) => [`${row.employeeId}:${month}`, row.targetVnd])) };
 }
 
 export async function fetchEmployeeTargets(month, signal) {

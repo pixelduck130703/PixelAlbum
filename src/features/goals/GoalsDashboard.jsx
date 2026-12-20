@@ -1,3 +1,4 @@
+import { startVisibleRefresh } from '../dashboard-shared/visibleRefresh';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {resolveSystemWarehouseIds,systemWarehouseOptions,systemWarehouseChoice} from '../dashboard-shared/systemScope.js';
@@ -32,6 +33,7 @@ function MarketingGoals({ month, onMonthChange, rate, refresh, system, onSystemC
   const warehouseId=!warehousesLoaded||systemIds===null?null:systemWarehouseChoice(warehouseChoice,warehouseOptions);
   const employeeWarehouseScope=warehouseId||systemIds||'';
   const [employeeState, setEmployeeState] = useState({ key: '', items: [], error: '' });
+  const [targetRetry, setTargetRetry] = useState(0);
   const [targetState, setTargetState] = useState({ month: '', targets: null, canEdit: false, error: '' });
 
   useEffect(() => {
@@ -59,15 +61,23 @@ function MarketingGoals({ month, onMonthChange, rate, refresh, system, onSystemC
   useEffect(() => {
     const controller = new AbortController();
     fetchEmployeeTargets(month, controller.signal).then((result) => {
-      if (!controller.signal.aborted) setTargetState({ month, ...result, error: '' });
+      if (!controller.signal.aborted) setTargetState({ month, ...result, error: result.targetOffline ? 'Cơ sở dữ liệu mục tiêu tạm thời không khả dụng; chỉ xem.' : '' });
     }).catch((error) => {
-      if (!controller.signal.aborted) setTargetState({ month, targets: null, canEdit: false, error: salesErrorMessage(error) });
+      if (!controller.signal.aborted) setTargetState(previous => ({ month, targets: previous.month === month ? previous.targets : null, canEdit: false, error: salesErrorMessage(error) }));
     });
     return () => controller.abort();
-  }, [month, refresh]);
+  }, [month, refresh, targetRetry]);
+  const goalOffline = targetState.month === month && Boolean(targetState.error);
+  useEffect(() => goalOffline ? startVisibleRefresh(() => setTargetRetry(n => n + 1)) : undefined, [goalOffline]);
 
   async function onSave(targetMonth, changes) {
-    const result = await saveEmployeeTargets(targetMonth, changes);
+    let result;
+    try { result = await saveEmployeeTargets(targetMonth, changes); }
+    catch (error) {
+      if (error?.response?.data?.code === 'TARGET_DB_UNAVAILABLE')
+        setTargetState(previous => previous.month === targetMonth ? { ...previous, canEdit: false, error: salesErrorMessage(error) } : previous);
+      throw error;
+    }
     setTargetState((previous) => previous.month === targetMonth
       ? { ...previous, targets: { ...previous.targets, ...result.targets } } : previous);
     return result;
