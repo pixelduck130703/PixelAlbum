@@ -1,6 +1,7 @@
 // V19.49 VIDEO FRAME SYNC
 import { prepareVideoForSmoothExport, createVideoFramePump } from './videoSmoothExport';
 import { VideoSyncSession } from './videoSyncSession.js';
+import { StableVideoExport } from './stableVideoExport.js';
 // src/services/videoRenderer.js
 
 export class VideoRenderer {
@@ -1469,9 +1470,16 @@ export class VideoRenderer {
       false;
 
     if (isVideoInput) {
-      return this.startSyncedVideo({ files, audioMixer, audioStream, totalDuration,
+      // V19.69: source VIDEO export is offline; preview still uses V19.61.
+      // No MediaRecorder wall-clock stalls, no 280ms abort threshold.
+      this.videoSyncSession?.cancel();
+      const session = new StableVideoExport({
+        canvas: this.canvas, src: files[0], mixer: audioMixer, totalDuration,
         onStarted: onVideoStarted, onProgress, onComplete, onCancel, onBuffering,
-        onError, recording: true });
+      });
+      this.videoSyncSession = session;
+      await session.start();
+      return;
     }
 
     /*

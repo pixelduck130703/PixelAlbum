@@ -1,0 +1,15 @@
+PIXELALBUM V19.69 — THIRD-PARTY VIDEO EXPORT COMPONENTS
+
+Mediabunny 1.66.8 and @mediabunny/aac-encoder 1.66.8
+Copyright Vanilagy and contributors, licensed under MPL-2.0.
+Package source: https://github.com/Vanilagy/mediabunny
+Exact package releases including source:
+https://www.npmjs.com/package/mediabunny/v/1.66.8
+https://www.npmjs.com/package/@mediabunny/aac-encoder/v/1.66.8
+
+AAC fallback uses an unmodified FFmpeg LGPL v2.1-or-later build distributed
+by the AAC package. Source commit:
+https://github.com/FFmpeg/FFmpeg/tree/60a2818f76dcd1fee3155b1791304af104a0fc1b
+The build/provenance and instructions to rebuild the codec with modified
+FFmpeg are in AAC-BUILD-SOURCE.md (from the package).
+Referenced license texts are provided alongside this notice.

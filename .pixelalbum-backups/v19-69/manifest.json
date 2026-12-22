@@ -1,0 +1,67 @@
+{
+  "version": "19.69",
+  "basedOn": "PixelAlbum V19.68; renderer V19.61; baseline package lock verified",
+  "installedAt": "2026-12-22T07:16:39.350Z",
+  "entries": [
+    {
+      "path": "package.json",
+      "originalSha256": "39417c8937908eeeab9cf41136d9dadc5176e277e52daa2dac804c2169c8c031",
+      "installedSha256": "aad31c2016babd44937fe1aeb5fecc12c58a8f6f6192db234593dee2986383c9"
+    },
+    {
+      "path": "package-lock.json",
+      "originalSha256": "b965dccef3f64b45c2d980d5d16fa610ce45b836cd6fdb4cbe2d3401c29b3ca8",
+      "installedSha256": "23b6f5854d3ac96753463c8e6910904c8a29d96eebe145f7ec5134a8885a95e3"
+    },
+    {
+      "path": "src/pages/VideoCreator.jsx",
+      "originalSha256": "818132d87c1e96e8f96bd63293a699aad414fdf577d4d9e4e4f6501ecad97faa",
+      "installedSha256": "262dc8604ff5605bec89ecbf6897b78b71853979e939a09880aee5bb29fa6bc3"
+    },
+    {
+      "path": "src/services/videoRenderer.js",
+      "originalSha256": "196ae52ca20723c6bddcabcd73a070e9ba136b115ba6a54e313fd4e32043660b",
+      "installedSha256": "57602eb8880424c73edd11d945888520bb0b90d0f1d139a023eac3512b57f2dc"
+    },
+    {
+      "path": "src/services/stableVideoExport.js",
+      "originalSha256": null,
+      "installedSha256": "abf34e832c0f15fc1dc437de3ae66fc84e3b562b2fe90f4a469ed635f683456e"
+    },
+    {
+      "path": "tests/video_stable_export_v19_69.test.mjs",
+      "originalSha256": null,
+      "installedSha256": "081ba779f4baa3b310cc3d0a63892d9e599d8f288a25c8740964e23e5a8547eb"
+    },
+    {
+      "path": "public/licenses/video-export/AAC-BUILD-SOURCE.md",
+      "originalSha256": null,
+      "installedSha256": "49823a585466da1cac64783ab2638694878144e8f5a46dda8654d7e6d4c28b8a"
+    },
+    {
+      "path": "public/licenses/video-export/FFmpeg-LGPL-2.1.txt",
+      "originalSha256": null,
+      "installedSha256": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30"
+    },
+    {
+      "path": "public/licenses/video-export/FFmpeg-LICENSE.md",
+      "originalSha256": null,
+      "installedSha256": "e6dc72d5665a1ebd6dcc841de59278dad4ca77ecc47b03f1064a55c3e9ea8bb8"
+    },
+    {
+      "path": "public/licenses/video-export/Mediabunny-AAC-MPL-2.0.txt",
+      "originalSha256": null,
+      "installedSha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
+    },
+    {
+      "path": "public/licenses/video-export/Mediabunny-MPL-2.0.txt",
+      "originalSha256": null,
+      "installedSha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
+    },
+    {
+      "path": "public/licenses/video-export/NOTICE.txt",
+      "originalSha256": null,
+      "installedSha256": "e43a0c9fb9fd8068a14ad480f1130796332110169ccae717e41f9f613e8d874d"
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "version": "19.69",
+  "basedOn": "PixelAlbum V19.68; renderer V19.61; baseline package lock verified",
+  "entries": [
+    {
+      "path": "package.json",
+      "beforeSha256": [
+        "4bc5824c332bfc42178ef8bf593a8b7fc2d1283732a5d531373225c36b988887"
+      ],
+      "afterSha256": "54e87802f0ef54b887b467bdf9a425437bea426c416ac3078431e26da4169580"
+    },
+    {
+      "path": "package-lock.json",
+      "beforeSha256": [
+        "abffc499eff58bd19a8f84cb3d16541c413db802c511d44dfad734ddd17145df"
+      ],
+      "afterSha256": "eff43a07ab4b2f9ff98a0f645415f4084b44e47ef7f119872e0cfe8cc65be1ad"
+    },
+    {
+      "path": "src/pages/VideoCreator.jsx",
+      "beforeSha256": [
+        "818132d87c1e96e8f96bd63293a699aad414fdf577d4d9e4e4f6501ecad97faa"
+      ],
+      "afterSha256": "262dc8604ff5605bec89ecbf6897b78b71853979e939a09880aee5bb29fa6bc3"
+    },
+    {
+      "path": "src/services/videoRenderer.js",
+      "beforeSha256": [
+        "3184a06e3774ca612ca87f704ca11fac186ca5a8f5e4c4bba13c8884784bfa97"
+      ],
+      "afterSha256": "8cf84bb43c74a27016f6eaa45368428da68446f5aa3104605a9dc9bd3da48876"
+    },
+    {
+      "path": "src/services/stableVideoExport.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "abf34e832c0f15fc1dc437de3ae66fc84e3b562b2fe90f4a469ed635f683456e"
+    },
+    {
+      "path": "tests/video_stable_export_v19_69.test.mjs",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "081ba779f4baa3b310cc3d0a63892d9e599d8f288a25c8740964e23e5a8547eb"
+    },
+    {
+      "path": "public/licenses/video-export/AAC-BUILD-SOURCE.md",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "49823a585466da1cac64783ab2638694878144e8f5a46dda8654d7e6d4c28b8a"
+    },
+    {
+      "path": "public/licenses/video-export/FFmpeg-LGPL-2.1.txt",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30"
+    },
+    {
+      "path": "public/licenses/video-export/FFmpeg-LICENSE.md",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "e6dc72d5665a1ebd6dcc841de59278dad4ca77ecc47b03f1064a55c3e9ea8bb8"
+    },
+    {
+      "path": "public/licenses/video-export/Mediabunny-AAC-MPL-2.0.txt",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
+    },
+    {
+      "path": "public/licenses/video-export/Mediabunny-MPL-2.0.txt",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
+    },
+    {
+      "path": "public/licenses/video-export/NOTICE.txt",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "e43a0c9fb9fd8068a14ad480f1130796332110169ccae717e41f9f613e8d874d"
+    }
+  ]
+}

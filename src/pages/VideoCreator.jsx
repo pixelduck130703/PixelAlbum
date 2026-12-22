@@ -263,6 +263,7 @@ export default function VideoCreator() {
     const [preparingStatusText, setPreparingStatusText] = useState('');
     const [isPreviewingVideo, setIsPreviewingVideo] = useState(false);
     const [videoBuffering, setVideoBuffering] = useState('');
+    const [videoExportError, setVideoExportError] = useState('');
     const [previewDuration, setPreviewDuration] = useState(6);
     const [previewCurrentTime, setPreviewCurrentTime] = useState(0);
 
@@ -516,6 +517,7 @@ export default function VideoCreator() {
         previousRenderer?.stop();
         previousMixer?.stop();
         setVideoBuffering('');
+        setVideoExportError('');
         setRendering(false);
         if (previewAudioRef.current) {
             previewAudioRef.current.pause();
@@ -1476,6 +1478,8 @@ export default function VideoCreator() {
         const runId = playbackRunRef.current;
         const isVideoInput = mediaType === 'video';
         const isCurrentRun = () => playbackRunRef.current === runId;
+        // Hide all moving media from the moment export preparation begins.
+        setRendering(true);
         const needsScript = voiceSourceType === 'ai' && !thaiScript.trim();
         const needsVoice = voiceSourceType === 'ai';
         const needsDivide = mediaFiles.length === 0 && divideSourceImage;
@@ -1510,7 +1514,8 @@ export default function VideoCreator() {
                 onError: (error) => {
                     if (!isCurrentRun()) return;
                     stopAllActivities();
-                    alert(error.message || 'Lỗi đồng bộ video xuất.');
+                    if (isVideoInput) setVideoExportError(error.message || 'Lỗi khi xuất video.');
+                    else alert(error.message || 'Lỗi đồng bộ video xuất.');
                 },
                 files: readyMedia || mediaFiles,
                 effectMode,
@@ -1557,7 +1562,7 @@ export default function VideoCreator() {
                     setIsPreviewPreparing(false);
                     setRendering(false);
                     setProgress(0);
-                    alert('Đã huỷ xuất video.');
+                    if (!isVideoInput) alert('Đã huỷ xuất video.');
                 },
             });
         } catch (err) {
@@ -1566,11 +1571,16 @@ export default function VideoCreator() {
             stopAllActivities();
             setIsPreviewPreparing(false);
             setRendering(false);
-            alert(err.message || 'Đã xảy ra lỗi khi tạo video.');
+            if (isVideoInput) setVideoExportError(err.message || 'Đã xảy ra lỗi khi xuất video.');
+            else alert(err.message || 'Đã xảy ra lỗi khi tạo video.');
         }
     };
 
     const handleCancelRender = () => {
+        if (isPreviewPreparing || !activeRendererRef.current) {
+            stopAllActivities();
+            return;
+        }
         if (activeRendererRef.current) activeRendererRef.current.cancel();
         if (activeMixerRef.current) activeMixerRef.current.stop();
     };
@@ -2981,20 +2991,27 @@ export default function VideoCreator() {
                                         : styles.aspectRatio11),
                             }}
                         >
-                            {outputVideoUrl && !isPreviewingVideo && (
-                                <video src={outputVideoUrl} controls autoPlay loop style={styles.mockupScreen} />
+                            {outputVideoUrl && !isPreviewingVideo && !rendering && (
+                                <video src={outputVideoUrl} controls autoPlay playsInline loop style={styles.mockupScreen} />
                             )}
                             {!outputVideoUrl && mediaType === 'video' && mediaFiles.length > 0 && !isPreviewingVideo && !rendering && !isPreviewPreparing && (
                                 <video src={mediaFiles[0]} controls autoPlay loop muted style={styles.mockupScreen} />
                             )}
                             <canvas
                                 ref={previewCanvasRef}
+                                aria-hidden={rendering}
                                 style={{
                                     ...styles.mockupScreen,
                                     display: (isPreviewingVideo || rendering || (isPreviewPreparing && mediaType === 'video') || (!outputVideoUrl && mediaType === 'images' && mediaFiles.length > 0)) ? 'block' : 'none',
                                 }}
                             />
-                            {mediaFiles.length === 0 && !outputVideoUrl && !divideSourceImage && (
+                            {rendering && (
+                                <div role="status" aria-live="polite" style={styles.exportWaitingScreen}>
+                                    <div style={styles.exportWaitingIcon} aria-hidden="true">⏳</div>
+                                    <span style={{ fontWeight: 700 }}>Đang xuất video...</span>
+                                </div>
+                            )}
+                            {!rendering && mediaFiles.length === 0 && !outputVideoUrl && !divideSourceImage && (
                                 <div style={styles.screenEmpty}>
                                     <span style={{ fontSize: 30, opacity: 0.5 }}>🩳👖🧥👗</span>
                                     <p style={{ color: '#64748b', fontSize: 15, textAlign: 'center', marginTop: 12, fontWeight: 500 }}>
@@ -3012,9 +3029,9 @@ export default function VideoCreator() {
                                     />
                                 </div>
                             )}
-                            {(mediaFiles.length > 0 || divideSourceImage) && !outputVideoUrl && (
+                            {!rendering && (mediaFiles.length > 0 || divideSourceImage) && !outputVideoUrl && (
                                 <div key={aspectRatio} style={styles.previewBadge}>
-                                    {isPreviewingVideo ? '🔊 Đang Preview' : rendering ? '⚙️ Đang Render...' : `Tỉ lệ ${aspectRatio}`}
+                                    {isPreviewingVideo ? '🔊 Đang Preview' : `Tỉ lệ ${aspectRatio}`}
                                 </div>
                             )}
                         </div>
@@ -3078,7 +3095,7 @@ export default function VideoCreator() {
                             </section>
                         </aside>
                     </div>
-                    {(!outputVideoUrl || isPreviewingVideo) && (
+                    {!rendering && (!outputVideoUrl || isPreviewingVideo) && (
                         <div style={styles.timelineScrubberCard}>
                             <div style={styles.timelineHeader}>
                                 <span style={styles.timelineTimestamp}>
@@ -3108,8 +3125,19 @@ export default function VideoCreator() {
                                 <div style={{ ...styles.progressFill, width: `${progress}%` }} />
                             </div>
                             <span style={styles.progressText}>
-                                {videoBuffering || (isGeneratingVoice ? 'Đang phân tích kịch bản & nạp giọng đọc...' : `Đang render video... ${progress}%`)}
+                                {isPreviewPreparing ? (preparingStatusText || 'Đang chuẩn bị video...') : (videoBuffering || (isGeneratingVoice ? 'Đang phân tích kịch bản & nạp giọng đọc...' : `Đang xuất video... ${progress}%`))}
                             </span>
+                        </div>
+                    )}
+                    {videoExportError && !rendering && (
+                        <div role="alert" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap',
+                            padding: '12px 14px', marginBottom: 12, borderRadius: 12,
+                            background: '#fff1f2', color: '#9f1239', border: '1px solid #fecdd3', fontSize: 13 }}>
+                            <span style={{ flex: '1 1 180px' }}>{videoExportError}</span>
+                            <button type="button" onClick={() => setVideoExportError('')}
+                                style={{ border: 0, background: 'transparent', color: 'inherit', cursor: 'pointer', fontWeight: 700 }}>
+                                Đóng
+                            </button>
                         </div>
                     )}
                     <div style={styles.stageActionBar}>
@@ -4055,6 +4083,27 @@ const styles = {
         objectFit: 'contain',
         display: 'block',
         transition: 'opacity 0.25s ease',
+    },
+    exportWaitingScreen: {
+        // An opaque cover, rather than visibility:hidden on the canvas:
+        // captureStream for image exports still needs the live canvas.
+        position: 'absolute',
+        inset: 0,
+        zIndex: 2,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 12,
+        padding: 20,
+        color: '#e2e8f0',
+        backgroundColor: '#0f172a',
+        textAlign: 'center',
+        fontSize: 15,
+        pointerEvents: 'none',
+    },
+    exportWaitingIcon: {
+        fontSize: 30,
     },
     previewBadge: {
         position: 'absolute',

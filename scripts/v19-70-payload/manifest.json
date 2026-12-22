@@ -1,0 +1,20 @@
+{
+  "version": "19.70",
+  "basedOn": "PixelAlbum V19.69 exact source",
+  "entries": [
+    {
+      "path": "src/pages/VideoCreator.jsx",
+      "beforeSha256": [
+        "262dc8604ff5605bec89ecbf6897b78b71853979e939a09880aee5bb29fa6bc3"
+      ],
+      "afterSha256": "02c484750235cf4459d1dead4115e7b45cf69d9bf6b6b2d3052169dc2a288bfc"
+    },
+    {
+      "path": "tests/video_export_hidden_v19_70.test.mjs",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "0a92eece8cb48acf476fb779ff9db66c49c39533a520e660bf737b1548fbf954"
+    }
+  ]
+}

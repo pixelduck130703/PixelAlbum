@@ -1,0 +1,50 @@
+{
+  "name": "birthday-search",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "eslint .",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@mediabunny/aac-encoder": "1.66.8",
+    "@tailwindcss/vite": "^4.3.2",
+    "axios": "^1.18.1",
+    "bcryptjs": "^3.0.3",
+    "canvas-confetti": "^1.9.4",
+    "exceljs": "^4.4.0",
+    "fireworks-js": "^2.10.8",
+    "geoip-lite": "^2.0.3",
+    "lucide-react": "^1.27.0",
+    "lunar-javascript": "^1.7.7",
+    "mediabunny": "1.66.8",
+    "react": "^19.2.7",
+    "react-data-table-component": "^8.5.2",
+    "react-dom": "^19.2.7",
+    "react-dropzone": "^15.0.0",
+    "react-hook-form": "^7.81.0",
+    "react-hot-toast": "^2.6.0",
+    "react-icons": "^5.7.0",
+    "react-router-dom": "^7.18.1",
+    "recharts": "^3.10.1",
+    "solarlunar": "^3.1.0",
+    "sweetalert2": "^11.26.25",
+    "tailwindcss": "^4.3.2",
+    "twemoji": "^14.0.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/canvas-confetti": "^1.9.0",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.3",
+    "eslint": "^10.6.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.3",
+    "globals": "^17.7.0",
+    "vite": "^8.1.1"
+  }
+}
