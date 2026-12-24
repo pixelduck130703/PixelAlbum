@@ -138,9 +138,19 @@
   font-weight: 700 !important;
   line-height: 1.25 !important;
 }
-.sd-root .sd-personal-heading-actions { align-items: center; }
+/* V19.75 — status was inheriting grid-column: 1 / -1 from its former
+   filterbar placement. Each heading item must occupy exactly one track. */
+.sd-root .sd-personal-heading-actions { align-items: center; justify-items: stretch; }
+.sd-root .sd-personal-heading-actions > :is(.sd-status, .sd-primary, .sd-version-badge) {
+  grid-column: auto;
+  grid-row: auto;
+  justify-self: stretch;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
 .sd-root .sd-personal-heading-actions > .sd-status {
-  min-width: 155px;
+  min-width: 0;
   padding: 5px 11px;
   grid-template-rows: auto auto;
   gap: 2px 7px;
@@ -192,8 +202,22 @@
 @media (max-width: 767px) {
   .sd-root { --pxl-report-control-font: 16px; }
   .sd-root .sd-filterbar .sd-month > button { width: 38px; flex-basis: 38px; }
+  /* Keep the two visible controls equal, also on 320px-wide phones. */
+  .sd-root .sd-personal-heading-actions {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-left: 0;
+  }
+  .sd-root .sd-personal-heading-actions > .sd-primary {
+    min-width: 0;
+    padding: 6px 8px;
+    flex-shrink: 1;
+    overflow: hidden;
+  }
   .sd-root .sd-personal-heading-actions > .sd-status { min-width: 0; padding: 5px 8px; }
-  .sd-root .sd-personal-heading-actions > .sd-status .sd-status-label { font-size: 12px; }
+  .sd-root .sd-personal-heading-actions > .sd-status .sd-status-label { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .sd-root .sd-personal-heading-actions > .sd-status > small { font-size: 10px; }
   .sd-root .sd-personal-heading-actions > .sd-primary,
   .sd-root .sd-ranking-heading-actions > .sd-secondary,

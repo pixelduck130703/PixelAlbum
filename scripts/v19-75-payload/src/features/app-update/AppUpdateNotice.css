@@ -1,0 +1,45 @@
+.pa-update-card {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10050;
+  width: min(400px, calc(100vw - 36px));
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 16px;
+  color: #19304a;
+  background: linear-gradient(135deg, rgba(255,255,255,.97), rgba(226,244,255,.96));
+  border: 1px solid rgba(255,255,255,.95);
+  border-radius: 20px;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 12px 36px rgba(26,70,114,.22), inset 0 1px 0 rgba(255,255,255,.9);
+  font-family: inherit;
+  text-align: left;
+}
+.pa-update-header { display:flex; align-items:flex-start; gap:12px; margin-bottom:14px; }
+.pa-update-icon {
+  display:grid; flex:0 0 44px; width:44px; height:44px; place-items:center;
+  border-radius:14px; color:#176ac1; background:linear-gradient(150deg,#e9f7ff,#c7e7ff);
+  border:1px solid #c5e3fa;
+}
+.pa-update-header strong { display:block; font-size:16px; font-weight:750; line-height:1.4; }
+.pa-update-header p { margin:4px 0 0; color:#456080; font-size:13px; line-height:1.5; }
+.pa-update-actions { display:grid; grid-template-columns:1fr 1.25fr; gap:8px; }
+.pa-update-actions button {
+  border-radius:12px; min-height:42px; padding:9px 10px; font:inherit; font-size:13px;
+  font-weight:700; cursor:pointer; transition:filter .15s ease;
+}
+.pa-update-actions button:focus-visible { outline:3px solid #2673c9; outline-offset:2px; }
+.pa-update-actions button:hover:not(:disabled) { filter:brightness(.97); }
+.pa-update-later { color:#39546d; border:1px solid #c2d6e6; background:#f6fbff; }
+.pa-update-now { color:#fff; border:1px solid #2269bf; background:linear-gradient(145deg,#267cd9,#2259bd); box-shadow:0 3px 9px #2563ba25; }
+.pa-update-now:disabled { cursor:not-allowed; opacity:.50; box-shadow:none; }
+@media (max-width: 600px) {
+  .pa-update-card { width:min(374px,calc(100vw - 24px)); padding:14px; border-radius:17px; }
+  .pa-update-actions button { min-height:44px; }
+}
+@media (prefers-reduced-motion: reduce) { .pa-update-actions button { transition:none; } }

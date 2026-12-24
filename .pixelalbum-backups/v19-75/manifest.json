@@ -1,0 +1,27 @@
+{
+  "version": "19.75",
+  "basedOn": "61c88a703639315b4a76e086779e5416cdaaca76",
+  "installedAt": "2026-12-24T15:12:39.807Z",
+  "entries": [
+    {
+      "path": "src/features/app-update/AppUpdateNotice.css",
+      "originalSha256": "d859f66fa8b6b6838e241373809b846f2cce8698b3a37f2ce314ed47043652f5",
+      "installedSha256": "ccefa89815fa9ce30efe071fae30995556c8175c2dac58c38d73da02c4f87647"
+    },
+    {
+      "path": "src/features/app-update/layoutV1975.test.js",
+      "originalSha256": null,
+      "installedSha256": "79a1f7305a35d56a0978c7b251db494068eaa05d66d8ef498d4a81d4c5758564"
+    },
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "originalSha256": "42d1e5720b5c6ce69daba59cdd26354b78fbd514d88eaa64776f7d810c94353a",
+      "installedSha256": "0263f5da3446daf97dd61726565cba4e79c853f9acb96570e731c4231a8c77ee"
+    },
+    {
+      "path": "src/features/dashboard-shared/UniformDashboardControls.css",
+      "originalSha256": "553e16fff1133ce2c47f992082b9e8aea89a4d015c583e85339774d865d4dff2",
+      "installedSha256": "48adeb0eba39b315df2eb57c7febb5f73322b991ae0912f953e47beff8908d11"
+    }
+  ]
+}
