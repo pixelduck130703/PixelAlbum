@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { randomUUID } from "node:crypto";
+import { RELEASE_VERSION } from "./src/features/app-update/releaseVersion.js";
 
 // The compiled client and version.json must come from the SAME build.
 // Generate automatically on every build, including same-commit redeploys.
@@ -19,7 +20,7 @@ export default defineConfig(({ command }) => {
           this.emitFile({
             type: "asset",
             fileName: "version.json",
-            source: JSON.stringify({ schema: 1, buildId }) + "\n",
+            source: JSON.stringify({ schema: 1, buildId, releaseVersion: RELEASE_VERSION }) + "\n",
           });
         },
       },

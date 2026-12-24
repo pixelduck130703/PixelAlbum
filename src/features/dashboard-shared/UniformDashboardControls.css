@@ -124,7 +124,7 @@
 
 /* Status + Sync + ranking controls share one height and radius, with the
    semantic green/amber/red status and blue primary actions retained. */
-.sd-root .sd-personal-heading-actions > :is(.sd-status, .sd-primary),
+.sd-root .sd-personal-heading-actions > :is(.sd-status, .sd-primary, .sd-version-badge),
 .sd-root .sd-ranking-heading-actions > .sd-secondary,
 .sd-root .sd-ranking-heading-actions .sd-ranking-view-toggle > .sd-secondary,
 .sd-root .wh-toolbar > :is(.wh-outline-btn, .sd-primary),
@@ -208,4 +208,31 @@
 /* Two columns leave an unusably narrow native month picker on small screens. */
 @media (max-width: 520px) {
   .sd-root .sd-filterbar.sd-local-system-filters { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* V19.74 — display the running client release next to Pancake and Sync.
+   Hidden by default, including touch/mobile. Reuse shared control geometry. */
+.sd-root .sd-personal-heading-actions > .sd-version-badge {
+  display: none;
+  min-width: 0;
+  border: 1px solid var(--pxl-report-control-border);
+  background: var(--pxl-report-control-surface);
+  box-shadow: var(--pxl-report-control-shadow);
+  color: #20446c;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 11px;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.sd-root .sd-version-badge > small { font-size: 10px; line-height: 1.15; color: #536c89; font-weight: 650; }
+.sd-root .sd-version-badge > strong { font-size: 14px; line-height: 1.25; font-weight: 800; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .sd-root .sd-personal-heading-actions {
+    grid-template-columns: repeat(3, minmax(155px, 1fr));
+  }
+  .sd-root .sd-personal-heading-actions > .sd-version-badge { display: flex; }
 }

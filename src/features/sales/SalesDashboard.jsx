@@ -28,6 +28,7 @@ import './V19_57_WeeklyColors_OrderRank.css';
 import './V19_58_Chart_Weekly_Fix.css';
 import './V19_59_FloatingTop_CustomRate.css';
 import DashboardHeader from '../dashboard-shared/DashboardHeader';
+import AppVersionBadge from '../app-update/AppVersionBadge';
 import DashboardErrorDialog from '../dashboard-shared/DashboardErrorDialog';
 import AnimatedNumber, { AnimatedProgressFill, useRevealOnView } from '../dashboard-shared/AnimatedNumber';
 import { fetchSaleMarketingEmployees, fetchSaleMarketingRanking, fetchSaleMarketingDaily, fetchSaleMarketingTargets } from '../sale/saleMarketingAdapter';
@@ -568,6 +569,7 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
       <div className="sd-heading sd-personal-heading">
         <div><div className="sd-overline">{isSale ? 'DOANH SỐ SALE' : 'BÁO CÁO DOANH SỐ'}</div><h1>Tổng quan tháng {Number(monthNumber)}/{year}</h1></div>
         <div className="sd-personal-heading-actions">
+          <AppVersionBadge />
           <div className={`sd-status ${error ? 'sd-status-error' : ready ? 'sd-status-ok' : ''}`} role="status"><span className="sd-dot" aria-hidden="true"/><span className="sd-status-label">{error ? 'Lỗi kết nối' : loading ? 'Đang đồng bộ' : 'Pancake POS'}</span><small>{hasCurrentData && !error && salesState.updatedAt ? new Date(salesState.updatedAt).toLocaleString('vi-VN', {timeZone:'Asia/Bangkok'}) : 'Tự tải mỗi 1 phút'}</small></div>
           <button type="button" className="sd-primary" disabled={loading} onClick={() => setRefresh((n) => n + 1)}><Icon type="refresh"/> {loading ? 'Đang tải...' : 'Đồng bộ ngay'}</button>
         </div>

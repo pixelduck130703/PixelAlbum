@@ -1,0 +1,37 @@
+{
+  "version": "19.74",
+  "basedOn": "250b5b7513b6e38e61bd7468814b7cd457560d0c",
+  "installedAt": "2026-12-24T15:05:00.292Z",
+  "entries": [
+    {
+      "path": "src/features/app-update/AppVersionBadge.jsx",
+      "originalSha256": null,
+      "installedSha256": "156da1d7c22636414c1b22a789f7685c65b36d2f822bb76705084ec4add28ce7"
+    },
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "originalSha256": null,
+      "installedSha256": "42d1e5720b5c6ce69daba59cdd26354b78fbd514d88eaa64776f7d810c94353a"
+    },
+    {
+      "path": "src/features/app-update/releaseVersion.test.js",
+      "originalSha256": null,
+      "installedSha256": "816aa9dcfbc6e149802ef868628a4d1bedd25cd28233934f2631f7524cfb80a2"
+    },
+    {
+      "path": "src/features/dashboard-shared/UniformDashboardControls.css",
+      "originalSha256": "7e52cb4577d8064ca49e28bf9ce1b83c92db6aac2867a173885309a9334008f7",
+      "installedSha256": "553e16fff1133ce2c47f992082b9e8aea89a4d015c583e85339774d865d4dff2"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "originalSha256": "897db6b55ef0b431c63514c2841d086424fd2d1dfb2cf791c771979004ca0cf6",
+      "installedSha256": "1596b6c4ce36da7d48636363c05bbc02e0669ba241b880e1784779a88f89e66e"
+    },
+    {
+      "path": "vite.config.js",
+      "originalSha256": "1364f01203f6564845326e8b64bf9cc2454b45e8bf55b7ebc53d6e4ed7c08b7b",
+      "installedSha256": "602f9003d78ade67aa4fbf0d6b9cebd83c1813dd89b575d4210dc9d2a8f214a2"
+    }
+  ]
+}
