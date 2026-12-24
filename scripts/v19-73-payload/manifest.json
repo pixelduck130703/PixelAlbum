@@ -1,0 +1,62 @@
+{
+  "version": "19.73",
+  "basedOn": "d543d2693f275188815d14975c64b7ae5a5f676b",
+  "entries": [
+    {
+      "path": "src/App.jsx",
+      "beforeSha256": [
+        "1cdcb2be7c7d034e1e1c7c7e2e0d9a9cd1bf42028e0c73f41dbb5715517b93ea"
+      ],
+      "afterSha256": "21599bb63f4a52ac4a228b43617f2ee4e3127b2cf7cb9debce8177b532d754a3"
+    },
+    {
+      "path": "src/features/app-update/AppUpdateNotice.css",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "d859f66fa8b6b6838e241373809b846f2cce8698b3a37f2ce314ed47043652f5"
+    },
+    {
+      "path": "src/features/app-update/AppUpdateNotice.jsx",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "d1838e53892a6884c475f55edb8eead51e5172739dd8130bf2471e29c0a35ff3"
+    },
+    {
+      "path": "src/features/app-update/versionWatcher.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "c8d9777655e4ef74d7c8615159a4209c24e00f8e08d0123eb8b30ad5f95daa93"
+    },
+    {
+      "path": "src/features/app-update/versionWatcher.test.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "7eebffee45445badd2e04daad250f7572c609e075f05c2a9d126d23fd19d14ed"
+    },
+    {
+      "path": "src/pages/VideoCreator.jsx",
+      "beforeSha256": [
+        "e8616058b37aabad459b6f3a175d16d61c66eb64e4d7c20bb84ee6722867e98a"
+      ],
+      "afterSha256": "e6341756003ea4764326ba8ca37d6013fcadc2fbf1e50dacb707cc9162af2892"
+    },
+    {
+      "path": "vercel.json",
+      "beforeSha256": [
+        "20f9e829491d0331ae005a29c2981b94834ab358d742535e5518054a4f16b105"
+      ],
+      "afterSha256": "ebb53ba0424cf3f88a3ce75db1d5ce3ee79a009add99ec444c8ac987320b4862"
+    },
+    {
+      "path": "vite.config.js",
+      "beforeSha256": [
+        "71042192645b1c37364bc20125cbd24e671404307f67d7c8428c42b84d505f1a"
+      ],
+      "afterSha256": "1364f01203f6564845326e8b64bf9cc2454b45e8bf55b7ebc53d6e4ed7c08b7b"
+    }
+  ]
+}

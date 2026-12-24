@@ -1,5 +1,5 @@
 // src/pages/VideoCreator.jsx
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useLayoutEffect } from 'react';
 import api from '../services/api';
 import { startVisibleRefresh } from '../features/dashboard-shared/visibleRefresh';
 import { AudioMixer } from '../services/audioMixer';
@@ -100,7 +100,7 @@ function readStatCount(value) {
     return Number.isSafeInteger(count) && count >= 0 ? count : null;
 }
 
-export default function VideoCreator() {
+export default function VideoCreator({ onUpdateGuardChange } = {}) {
     const [isMobileDevice, setIsMobileDevice] = useState(false);
     const [mobileNoticeDismissed, setMobileNoticeDismissed] = useState(false);
 
@@ -289,6 +289,18 @@ export default function VideoCreator() {
     const [outputVideoName, setOutputVideoName] = useState('video.mp4');
     const [isSavingVideo, setIsSavingVideo] = useState(false);
     const savingVideoRef = useRef(false);
+
+    // Only affects the explicit update button, never the video pipeline.
+    // Disable reload while work is running; warn about unsaved local media.
+    const updateBusy = Boolean(rendering || isPreviewPreparing || isPreviewingVideo ||
+        isSavingVideo || isGeneratingVoice || isWritingScript || isTranslating ||
+        isGeneratingGrok || isAiDirecting || isSplittingImage || isZipping);
+    const updateHasDraft = Boolean(mediaFiles.length || divideSourceImage || outputVideoUrl ||
+        thaiScript.trim() || vietnameseScript.trim() || voiceFile || bgmFile);
+    useLayoutEffect(() => {
+        onUpdateGuardChange?.({ busy: updateBusy, hasDraft: updateHasDraft });
+        return () => onUpdateGuardChange?.(null);
+    }, [onUpdateGuardChange, updateBusy, updateHasDraft]);
 
     // Capture the first actual input in the current order, or the source
     // image before automatic division. Never use a crop or blob URL as a name.

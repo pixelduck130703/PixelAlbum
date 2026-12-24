@@ -1,0 +1,47 @@
+{
+  "version": "19.73",
+  "basedOn": "d543d2693f275188815d14975c64b7ae5a5f676b",
+  "installedAt": "2026-12-24T14:57:58.936Z",
+  "entries": [
+    {
+      "path": "src/App.jsx",
+      "originalSha256": "3eb6bbd48542f1221a24f86e511873fe86199ce53b9296e05666d94e89db56fb",
+      "installedSha256": "0e12a9f136e09c7c9288be858be88d241fb030c41a6e378d6dfc5654444bf871"
+    },
+    {
+      "path": "src/features/app-update/AppUpdateNotice.css",
+      "originalSha256": null,
+      "installedSha256": "d859f66fa8b6b6838e241373809b846f2cce8698b3a37f2ce314ed47043652f5"
+    },
+    {
+      "path": "src/features/app-update/AppUpdateNotice.jsx",
+      "originalSha256": null,
+      "installedSha256": "d1838e53892a6884c475f55edb8eead51e5172739dd8130bf2471e29c0a35ff3"
+    },
+    {
+      "path": "src/features/app-update/versionWatcher.js",
+      "originalSha256": null,
+      "installedSha256": "c8d9777655e4ef74d7c8615159a4209c24e00f8e08d0123eb8b30ad5f95daa93"
+    },
+    {
+      "path": "src/features/app-update/versionWatcher.test.js",
+      "originalSha256": null,
+      "installedSha256": "7eebffee45445badd2e04daad250f7572c609e075f05c2a9d126d23fd19d14ed"
+    },
+    {
+      "path": "src/pages/VideoCreator.jsx",
+      "originalSha256": "e8616058b37aabad459b6f3a175d16d61c66eb64e4d7c20bb84ee6722867e98a",
+      "installedSha256": "e6341756003ea4764326ba8ca37d6013fcadc2fbf1e50dacb707cc9162af2892"
+    },
+    {
+      "path": "vercel.json",
+      "originalSha256": "8b15a1be17ce1fb2d18f2d554d32ffc48ded6025f113557fa799a1a65093b951",
+      "installedSha256": "8a01268d0c028c5bddff8061e34aca136c40c8943c382266f18ca2b2cddee6db"
+    },
+    {
+      "path": "vite.config.js",
+      "originalSha256": "71042192645b1c37364bc20125cbd24e671404307f67d7c8428c42b84d505f1a",
+      "installedSha256": "1364f01203f6564845326e8b64bf9cc2454b45e8bf55b7ebc53d6e4ed7c08b7b"
+    }
+  ]
+}
