@@ -9,7 +9,7 @@ import SaleTargetManager from '../sale/SaleTargetManager';
 import { todayInBangkok } from '../sales/models/salesDashboardModel';
 import { resolveWarehouseChoice } from '../sales/utils/salesFilterStorage';
 import { fetchSalesEmployees, fetchSalesWarehouses, fetchEmployeeTargets, saveEmployeeTargets, fetchExchangeRate, salesErrorMessage } from '../../services/salesService';
-import { fetchMarketingRealSalesEmployees } from '../sales/realSalesAdapter';
+import { fetchMarketingGoalEmployees } from '../sales/realSalesAdapter';
 import '../sales/SalesDashboard.css';
 import './GoalsDashboard.css';
 
@@ -52,8 +52,8 @@ function MarketingGoals({ month, onMonthChange, rate, refresh, system, onSystemC
     if (warehouseId === null) return;
     const controller = new AbortController();
     const key = `${warehouseId}:${month}`;
-    fetchMarketingRealSalesEmployees(employeeWarehouseScope, month, controller.signal).then((items) => {
-      if (!controller.signal.aborted) setEmployeeState({ key, items, error: '' });
+    fetchMarketingGoalEmployees(employeeWarehouseScope, month, controller.signal).then(({items, reportIncomplete}) => {
+      if (!controller.signal.aborted) setEmployeeState({ key, items, error: '', reportIncomplete });
     }).catch((error) => {
       if (!controller.signal.aborted) setEmployeeState({ key, items: [], error: salesErrorMessage(error) });
     });
@@ -88,7 +88,7 @@ function MarketingGoals({ month, onMonthChange, rate, refresh, system, onSystemC
   const rosterKey = `${warehouseId}:${month}`;
   const employees = employeeState.key === rosterKey ? employeeState.items : [];
   const employeeError = employeeState.key === rosterKey ? employeeState.error : '';
-  const rosterFailed = Boolean(warehouseError || employeeError);
+  const rosterFailed = Boolean(warehouseError || employeeError || (employeeState.key === rosterKey && employeeState.reportIncomplete));
   useEffect(() => rosterFailed ? startVisibleRefresh(() => setRosterRetry(n => n + 1)) : undefined, [rosterFailed]);
   const currentTargets = targetState.month === month ? targetState : { targets: null, canEdit: false, error: '' };
 
@@ -96,6 +96,7 @@ function MarketingGoals({ month, onMonthChange, rate, refresh, system, onSystemC
     {warehouseError && <p className="sd-alert" role="alert">Không tải được danh sách cơ sở: {warehouseError}</p>}
     {warehousesLoaded && systemIds===null && <p className="sd-alert">Không xác định đủ mã kho của hệ thống {system}. Vui lòng kiểm tra danh sách kho.</p>}
     {employeeError && <p className="sd-alert" role="alert">Không tải được nhân viên: {employeeError}</p>}
+    {employeeState.key === rosterKey && employeeState.reportIncomplete && <p className="sd-alert sd-alert-neutral" role="status">Đang hiển thị danh sách Pancake; chưa bổ sung được nhân viên từ báo cáo doanh số.</p>}
     <EmployeeTargetManager team="marketing" employees={employees} system={system} onSystemChange={onSystemChange}
       month={month} onMonthChange={onMonthChange}
       warehouseId={warehouseId} warehouseOptions={warehouseOptions} onWarehouseChange={setWarehouseChoice}

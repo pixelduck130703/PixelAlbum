@@ -8,20 +8,25 @@ function hasEmployeeIdentity(person) {
     typeof person?.name === 'string' && Boolean(person.name.trim());
 }
 export function isKnownEmployee(person) {
-  return hasEmployeeIdentity(person) && (person.id ?? person.employeeId) !== '__unassigned__' &&
-    !person.name.startsWith('Nhân viên ngoài danh sách (');
+  return hasEmployeeIdentity(person) && (person.id ?? person.employeeId) !== '__unassigned__';
 }
 export function mergeEmployeeRoster(roster = [], reportRows = [], allowReportPeople = true, includeSaleGroups = false) {
   // Sale already displayed real report groups such as "Chưa phân công".
-  // Keep that behavior only for Sale; Marketing filters actual named employees.
+  // Keep unassigned only for Sale. A real report ID must survive even if its name is unavailable.
   const valid = includeSaleGroups ? hasEmployeeIdentity : isKnownEmployee;
   const people = new Map();
   for (const person of roster) if (valid(person)) people.set(person.id, person);
-  if (allowReportPeople) for (const row of reportRows) {
+  for (const row of reportRows) {
     if (!valid(row)) continue;
     const current = people.get(row.employeeId);
-    if (!current) people.set(row.employeeId, { id: row.employeeId, name: row.name, avatarUrl: row.avatarUrl || null });
-    else if (!current.avatarUrl && row.avatarUrl) people.set(current.id, { ...current, avatarUrl: row.avatarUrl });
+    if (!current) {
+      if (allowReportPeople) people.set(row.employeeId, { id: row.employeeId, name: row.name, avatarUrl: row.avatarUrl || null });
+    } else {
+      const missingName = current.name.startsWith('Nhân viên ngoài danh sách (');
+      const betterName = missingName && !row.name.startsWith('Nhân viên ngoài danh sách (');
+      if (betterName || (!current.avatarUrl && row.avatarUrl))
+        people.set(current.id, { ...current, name: betterName ? row.name : current.name, avatarUrl: current.avatarUrl || row.avatarUrl || null });
+    }
   }
   return [...people.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi') || a.id.localeCompare(b.id));
 }
@@ -46,10 +51,10 @@ export function summarizeEmployeeTargets(targetMaps = [], months = []) {
   return { targetEmployeeIds: [...ids], targetVndByEmployee: totals };
 }
 
-export function eligibleEmployees(people, reportRows, assignedIds = [], selectedIds = []) {
+export function eligibleEmployees(people, reportRows, assignedIds = [], selectedIds = [], includeDeclaredMarketing = false) {
   const eligible = new Set([...assignedIds, ...selectedIds]);
   for (const row of reportRows) if (hasSalesActivity(row)) eligible.add(row.employeeId);
-  return people.filter(person => eligible.has(person.id));
+  return people.filter(person => eligible.has(person.id) || (includeDeclaredMarketing && person.isMarketing === true));
 }
 
 // No new revenue is invented: a named roster member with no matching record

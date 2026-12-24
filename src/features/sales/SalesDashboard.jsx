@@ -223,14 +223,14 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
   const activeReady = activeSalesState.month === month && activeSalesState.version === refresh;
   const activeError = activeReady ? activeSalesState.error : '';
   const searchableEmployees = useMemo(() => {
-    if (warehouseId === null || activeRows === null) return [];
-    return mergeEmployeeRoster(employees, activeRows, warehouseId === '', isSale);
+    if (warehouseId === null || (isSale && activeRows === null)) return [];
+    return mergeEmployeeRoster(employees, activeRows || [], warehouseId === '', isSale);
   }, [employees, activeRows, warehouseId, isSale]);
   const selectableEmployees = useMemo(() => {
     const targets = targetState.month === month ? targetState.targets : null;
     const { targetEmployeeIds } = summarizeEmployeeTargets([targets || {}], [month]);
-    return eligibleEmployees(searchableEmployees, activeRows || [], targetEmployeeIds, [chosenEmployee]);
-  }, [searchableEmployees, activeRows, targetState, month, chosenEmployee]);
+    return eligibleEmployees(searchableEmployees, activeRows || [], targetEmployeeIds, [chosenEmployee], !isSale);
+  }, [searchableEmployees, activeRows, targetState, month, chosenEmployee, isSale]);
   const employee = searchableEmployees.some((u) => u.id === chosenEmployee) ? chosenEmployee : '';
   const listReady = warehouseId !== null && employeeState.scope === scope && employeeState.version === refresh;
   const noEmployees = listReady && activeReady && !employeeState.error && !activeError && !searchableEmployees.length;
@@ -469,7 +469,7 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
   const color = summary.ratio == null ? '#e9eef4' : progressColor(summary.ratio);
   const [year, monthNumber] = month.split('-');
   const detailRow = rows.find(row => row.date === selectedDay) || null;
-  const detailEmployee = selectableEmployees.find(person => person.id === employee);
+  const detailEmployee = searchableEmployees.find(person => person.id === employee);
   const closeDayOrders = useCallback(() => setSelectedDay(''), []);
   const openDayOrders = useCallback((date) => { if (employee && hasCurrentData) setSelectedDay(date); }, [employee, hasCurrentData]);
   useEffect(() => { setSelectedDay(''); }, [key]);

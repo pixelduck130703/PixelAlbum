@@ -21,7 +21,7 @@ export default function EmployeeTargetManager({ employees, searchEmployees = emp
   const normalized = normalizeEmployeeSearch(query);
   const candidates = normalized ? searchEmployees : employees;
   const eligibleForEdits = [...new Map([...searchEmployees, ...employees].map(person => [person.id, person])).values()];
-  const visible = candidates.filter((person) => normalizeEmployeeSearch(person.name).includes(normalized));
+  const visible = candidates.filter((person) => normalizeEmployeeSearch(person.name).includes(normalized) || normalizeEmployeeSearch(person.id).includes(normalized));
   const pending = eligibleForEdits.flatMap((person) => {
     const key = employeeTargetKey(person.id, month);
     return Object.hasOwn(drafts, key) ? [[key, parseTargetDraft(drafts[key])]] : [];

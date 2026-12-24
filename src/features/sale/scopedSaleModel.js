@@ -12,7 +12,8 @@ function mergeRows(reports, field, key) {
     const sum=(prev?.amountCents || 0)+cents(row.revenueThb);
     const orders=(prev?.orders || 0)+row.orders;
     if (!Number.isSafeInteger(sum)||!Number.isSafeInteger(orders)||orders<0) throw new Error('Tổng doanh số hệ thống vượt phạm vi an toàn.');
-    map.set(id,{...prev,...row,avatarUrl:row.avatarUrl || prev?.avatarUrl || null,amountCents:sum,orders});
+    const name = prev?.name && row.name?.startsWith('Nhân viên ngoài danh sách (') && !prev.name.startsWith('Nhân viên ngoài danh sách (') ? prev.name : row.name;
+    map.set(id,{...prev,...row,...(name ? {name} : {}),avatarUrl:row.avatarUrl || prev?.avatarUrl || null,amountCents:sum,orders});
   }
   return [...map.values()].map(({amountCents,...row})=>({...row,revenueThb:amountCents/100}));
 }
@@ -27,7 +28,7 @@ export function scopedWeeklyRanks(report, employeeId, team) {
   const weeks = new Map();
   for (const row of report.employeeDaily) {
     const name=names.get(row.employeeId);
-    if (!name || (team==='marketing' && (row.employeeId==='__unassigned__'||name.startsWith('Nhân viên ngoài danh sách (')))) continue;
+    if (!name || (team==='marketing' && row.employeeId==='__unassigned__')) continue;
     const week=fullWeekRange(row.date).startDate;
     if (!weeks.has(week)) weeks.set(week,new Map());
     const amounts=weeks.get(week);

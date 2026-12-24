@@ -1,0 +1,167 @@
+{
+  "version": "19.77",
+  "basedOn": "1df27997a2b1a6ad35be6d1b9b13ca5ae3941f47",
+  "entries": [
+    {
+      "path": "server/routes/salesTargets.js",
+      "beforeSha256": [
+        "2ba0194a530a3d3ff9933b698a7feb8db7568e27cacf2d538093a2cec38c7c13"
+      ],
+      "afterSha256": "617626a8464a35784351f522cc61156368ac5591684f3e09713c892b4b8496bb"
+    },
+    {
+      "path": "server/scripts/audit-marketing-v19-77.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "02cb9a94f52c7c31940c0e1a18c455a01f43a8d3ee2688dc984e5dd84de78e64"
+    },
+    {
+      "path": "server/services/marketingIdentity.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "eb00c484c828065068f7856fb66b614447420196dcee6253e65c4541e0092be9"
+    },
+    {
+      "path": "server/services/pancakeSales.js",
+      "beforeSha256": [
+        "4edb3919d9191365f8fb858bcf56076762aca5e95e0a48882f2373541522ce0c"
+      ],
+      "afterSha256": "0e152d0cb87954c7db93324dfab9c945bf7bf948f26bf652abb238bec03935f9"
+    },
+    {
+      "path": "server/services/saleReport.js",
+      "beforeSha256": [
+        "8d7eeda9f0ab5fb4039d7072f0a9a52671bf5770b1a27e79f5f07829bd83b234"
+      ],
+      "afterSha256": "e222fff84f22bd2192853f12495c8df18ea38045bd3cad7e80e023d124f7d984"
+    },
+    {
+      "path": "server/tests/marketingCoverageV1977.test.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "73a959d452b0e2ba9b9e4a4c103cc60feb14965111309df0d9326c106f6273cb"
+    },
+    {
+      "path": "server/tests/pancakeSales.test.js",
+      "beforeSha256": [
+        "125415753813f50e7c0241c446874dc824ac61a11eaf4acd13fed7ec872d3b1a"
+      ],
+      "afterSha256": "abfa05a678d933e27ba2623b7c109f2ae08b166471659fed6865776d11814e29"
+    },
+    {
+      "path": "server/tests/salesRanking.test.js",
+      "beforeSha256": [
+        "e018d28f7e6d5ee5ca24915db999d5952a570b23da1cfd51f40a0c86e483b218"
+      ],
+      "afterSha256": "72e4c90befd72fbd7170e313eb626f8f19a26ed07305fd763ca57266f543fa90"
+    },
+    {
+      "path": "src/features/app-update/AppUpdateNotice.css",
+      "beforeSha256": [
+        "ccefa89815fa9ce30efe071fae30995556c8175c2dac58c38d73da02c4f87647"
+      ],
+      "afterSha256": "2c012be9bf237ecaf85625192b880aeb21997760e2bda42c692562141e038a94"
+    },
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "beforeSha256": [
+        "499c876ea68332cb27eb0124529bea93e42bbaaa0449442104937f0021fa887e"
+      ],
+      "afterSha256": "f4180c4c52fa6c217a671c7d51937915e99d7c1df1523dc4e9fae9923688a433"
+    },
+    {
+      "path": "src/features/goals/GoalsDashboard.jsx",
+      "beforeSha256": [
+        "35faac1dd5ab3061569bf1b132348acd688913dc41c5823ea25e9c0331f1b33e"
+      ],
+      "afterSha256": "3f67b7393a22111f58b753c88586c3fcbdf2d86cd84c5902a3dcfdd8e1d83d9c"
+    },
+    {
+      "path": "src/features/sale/scopedSaleModel.js",
+      "beforeSha256": [
+        "d902cad116428e8e46a4e2b737c4f8838092917534d42f6f3a6e60d56d86ef6a"
+      ],
+      "afterSha256": "61bec4abb01ffc9f266d1c0f25587991d1b395706127fa0fe13ecc859a60b014"
+    },
+    {
+      "path": "src/features/sale/scopedSaleReport.js",
+      "beforeSha256": [
+        "0a526cbda7668565f1b032c03acaa0919cdb3d6c4a4ae38e5f170d276b0c7136"
+      ],
+      "afterSha256": "699fd6ee216e4c9f2f8fc92362e1a29d408b7a88b52e7d350a97f389a1785d2f"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "beforeSha256": [
+        "8eb8677fa64d28534296602e59bf4ee1b1e5f5a1394932265f8f3f791864c821"
+      ],
+      "afterSha256": "8c2cfd94b2fe8731ffdb4434e231aa40a60ac585c873e752ce9f01014c2eea1b"
+    },
+    {
+      "path": "src/features/sales/components/EmployeeSearch.jsx",
+      "beforeSha256": [
+        "1225723286d97ee2421356a76291718230bb48d48ed9c6bd635402afa91a6688"
+      ],
+      "afterSha256": "a1a7f84a3e6e483fbf1826c54df59b1db1ae133813b2a7d42cacd0d62157fa8b"
+    },
+    {
+      "path": "src/features/sales/components/EmployeeTargetManager.jsx",
+      "beforeSha256": [
+        "67fea055278c51284d37d7cb728d5b67680d187805883bed3d18738b030213cc"
+      ],
+      "afterSha256": "9637dadafaa2167b01ea9dda34d0106cb15f192383fd5ee1de7eefccf6409b9d"
+    },
+    {
+      "path": "src/features/sales/components/SalesRanking.jsx",
+      "beforeSha256": [
+        "455f05361db83a820e30177454acce1b2c73a120d52a37e4216ea21e86ee137e"
+      ],
+      "afterSha256": "f741dd4f008fef728dd38f43e0d6dd9fbd06995be3dfa5bf0ee36e46fde47fe0"
+    },
+    {
+      "path": "src/features/sales/models/dailyRankFromReport.js",
+      "beforeSha256": [
+        "83fcb1644345d921072f1ed39cdb4e5603691ebe6b77cc225e236abef724c06d"
+      ],
+      "afterSha256": "03a8bcfde92fc8a3e68a4b117a192637f779d73577658d9c92f418eb65cbf067"
+    },
+    {
+      "path": "src/features/sales/models/employeeCoverage.js",
+      "beforeSha256": [
+        "03064d31d80dbd745481b8856b69070f55af16b7d27a96a4e0d3f3bf874ed1f7"
+      ],
+      "afterSha256": "1846bdcc9ac358686962f61473d9218482737b0c1f15a39b47189b43681ffeee"
+    },
+    {
+      "path": "src/features/sales/realSalesAdapter.js",
+      "beforeSha256": [
+        "cd2dbe12cb3629bafc5c6e9781f25bc7709f2ade433334bb0c7db94a634673e2"
+      ],
+      "afterSha256": "8fc313519433f34e6d9e0b5feec9e1e494144dc48e99b26e46a02cd08ba6fc52"
+    },
+    {
+      "path": "src/features/sales/tests/dailyRankFromReport.test.js",
+      "beforeSha256": [
+        "2d0785e384c2b8ee0cc7da4b4fbeb3d7232060cb4b1fddea3ef87044a7446f3c"
+      ],
+      "afterSha256": "b5ed0afb9d75361d6845d3bb18adb48efb912def27c55e74b23e5fc0953d49cb"
+    },
+    {
+      "path": "src/features/sales/tests/employeeCoverage.test.js",
+      "beforeSha256": [
+        "f5f5f7b232a7b2d63e05f87ad2208a1b3cccabf1ba9da3bdfea7bd992bd754c9"
+      ],
+      "afterSha256": "65c78a0d485a490d584ee6d5bb9826aebe1e509546c779d8d2cd194368399b92"
+    },
+    {
+      "path": "src/features/sales/tests/marketingCoverageV1977.test.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "c711b77c2ab486ecc957974f5983a79a4c37564f4a89d37b72a982786737b19e"
+    }
+  ]
+}

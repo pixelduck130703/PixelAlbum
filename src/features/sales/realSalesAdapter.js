@@ -19,18 +19,32 @@ async function getMarketingSales(start, end, signal, warehouseId = '') {
   return getScopedConvertedReport(start,end,'marketer',warehouseId,signal);
 }
 
-// Kho chỉ lọc phạm vi nhân viên theo phát sinh thật, không dựa vào tên.
-// Dùng cùng nguồn salesThb với báo cáo để tránh lệch bộ lọc giá tiền cũ.
-export async function fetchMarketingRealSalesEmployees(warehouseId, month, signal, customStart, customEnd) {
+// Membership comes from Pancake's actual marketer rows or declared department,
+// never matching a person's name against a warehouse. For same-month rankings,
+// the full month roster remains searchable even on days with no successful orders.
+export async function fetchMarketingGoalEmployees(warehouseId, month, signal, customStart, customEnd) {
   if (warehouseId===null) throw new Error('Chưa xác định đủ mã kho của hệ thống.');
-  if (!warehouseId) return fetchSalesEmployees('', month, signal);
   const start = customStart || `${month}-01`;
   const today = todayInBangkok();
   const end = customEnd || (lastDay(month) < today ? lastDay(month) : today);
-  if (start > end) return [];
-  const report = await getMarketingSales(start, end, signal, warehouseId);
-  // Preserve authentic named employees returned by the report, including 0 THB with orders.
-  return mergeEmployeeRoster([], report.rows.filter(hasSalesActivity));
+  const roster = !warehouseId ? await fetchSalesEmployees('', month, signal) : [];
+  if (start > end) return {items: roster, reportIncomplete: false};
+  let report;
+  try { report = await getMarketingSales(start, end, signal, warehouseId); }
+  catch (error) {
+    if (warehouseId || signal?.aborted) throw error;
+    // Preserve the actual directory (and its target editing) during an analytics outage.
+    return {items: roster, reportIncomplete: true};
+  }
+  const activeRows = report.rows.filter(hasSalesActivity);
+  const activeIds = new Set(activeRows.map(row => row.employeeId));
+  const items = mergeEmployeeRoster(roster, activeRows).map(person =>
+    activeIds.has(person.id) ? {...person, isMarketing: true} : person);
+  return {items, reportIncomplete: false};
+}
+
+export async function fetchMarketingRealSalesEmployees(warehouseId, month, signal, customStart, customEnd) {
+  return (await fetchMarketingGoalEmployees(warehouseId, month, signal, customStart, customEnd)).items;
 }
 
 export async function fetchMarketingRealSalesDaily(month, employeeId, signal, systemIds) {

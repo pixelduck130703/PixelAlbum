@@ -58,7 +58,7 @@ function prepare(person) {
     avgPriceThb: avgMissing || !orders ? null : avgTotal / orders / 100,
   };
 }
-function normalizeSaleReport(raw, employees, { start, end, warehouseId = '' }) {
+function normalizeSaleReport(raw, employees, { start, end, warehouseId = '', includeShippingOnly = false }) {
   if (!Array.isArray(raw) || !Array.isArray(employees)) reportError('Báo cáo Sale không hợp lệ.');
   const people = new Map(employees.map(({ id, name, avatarUrl }) => [String(id), makeEmployee(String(id), name, avatarUrl || null)]));
   const days = new Map();
@@ -108,7 +108,7 @@ function normalizeSaleReport(raw, employees, { start, end, warehouseId = '' }) {
       !Number.isFinite(person.priceCents) || Math.abs(person.priceCents) > 1e14 ||
       !Number.isFinite(daily.priceCents) || Math.abs(daily.priceCents) > 1e14) reportError('Doanh số Sale vượt phạm vi xử lý an toàn.');
   }
-  const rows = [...people.values()].filter(person => person.orders !== 0 || person.priceCents !== 0)
+  const rows = [...people.values()].filter(person => person.orders !== 0 || person.priceCents !== 0 || (includeShippingOnly && !person.metricMissing.shippingFeeThb && person.shippingFeeThb !== 0))
     .map(prepare).sort((a, b) => b.revenueThb - a.revenueThb || a.name.localeCompare(b.name, 'vi'));
   const daily = [...days.values()].map(({ priceCents, shippingCents, shippingComplete, ...rest }) => ({
     ...rest, revenueThb: priceCents / 100,

@@ -1,7 +1,7 @@
 import { fetchSaleReport } from './saleService';
 import { convertSaleReport } from './saleMarketingModel';
 import { loadScopedReportSet } from './scopedSaleModel.js';
-// Only scoped queries are shared between concurrent dashboard consumers.
+// Share scoped queries and all-shop Marketing queries between concurrent dashboard consumers.
 // Short cache prevents duplicate calls from employee picker, ranking and personal report.
 const entries = new Map();
 const TTL=12000;
@@ -32,6 +32,6 @@ export async function getScopedConvertedReport(start,end,role,scope,signal) {
     // Do not return a partial success when any warehouse fetch fails.
     return loadScopedReportSet(scope,id=>scopedOne(start,end,role,id,signal));
   }
-  if(scope)return scopedOne(start,end,role,scope,signal);
+  if(scope || role === 'marketer')return scopedOne(start,end,role,scope || '',signal);
   return convertSaleReport(await fetchSaleReport(start,end,role,'',signal,'1','inserted_at'));
 }

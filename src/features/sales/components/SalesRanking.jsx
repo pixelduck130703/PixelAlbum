@@ -28,7 +28,7 @@ function MultiEmployees({ employees, searchEmployees = employees, selected, onCh
   const active = new Set(ids);
   const count = employees.filter((p) => active.has(p.id)).length;
   const normalizedQuery = normalizeEmployeeSearch(query);
-  const visible = (normalizedQuery ? searchEmployees : employees).filter((p) => normalizeEmployeeSearch(p.name).includes(normalizedQuery));
+  const visible = (normalizedQuery ? searchEmployees : employees).filter((p) => normalizeEmployeeSearch(p.name).includes(normalizedQuery) || normalizeEmployeeSearch(p.id).includes(normalizedQuery));
   function toggle(id) { onChange(active.has(id) ? ids.filter((v) => v !== id) : [...ids, id]); }
   return <div className="sd-field sd-ranking-people">
     <span>NHÂN VIÊN (CHỌN NHIỀU)</span>
@@ -98,8 +98,8 @@ export default function SalesRanking({ warehouseOptions, system='all', systemIds
   const searchableEmployees = useMemo(() => data && scope !== null
     ? mergeEmployeeRoster(employees, data.rows, warehouseId === '', isSale) : [], [employees, data, warehouseId, scope, isSale]);
   const activeEmployees = useMemo(() => data ? eligibleEmployees(
-    searchableEmployees, data.rows, data.targetEmployeeIds || [], selected || [],
-  ) : [], [data, searchableEmployees, selected]);
+    searchableEmployees, data.rows, data.targetEmployeeIds || [], selected || [], !isSale,
+  ) : [], [data, searchableEmployees, selected, isSale]);
   const rows = useMemo(() => rankingRowsForEmployees(data, activeEmployees, selected),
     [data, activeEmployees, selected]);
   const loading = !invalid && (!employeeReady || report.version !== version);

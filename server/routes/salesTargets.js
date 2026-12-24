@@ -1,11 +1,11 @@
 const express = require('express');
 const { verifyGoalsWrite, canEditGoals } = require('../middleware/goalsPublicWrite');
 const { TargetError, validateMonth, validateChanges, store } = require('../services/salesTargets');
-const { getEmployees, PancakeError } = require('../services/pancakeSales');
+const { getEmployees, getMarketingReportEmployeesForMonth, PancakeError } = require('../services/pancakeSales');
 
 const canEdit = canEditGoals;
 
-function createSalesTargetsRouter(readAccess, targets = store, employees = getEmployees) {
+function createSalesTargetsRouter(readAccess, targets = store, employees = getEmployees, reportEmployees = employees === getEmployees ? getMarketingReportEmployeesForMonth : async () => []) {
   const router = express.Router();
   function fail(error, res) {
     if (error instanceof TargetError || error instanceof PancakeError) return res.status(error.status).json({ success: false, message: error.message });
@@ -34,6 +34,10 @@ function createSalesTargetsRouter(readAccess, targets = store, employees = getEm
       validateMonth(month);
       validateChanges(changes);
       const known = new Set((await employees()).map((person) => person.id));
+      if (changes.some(row => !known.has(row.employeeId))) {
+        // A valid marketer may exist in analytics even when /users omits them.
+        for (const person of await reportEmployees(month)) known.add(person.id);
+      }
       if (changes.some((row) => !known.has(row.employeeId))) throw new TargetError('Nhân viên không tồn tại trong shop Pancake.');
       await targets.save(month, changes);
       res.json({ success: true, month, canEdit: true, targets: changes });

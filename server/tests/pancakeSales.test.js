@@ -51,9 +51,9 @@ test('mock upstream: exact API contract, no real calls', async () => {
     return Response.json({ success: true, data: [{ 'User.id': employeeId, 'Time.day': '2026-11-19', ...(warehouse ? { 'Order.warehouse_id': { id: warehouse } } : {}), success: { price: warehouse ? 100000 : 1928600, order_count: warehouse ? 3 : 23 } }] });
   };
   try {
-    assert.deepEqual(await getEmployees(), [{ id: employeeId, name: 'Test' }]);
+    assert.deepEqual(await getEmployees(), [{ id: employeeId, name: 'Test', avatarUrl: null }]);
     assert.deepEqual(await getWarehouses(), [{ id: 'ntc', name: 'NTC' }]);
-    assert.deepEqual(await getWarehouseEmployees('2026-11', 'ntc', new Date('2026-11-22T08:00:00Z')), [{ id: employeeId, name: 'Test' }]);
+    assert.deepEqual(await getWarehouseEmployees('2026-11', 'ntc', new Date('2026-11-22T08:00:00Z')), [{ id: employeeId, name: 'Test', avatarUrl: null }]);
     assert.equal(calledAnalytics, true, 'Nhân viên theo kho được tìm từ báo cáo doanh số');
     assert.deepEqual(await getDailySales('2026-11', employeeId, new Date('2026-11-22T08:00:00Z')), [{ date: '2026-11-19', revenueThb: 19286, orders: 23 }]);
     assert.ok(calledAnalytics);

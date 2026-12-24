@@ -25,7 +25,9 @@ test('employee with orders and zero sales remains searchable and eligible',()=>{
   assert.ok(eligible.some(p=>p.id==='refund'));
   assert.ok(people.some(p=>p.id==='zero'));
   assert.ok(!eligible.some(p=>p.id==='zero'));
-  assert.ok(!people.some(p=>p.id==='unknown'||p.id==='__unassigned__'));
+  assert.ok(people.some(p=>p.id==='unknown'));
+  assert.ok(eligible.some(p=>p.id==='unknown'));
+  assert.ok(!people.some(p=>p.id==='__unassigned__'));
   assert.equal(hasSalesActivity({orders:0,revenueThb:0}), false);
 });
 test('a selected verified employee or assigned target may have zero sales only after a complete report',()=>{

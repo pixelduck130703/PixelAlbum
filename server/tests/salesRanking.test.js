@@ -6,7 +6,7 @@ const now = new Date('2026-11-22T04:00:00Z');
 test('ranking groups by ID, sums duplicates, converts cents to THB and preserves zero employees', () => {
   const employees = [{id:'a',name:'A'},{id:'b',name:'B'}];
   const raw = [{'User.id':'a',success:{price:10000,order_count:2}},{'User.id':{id:'a'},success:{price:2500,order_count:1}},{'User.id':'unknown',success:{price:999999,order_count:10}}];
-  assert.deepEqual(normalizeRanking(raw,employees),[{employeeId:'a',name:'A',orders:3,revenueThb:125},{employeeId:'b',name:'B',orders:0,revenueThb:0}]);
+  assert.deepEqual(normalizeRanking(raw,employees),[{employeeId:'a',name:'A',avatarUrl:null,orders:3,revenueThb:125},{employeeId:'b',name:'B',avatarUrl:null,orders:0,revenueThb:0}]);
   assert.throws(()=>normalizeRanking([{'User.id':'a',success:{price:100,order_count:-1}}],employees));
 });
 test('validate date range on server and enumerate months including year rollover', () => {
@@ -48,6 +48,6 @@ test('rank grouped by User.id with inclusive Bangkok date range, one analytics r
     assert.equal(u.searchParams.has('filter[User.id][]'),false);
     return Response.json({success:true,data:[{'User.id':'a',success:{price:12300,order_count:2}},{'User.id':null,success:{price:900,order_count:1}}]});
   };
-  try { assert.deepEqual(await getRanking('2026-11-21','2026-11-22',now),[{employeeId:'a',name:'A',orders:2,revenueThb:123}]); assert.equal(calls,1); }
+  try { assert.deepEqual(await getRanking('2026-11-21','2026-11-22',now),[{employeeId:'a',name:'A',avatarUrl:null,orders:2,revenueThb:123}]); assert.equal(calls,1); }
   finally { global.fetch = original; }
 });

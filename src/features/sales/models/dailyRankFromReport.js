@@ -18,8 +18,7 @@ export function dailyRanksFromReport(report, employeeId, team = 'marketing') {
     const amount = Number(row?.revenueThb);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !id || !staff.has(id)) continue;
     if (!Number.isFinite(amount) || amount <= 0) continue;
-    const name = staff.get(id);
-    if (team === 'marketing' && (id === '__unassigned__' || name.startsWith('Nhân viên ngoài danh sách ('))) continue;
+    if (team === 'marketing' && id === '__unassigned__') continue;
     if (!byDate.has(date)) byDate.set(date, new Map());
     const perEmployee = byDate.get(date);
     perEmployee.set(id, (perEmployee.get(id) || 0) + amount);

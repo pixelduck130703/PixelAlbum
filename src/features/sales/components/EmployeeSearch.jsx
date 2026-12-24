@@ -13,7 +13,7 @@ export default function EmployeeSearch({ employees, searchEmployees = employees,
   const showAvatars = noun === 'nhân viên'; // Không hiện avatar ở bộ lọc KHO.
   const normalized = normalizeEmployeeSearch(query);
   const candidates = normalized ? searchEmployees : employees;
-  const filtered = candidates.filter((person) => normalizeEmployeeSearch(person.name).includes(normalized));
+  const filtered = candidates.filter((person) => normalizeEmployeeSearch(person.name).includes(normalized) || (showAvatars && normalizeEmployeeSearch(person.id).includes(normalized)));
 
   useEffect(() => {
     if (!open) return;

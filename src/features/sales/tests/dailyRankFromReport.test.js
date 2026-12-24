@@ -20,9 +20,10 @@ test('same sales sort order as ranking page, names break equal-sales ties', () =
       { date: '2026-12-14', employeeId: 'c', revenueThb: 120 },
     ],
   };
-  assert.deepEqual(dailyRanksFromReport(report, 'a', 'marketing'), { '2026-12-15': 1 });
-  assert.deepEqual(dailyRanksFromReport(report, 'b', 'marketing'), { '2026-12-15': 2 });
-  assert.deepEqual(dailyRanksFromReport(report, 'c', 'marketing'), { '2026-12-15': 3, '2026-12-14': 1 });
+  assert.deepEqual(dailyRanksFromReport(report, 'a', 'marketing'), { '2026-12-15': 2 });
+  assert.deepEqual(dailyRanksFromReport(report, 'b', 'marketing'), { '2026-12-15': 3 });
+  assert.deepEqual(dailyRanksFromReport(report, 'c', 'marketing'), { '2026-12-15': 4, '2026-12-14': 1 });
+  assert.deepEqual(dailyRanksFromReport(report, 'gone', 'marketing'), { '2026-12-15': 1 });
   assert.deepEqual(dailyRanksFromReport(report, 'b', 'sale'), { '2026-12-15': 4 });
 });
 

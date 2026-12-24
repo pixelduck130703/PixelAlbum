@@ -1,5 +1,6 @@
 const { normalizeSaleReport } = require('./saleReport');
 const { normalizeWarehouseReport } = require('./warehouseReport');
+const { createMarketingIdentityResolver } = require('./marketingIdentity');
 // Pancake POS sales. Chỉ sử dụng phía server; không trả API key ra frontend.
 const BASE = 'https://pos.pages.fm/api/v1/shops';
 const TZ = 'Asia/Bangkok';
@@ -24,7 +25,7 @@ function monthRange(month, now = new Date()) {
   return { first, last, today, end: last < today ? last : today };
 }
 
-async function requestPancake(path, params = [], allowMissingSuccess = false) {
+async function requestPancake(path, params = [], allowMissingSuccess = false, timeoutMs = 20000) {
   const shop = String(process.env.PANCAKE_SHOP_ID || '').trim();
   const key = String(process.env.PANCAKE_API_KEY || '').trim();
   if (!/^\d+$/.test(shop) || !key) throw new PancakeError('Backend chưa cấu hình PANCAKE_SHOP_ID hoặc PANCAKE_API_KEY.', 503);
@@ -33,7 +34,7 @@ async function requestPancake(path, params = [], allowMissingSuccess = false) {
   for (const [name, value] of params) url.searchParams.append(name, value);
   let response;
   try {
-    response = await fetch(url, { signal: AbortSignal.timeout(20000), redirect: 'error', headers: { Accept: 'application/json' } });
+    response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), redirect: 'error', headers: { Accept: 'application/json' } });
   } catch {
     // Không log URL hoặc lỗi gốc vì URL chứa key.
     throw new PancakeError('Không thể kết nối Pancake. Hãy thử lại.');
@@ -63,14 +64,20 @@ function normalizeEmployeeRecords(users) {
   for (const row of users) {
     const id = String(row?.user_id || row?.user?.id || '');
     const name = String(row?.user?.name || row?.name || '').trim().replace(/\s+/g, ' ');
-    if (id && name) byId.set(id, { id, name, avatarUrl: normalizeAvatarUrl(row?.user?.avatar_url || row?.avatar_url), departmentName: typeof row?.department?.name === 'string' ? row.department.name : '' });
+    if (/^[A-Za-z0-9_-]{1,128}$/.test(id) && id !== '__unassigned__' && name) byId.set(id, { id, name, avatarUrl: normalizeAvatarUrl(row?.user?.avatar_url || row?.avatar_url), departmentName: typeof row?.department?.name === 'string' ? row.department.name : '' });
   }
   const counts = new Map();
   for (const { name } of byId.values()) counts.set(name, (counts.get(name) || 0) + 1);
   return [...byId.values()].map((u) => ({ ...u, name: counts.get(u.name) > 1 ? `${u.name} (${u.id.slice(-8)})` : u.name })).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
 }
 
-function publicEmployees(records) { return records.map(({ id, name, avatarUrl }) => ({ id, name, avatarUrl: avatarUrl || null })); }
+function publicEmployees(records) {
+  return records.map(({ id, name, avatarUrl, departmentName }) => ({
+    id, name, avatarUrl: avatarUrl || null,
+    // Only actual department metadata can mark a roster member as Marketing.
+    ...(/(?:^|[^a-z0-9])(?:marketing|mkt)(?:$|[^a-z0-9])/i.test(departmentName || '') ? { isMarketing: true } : {}),
+  }));
+}
 
 function normalizeEmployees(users) { return publicEmployees(normalizeEmployeeRecords(users)); }
 
@@ -274,6 +281,8 @@ async function getWarehouseReport(start, end, now = new Date()) {
 }
 
 
+const marketingIdentity = createMarketingIdentityResolver({ request: requestPancake });
+
 // V19.6: doanh số Sale theo vai trò trên đơn, tách riêng Marketing.
 async function getSaleReport(start, end, role = 'assign', warehouseId = '', successStatus = '1', successRecord = 'inserted_at', now = new Date()) {
   validateRankingRange(start, end, now);
@@ -292,10 +301,21 @@ async function getSaleReport(start, end, role = 'assign', warehouseId = '', succ
     ['user_type',role], ['success_status',successStatus], ['success_record',successRecord]
   ];
   const [employees,raw] = await Promise.all([getEmployees(),requestPancake('analytics/sale',params)]);
-  return normalizeSaleReport(raw,employees,{start,end,warehouseId});
+  const roster = role === 'marketer'
+    ? await marketingIdentity.resolve(raw.filter(row => row?.['Time.day'] >= start && row?.['Time.day'] <= end), employees, String(process.env.PANCAKE_SHOP_ID || '').trim())
+    : employees;
+  return normalizeSaleReport(raw,roster,{start,end,warehouseId,includeShippingOnly: role === 'marketer'});
 }
 
-module.exports = { PancakeError, monthRange, normalizeEmployees, normalizeEmployeeRecords, normalizeDailySales, normalizeWarehouses, getEmployees, getWarehouses, validateWarehouseId, assertWarehouse, getDailySales, getWarehouseEmployees, getWarehouseEmployeesForRange, selectWarehouseEmployees, validateRankingRange, normalizeRanking, getRanking, getWarehouseReport, getSaleReport };
+async function getMarketingReportEmployeesForMonth(month, now = new Date()) {
+  const { first, end, today } = monthRange(month, now);
+  if (first > today) return [];
+  const report = await getSaleReport(first, end, 'marketer', '', '1', 'inserted_at', now);
+  return report.rows.filter(row => row.employeeId !== '__unassigned__')
+    .map(row => ({ id: row.employeeId, name: row.name, avatarUrl: row.avatarUrl }));
+}
+
+module.exports = { getMarketingReportEmployeesForMonth, PancakeError, monthRange, normalizeEmployees, normalizeEmployeeRecords, normalizeDailySales, normalizeWarehouses, getEmployees, getWarehouses, validateWarehouseId, assertWarehouse, getDailySales, getWarehouseEmployees, getWarehouseEmployeesForRange, selectWarehouseEmployees, validateRankingRange, normalizeRanking, getRanking, getWarehouseReport, getSaleReport };
 
 // V19.17: hàm truy vấn nội bộ, không phải endpoint công khai.
 Object.assign(module.exports, { requestPancakeAnalytics: requestPancake });
