@@ -1,0 +1,262 @@
+/* V19.68 — One control geometry for Marketing, Sale, ranking, warehouses and goals.
+   Loaded after all legacy Liquid Glass / dropdown rules. Only top-level report
+   filters and their toolbar actions are affected, not dialogs, tables or charts. */
+.sd-root {
+  --pxl-report-control-height: 48px;
+  --pxl-report-control-radius: 12px;
+  --pxl-report-control-font: 14px;
+  --pxl-report-control-border: #bfd1e8;
+  --pxl-report-control-surface: linear-gradient(145deg, #fff, #eef6ff);
+  --pxl-report-control-shadow: inset 0 1px 0 #fff, 0 2px 5px rgba(46, 78, 125, .06);
+}
+
+.sd-root :is(.sd-filterbar, .sd-ranking-filters, .wh-filters, .sd-goals-toolbar, .sd-target-toolbar) > :is(.sd-field, .wh-field) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  align-self: start;
+  min-width: 0;
+  gap: 7px;
+}
+.sd-root :is(.sd-filterbar, .sd-ranking-filters, .wh-filters, .sd-goals-toolbar, .sd-target-toolbar) > :is(.sd-field, .wh-field) > :is(span, label) {
+  display: block;
+  margin: 0;
+  min-height: 14px;
+  color: #65748a;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .45px;
+  line-height: 14px;
+}
+
+/* All visible input surfaces, including the custom employee selector,
+   the multi-person ranking selector, month nav, target and separate FX input. */
+.sd-root :is(.sd-filterbar, .sd-ranking-filters, .wh-filters, .sd-goals-toolbar, .sd-target-manager .sd-target-toolbar)
+  > :is(.sd-field, .wh-field) > :is(input, select, .sd-employee-trigger, .sd-target-link, .rp-edit-date),
+.sd-root :is(.sd-filterbar, .sd-ranking-filters, .wh-filters, .sd-target-manager .sd-target-toolbar)
+  :is(.sd-month > input, .sd-month > button, .sd-ranking-picker > summary) {
+  box-sizing: border-box;
+  height: var(--pxl-report-control-height) !important;
+  min-height: var(--pxl-report-control-height) !important;
+  max-height: var(--pxl-report-control-height) !important;
+  min-width: 0;
+  border: 1px solid var(--pxl-report-control-border) !important;
+  border-radius: var(--pxl-report-control-radius) !important;
+  padding: 0 12px !important;
+  background: var(--pxl-report-control-surface) !important;
+  box-shadow: var(--pxl-report-control-shadow) !important;
+  color: #172b46 !important;
+  font-size: var(--pxl-report-control-font) !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0;
+}
+.sd-root :is(.sd-filterbar, .sd-ranking-filters, .wh-filters, .sd-goals-toolbar, .sd-target-manager .sd-target-toolbar)
+  > :is(.sd-field, .wh-field) > select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 34px !important;
+  /* Match the existing EmployeeSearch chevron, rather than the OS arrow. */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235e7391' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 12px center / 16px 16px no-repeat, var(--pxl-report-control-surface) !important;
+  text-overflow: ellipsis;
+}
+.sd-root :is(.sd-filterbar, .sd-ranking-filters, .sd-target-manager .sd-target-toolbar) .sd-employee-trigger > svg,
+.sd-root .sd-ranking-filters .sd-ranking-picker-chevron {
+  width: 16px;
+  height: 16px;
+  color: #5e7391 !important;
+  flex: 0 0 16px;
+}
+.sd-root :is(.sd-filterbar, .sd-ranking-filters, .wh-filters, .sd-goals-toolbar, .sd-target-toolbar)
+  > :is(.sd-field, .wh-field) > :is(input, select, .sd-employee-trigger, .sd-target-link, .rp-edit-date):focus-visible,
+.sd-root :is(.sd-filterbar, .sd-ranking-filters) :is(.sd-ranking-picker > summary, .sd-month > input, .sd-month > button):focus-visible {
+  outline: none !important;
+  border-color: #4587ec !important;
+  box-shadow: 0 0 0 3px rgba(43, 113, 239, .20), inset 0 1px 0 #fff !important;
+}
+.sd-root :is(.sd-filterbar, .sd-ranking-filters, .sd-target-toolbar) .sd-employee-trigger:disabled { opacity: .68; }
+.sd-root .sd-filterbar .sd-month {
+  gap: 5px;
+  min-width: 0;
+  height: var(--pxl-report-control-height);
+}
+.sd-root .sd-filterbar .sd-month > input {
+  flex: 1 1 0;
+  width: 0;
+  max-width: 100%;
+  padding: 0 8px !important;
+}
+.sd-root .sd-filterbar .sd-month > button {
+  flex: 0 0 36px;
+  width: 36px;
+  padding: 0 !important;
+}
+/* Two lines within the same height. No long amount can wrap into, or
+   increase the height of, the neighbouring FX selector. */
+.sd-root .sd-filterbar.sd-local-system-filters .sd-target-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  align-content: normal;
+  flex-wrap: nowrap;
+  gap: 2px;
+  text-decoration: none;
+}
+.sd-root .sd-filterbar.sd-local-system-filters .sd-target-link > span,
+.sd-root .sd-filterbar.sd-local-system-filters .sd-target-link > small {
+  max-width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+}
+.sd-root .sd-filterbar.sd-local-system-filters .sd-target-link > span { font-variant-numeric: tabular-nums; }
+.sd-root .sd-filterbar.sd-local-system-filters .sd-target-link > small { font-size: 10px; line-height: 1.15; }
+.sd-root .sd-filterbar .sd-custom-rate-input { margin-top: 0; }
+.sd-root :is(.sd-ranking-filters, .wh-filters) .rp-edit-date {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 12px !important;
+}
+
+/* Status + Sync + ranking controls share one height and radius, with the
+   semantic green/amber/red status and blue primary actions retained. */
+.sd-root .sd-personal-heading-actions > :is(.sd-status, .sd-primary, .sd-version-badge),
+.sd-root .sd-ranking-heading-actions > .sd-secondary,
+.sd-root .sd-ranking-heading-actions .sd-ranking-view-toggle > .sd-secondary,
+.sd-root .wh-toolbar > :is(.wh-outline-btn, .sd-primary),
+.sd-root .sd-heading:not(.sd-personal-heading) > .sd-primary {
+  box-sizing: border-box;
+  height: var(--pxl-report-control-height) !important;
+  min-height: var(--pxl-report-control-height) !important;
+  max-height: var(--pxl-report-control-height) !important;
+  border-radius: var(--pxl-report-control-radius) !important;
+  font-size: var(--pxl-report-control-font) !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+}
+/* V19.75 — status was inheriting grid-column: 1 / -1 from its former
+   filterbar placement. Each heading item must occupy exactly one track. */
+.sd-root .sd-personal-heading-actions { align-items: center; justify-items: stretch; }
+.sd-root .sd-personal-heading-actions > :is(.sd-status, .sd-primary, .sd-version-badge) {
+  grid-column: auto;
+  grid-row: auto;
+  justify-self: stretch;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.sd-root .sd-personal-heading-actions > .sd-status {
+  min-width: 0;
+  padding: 5px 11px;
+  grid-template-rows: auto auto;
+  gap: 2px 7px;
+}
+.sd-root .sd-personal-heading-actions > .sd-status > small {
+  font-size: 10px;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sd-root .sd-ranking-heading-actions { align-items: center; gap: 8px; }
+.sd-root .sd-ranking-heading-actions .sd-ranking-view-toggle {
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.sd-root .sd-ranking-heading-actions .sd-ranking-view-toggle > .sd-secondary,
+.sd-root .sd-ranking-heading-actions > .sd-secondary,
+.sd-root .wh-toolbar > .wh-outline-btn {
+  padding: 0 13px;
+  border: 1px solid var(--pxl-report-control-border) !important;
+  background: var(--pxl-report-control-surface) !important;
+  box-shadow: var(--pxl-report-control-shadow) !important;
+  color: #33445a !important;
+}
+.sd-root .sd-ranking-heading-actions .sd-ranking-view-toggle > .sd-secondary.is-active {
+  border-color: #8ab5ef !important;
+  background: linear-gradient(145deg, #e9f4ff, #cfe5ff) !important;
+  color: #1459bc !important;
+}
+
+/* Keep Pancake status and Sync equally wide on desktop as well. */
+@media (min-width: 768px) {
+  .sd-root .sd-personal-heading-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(155px, 1fr));
+  }
+  .sd-root .sd-personal-heading-actions > .sd-primary { width: 100%; }
+}
+
+/* A six-column desktop bar only when the date and target have enough room. */
+@media (min-width: 1301px) and (max-width: 1449px) {
+  .sd-root .sd-filterbar.sd-local-system-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .sd-root { --pxl-report-control-font: 16px; }
+  .sd-root .sd-filterbar .sd-month > button { width: 38px; flex-basis: 38px; }
+  /* Keep the two visible controls equal, also on 320px-wide phones. */
+  .sd-root .sd-personal-heading-actions {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-left: 0;
+  }
+  .sd-root .sd-personal-heading-actions > .sd-primary {
+    min-width: 0;
+    padding: 6px 8px;
+    flex-shrink: 1;
+    overflow: hidden;
+  }
+  .sd-root .sd-personal-heading-actions > .sd-status { min-width: 0; padding: 5px 8px; }
+  .sd-root .sd-personal-heading-actions > .sd-status .sd-status-label { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .sd-root .sd-personal-heading-actions > .sd-status > small { font-size: 10px; }
+  .sd-root .sd-personal-heading-actions > .sd-primary,
+  .sd-root .sd-ranking-heading-actions > .sd-secondary,
+  .sd-root .sd-ranking-heading-actions .sd-ranking-view-toggle > .sd-secondary,
+  .sd-root .wh-toolbar > :is(.wh-outline-btn, .sd-primary),
+  .sd-root .sd-heading:not(.sd-personal-heading) > .sd-primary { font-size: 12px !important; }
+  .sd-root .sd-ranking-heading-actions { gap: 6px; }
+  .sd-root .sd-ranking-heading-actions .sd-ranking-view-toggle { gap: 6px; }
+  .sd-root .sd-ranking-heading-actions .sd-ranking-view-toggle > .sd-secondary,
+  .sd-root .sd-ranking-heading-actions > .sd-secondary { padding: 0 8px; }
+}
+/* Two columns leave an unusably narrow native month picker on small screens. */
+@media (max-width: 520px) {
+  .sd-root .sd-filterbar.sd-local-system-filters { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* V19.74 — display the running client release next to Pancake and Sync.
+   Hidden by default, including touch/mobile. Reuse shared control geometry. */
+.sd-root .sd-personal-heading-actions > .sd-version-badge {
+  display: none;
+  min-width: 0;
+  border: 1px solid var(--pxl-report-control-border);
+  background: var(--pxl-report-control-surface);
+  box-shadow: var(--pxl-report-control-shadow);
+  color: #20446c;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 11px;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.sd-root .sd-version-badge > small { font-size: 10px; line-height: 1.15; color: #536c89; font-weight: 650; }
+.sd-root .sd-version-badge > strong { font-size: 14px; line-height: 1.25; font-weight: 800; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .sd-root .sd-personal-heading-actions {
+    grid-template-columns: repeat(3, minmax(155px, 1fr));
+  }
+  .sd-root .sd-personal-heading-actions > .sd-version-badge { display: flex; }
+}

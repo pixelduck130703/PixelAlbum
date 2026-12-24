@@ -1,0 +1,32 @@
+{
+  "version": "19.76",
+  "basedOn": "a43e15b185e9ad3073a06b087d288f1c17c86194",
+  "installedAt": "2026-12-24T15:31:07.500Z",
+  "entries": [
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "originalSha256": "0263f5da3446daf97dd61726565cba4e79c853f9acb96570e731c4231a8c77ee",
+      "installedSha256": "499c876ea68332cb27eb0124529bea93e42bbaaa0449442104937f0021fa887e"
+    },
+    {
+      "path": "src/features/dashboard-shared/UniformDashboardControls.css",
+      "originalSha256": "48adeb0eba39b315df2eb57c7febb5f73322b991ae0912f953e47beff8908d11",
+      "installedSha256": "8c537314d069c4e1634166ca63171c0d9b1ad66be677627ac5f0b75cc73a8bb4"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "originalSha256": "1596b6c4ce36da7d48636363c05bbc02e0669ba241b880e1784779a88f89e66e",
+      "installedSha256": "8eb8677fa64d28534296602e59bf4ee1b1e5f5a1394932265f8f3f791864c821"
+    },
+    {
+      "path": "src/features/sales/components/SalesRateField.jsx",
+      "originalSha256": null,
+      "installedSha256": "71da6fd9724a312e2bdf30a8bb60d102bf13ac32e6febcb5424389dcf669ac98"
+    },
+    {
+      "path": "src/features/sales/tests/filterLayoutV1976.test.js",
+      "originalSha256": null,
+      "installedSha256": "bca1057a24cf9d470e887c3c70ffe0d265a8575388a0e1cecf1b8c5607491196"
+    }
+  ]
+}

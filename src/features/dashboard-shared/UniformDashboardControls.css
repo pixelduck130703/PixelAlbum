@@ -34,7 +34,8 @@
 .sd-root :is(.sd-filterbar, .sd-ranking-filters, .wh-filters, .sd-goals-toolbar, .sd-target-manager .sd-target-toolbar)
   > :is(.sd-field, .wh-field) > :is(input, select, .sd-employee-trigger, .sd-target-link, .rp-edit-date),
 .sd-root :is(.sd-filterbar, .sd-ranking-filters, .wh-filters, .sd-target-manager .sd-target-toolbar)
-  :is(.sd-month > input, .sd-month > button, .sd-ranking-picker > summary) {
+  :is(.sd-month > input, .sd-month > button, .sd-ranking-picker > summary),
+.sd-root .sd-filterbar .sd-rate-controls > :is(select, input) {
   box-sizing: border-box;
   height: var(--pxl-report-control-height) !important;
   min-height: var(--pxl-report-control-height) !important;
@@ -52,7 +53,8 @@
   letter-spacing: 0;
 }
 .sd-root :is(.sd-filterbar, .sd-ranking-filters, .wh-filters, .sd-goals-toolbar, .sd-target-manager .sd-target-toolbar)
-  > :is(.sd-field, .wh-field) > select {
+  > :is(.sd-field, .wh-field) > select,
+.sd-root .sd-filterbar .sd-rate-controls > select {
   appearance: none;
   -webkit-appearance: none;
   padding-right: 34px !important;
@@ -69,7 +71,8 @@
 }
 .sd-root :is(.sd-filterbar, .sd-ranking-filters, .wh-filters, .sd-goals-toolbar, .sd-target-toolbar)
   > :is(.sd-field, .wh-field) > :is(input, select, .sd-employee-trigger, .sd-target-link, .rp-edit-date):focus-visible,
-.sd-root :is(.sd-filterbar, .sd-ranking-filters) :is(.sd-ranking-picker > summary, .sd-month > input, .sd-month > button):focus-visible {
+.sd-root :is(.sd-filterbar, .sd-ranking-filters) :is(.sd-ranking-picker > summary, .sd-month > input, .sd-month > button):focus-visible,
+.sd-root .sd-filterbar .sd-rate-controls > :is(select, input):focus-visible {
   outline: none !important;
   border-color: #4587ec !important;
   box-shadow: 0 0 0 3px rgba(43, 113, 239, .20), inset 0 1px 0 #fff !important;
@@ -91,16 +94,18 @@
   width: 36px;
   padding: 0 !important;
 }
-/* Two lines within the same height. No long amount can wrap into, or
-   increase the height of, the neighbouring FX selector. */
+/* V19.76 — one-line goal and custom-rate controls. Keep outer dimensions
+   identical in every rate mode, including invalid/online fallback states. */
+.sd-root .sd-filterbar .sd-goal-field { container-type: inline-size; }
 .sd-root .sd-filterbar.sd-local-system-filters .sd-target-link {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
   align-content: normal;
   flex-wrap: nowrap;
-  gap: 2px;
+  gap: 6px;
+  padding-inline: 10px !important;
   text-decoration: none;
 }
 .sd-root .sd-filterbar.sd-local-system-filters .sd-target-link > span,
@@ -112,9 +117,85 @@
   text-overflow: ellipsis;
   overflow-wrap: normal;
 }
-.sd-root .sd-filterbar.sd-local-system-filters .sd-target-link > span { font-variant-numeric: tabular-nums; }
-.sd-root .sd-filterbar.sd-local-system-filters .sd-target-link > small { font-size: 10px; line-height: 1.15; }
-.sd-root .sd-filterbar .sd-custom-rate-input { margin-top: 0; }
+.sd-root .sd-filterbar.sd-local-system-filters .sd-target-link > span {
+  flex: 1 1 auto;
+  font-variant-numeric: tabular-nums;
+}
+.sd-root .sd-filterbar.sd-local-system-filters .sd-target-link > small {
+  flex: 0 0 auto;
+  font-size: 10px;
+  line-height: 1.15;
+}
+.sd-root .sd-target-action-short { display: none; }
+@container (max-width: 240px) {
+  .sd-root .sd-target-action-full { display: none; }
+  .sd-root .sd-target-action-short { display: inline; }
+}
+.sd-root .sd-filterbar .sd-rate-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 14px;
+  min-height: 14px;
+  min-width: 0;
+  gap: 3px;
+}
+.sd-root .sd-filterbar .sd-rate-heading > label {
+  color: #65748a;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .45px;
+  line-height: 14px;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sd-root .sd-filterbar .sd-rate-heading > .sd-fx-inline-status {
+  flex: 0 0 auto;
+  margin: 0;
+  line-height: 14px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.sd-root .sd-filterbar .sd-rate-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
+  height: var(--pxl-report-control-height);
+}
+.sd-root .sd-filterbar .sd-rate-controls.is-custom {
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr);
+}
+.sd-root .sd-filterbar .sd-rate-controls > :is(select, input) {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.sd-root .sd-filterbar .sd-rate-controls.is-custom > select {
+  padding: 0 19px 0 6px !important;
+  background-position: right 4px center, 0 0 !important;
+  background-size: 12px 12px, auto !important;
+  font-size: 12px !important;
+}
+.sd-root .sd-filterbar .sd-rate-controls.is-custom > .sd-custom-rate-input {
+  padding: 0 6px !important;
+  font-size: 13px !important;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.sd-root .sd-filterbar .sd-rate-controls > .sd-custom-rate-input::-webkit-inner-spin-button,
+.sd-root .sd-filterbar .sd-rate-controls > .sd-custom-rate-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.sd-root .sd-filterbar .sd-rate-controls > .sd-custom-rate-input[aria-invalid="true"] {
+  border-color: #d69b58 !important;
+}
 .sd-root :is(.sd-ranking-filters, .wh-filters) .rp-edit-date {
   text-align: left;
   white-space: normal;
@@ -201,6 +282,9 @@
 }
 @media (max-width: 767px) {
   .sd-root { --pxl-report-control-font: 16px; }
+  .sd-root .sd-filterbar .sd-rate-controls.is-custom > :is(select, input) {
+    font-size: 16px !important;
+  }
   .sd-root .sd-filterbar .sd-month > button { width: 38px; flex-basis: 38px; }
   /* Keep the two visible controls equal, also on 320px-wide phones. */
   .sd-root .sd-personal-heading-actions {

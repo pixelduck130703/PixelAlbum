@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import EmployeeSearch from './components/EmployeeSearch';
 import SalesRanking from './components/SalesRanking';
+import SalesRateField from './components/SalesRateField';
 import DayOrdersDrawer from './components/DayOrdersDrawer';
 import {
   PROGRESS_COLORS, todayInBangkok, shiftMonth, daysInMonth, progressColor,
@@ -582,8 +583,10 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
         <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={changeWarehouse} label="CƠ SỞ" noun="cơ sở" emptyLabel="Tất cả các cơ sở" disabled={!warehouseState.loaded || systemIds===null}/>
         <EmployeeSearch employees={selectableEmployees} searchEmployees={searchableEmployees} value={employee} onChange={changeEmployee} emptyLabel={activeError ? 'Lỗi lọc nhân viên' : noEmployees ? 'Không có nhân viên' : listReady && activeReady ? 'Chọn nhân viên' : 'Đang lọc nhân viên...'}/>
         <label className="sd-field"><span>THÁNG BÁO CÁO</span><div className="sd-month"><button aria-label="Tháng trước" type="button" onClick={() => setMonth(shiftMonth(month, -1))}><Icon type="left"/></button><input aria-label="Tháng báo cáo" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)}/><button aria-label="Tháng sau" type="button" onClick={() => setMonth(shiftMonth(month, 1))}><Icon type="right"/></button></div></label>
-        <div className="sd-field"><span>MỤC TIÊU (VND)</span><Link className="sd-target-link" title={goalLabel} to={`/targets-dashboard?team=${team}&goalMonth=${month}`}><span>{goalLabel}</span><small>Quản lý mục tiêu →</small></Link></div>
-        <label className="sd-field sd-rate-group"><span>TỈ GIÁ (VND/THB)</span><select aria-label="Chọn tỉ giá quy đổi" value={selectedRateMode} onChange={(event) => setSelectedRateMode(event.target.value)}><option value="750">750</option><option value="780">780</option><option value="online">Trực tuyến</option><option value="custom">Tự nhập</option></select>{selectedRateMode === 'custom' && <input className="sd-custom-rate-input" type="number" inputMode="decimal" min="1" max="1000000" step="0.01" aria-label="Nhập tỷ giá VND cho một THB" placeholder="Nhập VND/THB" value={customRateInput} onChange={(event) => setCustomRateInput(event.target.value)} />}{selectedRateMode === 'custom' && !hasCustomRate && <small className="sd-fx-inline-status" role="status">Nhập tỷ giá lớn hơn 0; tạm tính 750.</small>}{onlineRateOffline && <small className="sd-fx-inline-status" role="status">{exchange?.unavailable ? 'Mất kết nối tỉ giá · đang tạm tính 750' : 'Đang tải tỉ giá · tạm tính 750'}</small>}{selectedRateMode === 'online' && hasLiveRate && exchange?.stale && <small className="sd-fx-inline-status" role="status">Đang dùng tỉ giá cũ đã lưu</small>}</label>
+        <div className="sd-field sd-goal-field"><span>MỤC TIÊU (VND)</span><Link className="sd-target-link" title={goalLabel} aria-label={`Mục tiêu ${goalLabel}, quản lý mục tiêu`} to={`/targets-dashboard?team=${team}&goalMonth=${month}`}><span>{goalLabel}</span><small><span className="sd-target-action-full">Quản lý mục tiêu →</span><span className="sd-target-action-short" aria-hidden="true">Quản lý →</span></small></Link></div>
+        <SalesRateField selectedRateMode={selectedRateMode} setSelectedRateMode={setSelectedRateMode}
+          customRateInput={customRateInput} setCustomRateInput={setCustomRateInput} hasCustomRate={hasCustomRate}
+          onlineRateOffline={onlineRateOffline} hasLiveRate={hasLiveRate} exchange={exchange}/>
       </div>
       {targetError && (targetState.targetOffline ? <TargetOfflineNotice cached={monthTargets !== null}/> : <p className="sd-alert" role="alert">{targetError}</p>)}
       {noEmployees && <div className="sd-alert sd-alert-neutral">Không tìm thấy nhân viên tại cơ sở đang chọn. Chọn Tất cả các cơ sở để tìm trong danh sách nhân viên.</div>}
