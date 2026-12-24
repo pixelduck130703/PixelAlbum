@@ -1,3 +1,4 @@
+import { TARGET_SYNC_PENDING, isTargetDbUnavailable } from '../sales/models/targetAvailability.js';
 import { startVisibleRefresh } from '../dashboard-shared/visibleRefresh';
 import {resolveSystemWarehouseIds,systemWarehouseOptions,systemWarehouseChoice} from '../dashboard-shared/systemScope.js';
 import {fetchSaleMarketingEmployees} from './saleMarketingAdapter';
@@ -17,6 +18,7 @@ export default function SaleTargetManager({ month, onMonthChange, rate, refresh,
   const [activeIds, setActiveIds] = useState([]);
   const [all, setAll] = useState(false);
   const [targetRetry,setTargetRetry] = useState(0);
+  const [rosterRetry,setRosterRetry] = useState(0);
   const [state, setState] = useState({month:'',targets:null,canEdit:false,error:''});
   const [loadError, setLoadError] = useState('');
   const [warehouse, setWarehouse] = useState('');
@@ -32,7 +34,7 @@ export default function SaleTargetManager({ month, onMonthChange, rate, refresh,
     fetchSalesWarehouses(controller.signal)
       .then(items=>{if(!disposed){setRawWarehouses(items);setWarehouseReady(true);}}).catch(e=>{if(!disposed)setLoadError(salesErrorMessage(e));});
     return ()=>{disposed=true;controller.abort()};
-  },[refresh]);
+  },[refresh,rosterRetry]);
   useEffect(()=>{
     const controller=new AbortController();
     setLoadError('');
@@ -65,14 +67,16 @@ export default function SaleTargetManager({ month, onMonthChange, rate, refresh,
       setActiveIds(report.rows.filter(hasSalesActivity).map(row=>row.employeeId));
     });
     return ()=>controller.abort();
-  },[month,maxMonth,today,warehouse,refresh,system,systemIds,warehouseReady,employeeWarehouseScope]);
+  },[month,maxMonth,today,warehouse,refresh,system,systemIds,warehouseReady,employeeWarehouseScope,rosterRetry]);
   useEffect(()=>{
     const controller=new AbortController();
     fetchSaleTargets(month,controller.signal)
-      .then(result=>{if(!controller.signal.aborted)setState({month,...result,error:result.targetOffline?'Cơ sở dữ liệu mục tiêu tạm thời không khả dụng; chỉ xem.':''})})
-      .catch(error=>{if(!controller.signal.aborted)setState(previous=>({month,targets:previous.month===month?previous.targets:null,canEdit:false,error:salesErrorMessage(error)}))});
+      .then(result=>{if(!controller.signal.aborted)setState({month,...result,error:result.targetOffline?TARGET_SYNC_PENDING:''})})
+      .catch(error=>{if(!controller.signal.aborted)setState(previous=>({month,targets:previous.month===month?previous.targets:null,canEdit:false,targetOffline:isTargetDbUnavailable(error),error:isTargetDbUnavailable(error)?TARGET_SYNC_PENDING:salesErrorMessage(error)}))});
     return ()=>controller.abort();
   },[month,refresh,targetRetry]);
+  const rosterFailed=Boolean(loadError);
+  useEffect(()=>rosterFailed?startVisibleRefresh(()=>setRosterRetry(n=>n+1)):undefined,[rosterFailed]);
   const goalOffline=state.month===month && Boolean(state.error);
   useEffect(()=>goalOffline?startVisibleRefresh(()=>setTargetRetry(n=>n+1)):undefined,[goalOffline]);
   const employees=useMemo(()=>{
@@ -84,8 +88,8 @@ export default function SaleTargetManager({ month, onMonthChange, rate, refresh,
     let result;
     try { result=await saveSaleTargets(targetMonth,changes); }
     catch(error) {
-      if(error?.response?.data?.code==='TARGET_DB_UNAVAILABLE')
-        setState(previous=>previous.month===targetMonth?{...previous,canEdit:false,error:salesErrorMessage(error)}:previous);
+      if(isTargetDbUnavailable(error))
+        setState(previous=>previous.month===targetMonth?{...previous,canEdit:false,targetOffline:isTargetDbUnavailable(error),error:isTargetDbUnavailable(error)?TARGET_SYNC_PENDING:salesErrorMessage(error)}:previous);
       throw error;
     }
     setState(previous=>previous.month===targetMonth?{...previous,targets:{...previous.targets,...result.targets}}:previous);
@@ -101,7 +105,7 @@ export default function SaleTargetManager({ month, onMonthChange, rate, refresh,
     <EmployeeTargetManager key="sale-target-manager" employees={employees} system={system} onSystemChange={onSystemChange} searchEmployees={!warehouseId || all ? roster : employees} month={month} onMonthChange={onMonthChange}
       warehouseId={warehouseId} warehouseOptions={warehouses} onWarehouseChange={setWarehouse}
       targets={state.month===month?state.targets:null} legacyTargets={{}}
-      error={state.month===month?state.error:''}
+      error={state.month===month?state.error:''} offline={state.month===month && state.targetOffline===true}
       canEdit={state.month===month&&state.canEdit&&!state.error} onSave={saveTargets} rate={rate}/>
   </div>;
 }

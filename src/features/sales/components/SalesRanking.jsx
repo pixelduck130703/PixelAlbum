@@ -16,7 +16,7 @@ import {systemWarehouseChoice} from '../../dashboard-shared/systemScope.js';
 import { mergeEmployeeRoster, eligibleEmployees, rankingRowsForEmployees } from '../models/employeeCoverage.js';
 
 import TargetOfflineNotice from './TargetOfflineNotice';
-import { attachRankingTargets, rankingTargetMonths, targetResult } from '../models/targetAvailability.js';
+import { attachRankingTargets, rankingTargetMonths, targetResult, TARGET_SYNC_PENDING, isTargetDbUnavailable } from '../models/targetAvailability.js';
 
 const format = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 const money = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
@@ -91,7 +91,7 @@ export default function SalesRanking({ warehouseOptions, system='all', systemIds
   const targetKey = `${team}:${key}`;
   const targetMonths = useMemo(() => invalid ? [] : rankingTargetMonths(team, start, end), [invalid, team, start, end]);
   const data = useMemo(() => attachRankingTargets(!invalid && report.key === key ? report.data : null, targetState, targetMonths, targetKey), [invalid, report, key, targetState, targetMonths, targetKey]);
-  const targetEmptyLabel = data?.targetError ? 'Chưa xác nhận' : data?.targetPending ? 'Đang tải' : 'Chưa đặt';
+  const targetEmptyLabel = data?.targetError ? (data.targetOffline ? 'Đang đồng bộ' : 'Chưa xác nhận') : data?.targetPending ? 'Đang tải' : 'Chưa đặt';
   const error = !invalid && report.key === key ? report.error : '';
   // V19.62: merge named actual report rows and roster. Keep the chosen
   // warehouse scope; allow searching for roster members without a current sale.
@@ -188,7 +188,7 @@ export default function SalesRanking({ warehouseOptions, system='all', systemIds
         canEdit: false, targetOffline: results.some(result => result.targetOffline),
       }));
     }).catch(error => {
-      if (!controller.signal.aborted) setTargetState(previous => targetResult(previous, targetKey, null, salesErrorMessage(error)));
+      if (!controller.signal.aborted) setTargetState(previous => targetResult(previous, targetKey, null, isTargetDbUnavailable(error) ? TARGET_SYNC_PENDING : salesErrorMessage(error), isTargetDbUnavailable(error)));
     });
     return () => controller.abort();
   }, [invalid, targetMonths, targetKey, version, isSale, systemIds]);
@@ -244,7 +244,7 @@ export default function SalesRanking({ warehouseOptions, system='all', systemIds
       {/* Lịch một ngày và khoảng ngày đã chuyển sang ReportPeriodPicker. */}
     </div>
     <div className="sd-ranking-meta"><span>{invalid ? 'Khoảng ngày chưa hợp lệ' : `${displayDate(start)} – ${displayDate(end)}`} · {rows.length} nhân viên</span><span role="status">{error || employeeError ? 'Lỗi tải dữ liệu' : invalid ? 'Chưa tải' : loading ? 'Đang đồng bộ...' : data ? `Cập nhật ${new Date(data.updatedAt).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Bangkok' })} · Mỗi 1 phút` : ''}</span></div>
-    {data?.targetError && <TargetOfflineNotice cached={data.targetCached}/>}
+    {data?.targetError && (data.targetOffline ? <TargetOfflineNotice cached={data.targetCached}/> : <p className="sd-alert" role="alert">{data.targetErrorMessage}</p>)}
     {invalid && <p className="sd-alert" role="alert">{invalid}</p>}
     {warehouseId === null && <p className="sd-filter-note">Đang tải danh sách kho của hệ thống.</p>}
     {employeeReady && data && !activeEmployees.length && <p className="sd-alert sd-alert-neutral">Chưa có nhân viên phát sinh hoặc có mục tiêu trong kỳ. Gõ tên để tìm nhân viên hoặc chọn Tất cả các cơ sở.</p>}

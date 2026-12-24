@@ -13,6 +13,7 @@ import ProtectedRoute from "./components/admin/ProtectedRoute";
 import Invitation from "./pages/Invitation";
 import Invitation2 from "./pages/Invitation2";
 import Invitation3 from "./pages/Invitation3";
+import BackendWakeNotice from "./components/BackendWakeNotice";
 import HomeMusicPlayer from "./components/HomeMusicPlayer";
 import VideoCreator from "./pages/VideoCreator";
 import ImageDescriber from "./pages/ImageDescriber";
@@ -60,6 +61,7 @@ function App() {
 
   return (
     <>
+      <BackendWakeNotice />
       <HomeMusicPlayer visible={showMusic} />
       {showMusic && (locationChoice === null || reviewLocation) && (
         <VisitorLocationDialog currentChoice={locationChoice} review={reviewLocation} onChoose={chooseLocation} onClose={() => reviewLocation ? setReviewLocation(false) : chooseLocation("none")} />

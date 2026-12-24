@@ -1,0 +1,125 @@
+{
+  "version": "19.72",
+  "basedOn": "589281e43aa917edfcad9910b0c6fba955389d78",
+  "entries": [
+    {
+      "path": "server/routes/health.js",
+      "beforeSha256": [
+        "d638015c295c2e9d4d9172fb7ec023a9b602a0cfa21a036144498258903a12de"
+      ],
+      "afterSha256": "0f6421298068ed620e454cccd8cfda9e84f3e54920cac3e206c3fe069cbf9246"
+    },
+    {
+      "path": "server/tests/backendRecoveryV1972.test.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "92659bdb0016e1fe79de86c407740c9acaf7be835eaefba500a353eab57d1c59"
+    },
+    {
+      "path": "src/App.jsx",
+      "beforeSha256": [
+        "85d52f30869bbe2bee084039ffa035cd3cdc960222733a714106d8c85ea4a545"
+      ],
+      "afterSha256": "1cdcb2be7c7d034e1e1c7c7e2e0d9a9cd1bf42028e0c73f41dbb5715517b93ea"
+    },
+    {
+      "path": "src/components/BackendWakeNotice.jsx",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "46aedf547e807d3b6c3e83717882315b59fd8292ba89396972b91fb95ce33ffc"
+    },
+    {
+      "path": "src/features/goals/GoalsDashboard.jsx",
+      "beforeSha256": [
+        "03fc38614fb8068ffc6779c36517c259a76cc391bc2247e9363ab2454dc0cc3a"
+      ],
+      "afterSha256": "35faac1dd5ab3061569bf1b132348acd688913dc41c5823ea25e9c0331f1b33e"
+    },
+    {
+      "path": "src/features/sale/SaleTargetManager.jsx",
+      "beforeSha256": [
+        "19170ef184880b916127f90f8c095b14fa2a1d10723e73ce8223c97999ad9a92"
+      ],
+      "afterSha256": "ab9a000d34f0bc82ee22a366f4babc01f4d38a2c24315093f69128d1222d54dd"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.css",
+      "beforeSha256": [
+        "2db13d67dbbf23e29fc1b862e84722a51b649c8ec0a296ef3996404023dc2133"
+      ],
+      "afterSha256": "c8d4013bd8a76a55e5033493879f80defd0b4ce8ff6d8cc024805eaec5c3f7a0"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "beforeSha256": [
+        "d07b62e887207358bcfccf7c9958cbff24dcb21b9e22402832bb22fce469c3ec"
+      ],
+      "afterSha256": "897db6b55ef0b431c63514c2841d086424fd2d1dfb2cf791c771979004ca0cf6"
+    },
+    {
+      "path": "src/features/sales/components/EmployeeTargetManager.jsx",
+      "beforeSha256": [
+        "6f485d5fae0aad7a46a934d330fd022fb9a4fdc4c041924dedb65b173663ec71"
+      ],
+      "afterSha256": "67fea055278c51284d37d7cb728d5b67680d187805883bed3d18738b030213cc"
+    },
+    {
+      "path": "src/features/sales/components/SalesRanking.jsx",
+      "beforeSha256": [
+        "5ce69f2f83d226a1faae3fa7d6f402b36984bfaac879a7c34d79a7bca2fcc880"
+      ],
+      "afterSha256": "455f05361db83a820e30177454acce1b2c73a120d52a37e4216ea21e86ee137e"
+    },
+    {
+      "path": "src/features/sales/components/TargetOfflineNotice.jsx",
+      "beforeSha256": [
+        "71dea2eefa789ed430af50eb9f80916d52297bdcfd7d7f81662a463eb4f99130"
+      ],
+      "afterSha256": "3750b1abeb045fec6283387a5f98519e01b640b95eed8981ff69ef3bbdc9d8c4"
+    },
+    {
+      "path": "src/features/sales/models/targetAvailability.js",
+      "beforeSha256": [
+        "a8bb34f969bef4966b640297649b33e410c222194030eb819d5b23a762bb6f68"
+      ],
+      "afterSha256": "1a4eceb9401672a504a53db6e30c3d74b60bcdf47a6036f9defc4356c803c05f"
+    },
+    {
+      "path": "src/features/sales/tests/backendWakeup.test.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "0ab13da07edeb82c86431d447579f90a21f36f84f23741d91cc8792f14c66aa8"
+    },
+    {
+      "path": "src/features/sales/tests/neonOfflineFrontend.test.js",
+      "beforeSha256": [
+        "3943fbfb91a6721def08bd1c855158ec5e3430990b157a3f81ce5358201521db"
+      ],
+      "afterSha256": "a851bc9206d47e496a3305d6fc8c8249f8688a959182324fef71033d7b408a78"
+    },
+    {
+      "path": "src/pages/VideoCreator.jsx",
+      "beforeSha256": [
+        "6efb82457d59dbee89036d44a39bd21950b6b2daffa0215285d331533dbfa09f"
+      ],
+      "afterSha256": "e8616058b37aabad459b6f3a175d16d61c66eb64e4d7c20bb84ee6722867e98a"
+    },
+    {
+      "path": "src/services/api.js",
+      "beforeSha256": [
+        "cd598b34012df5de827246756170218942ebe4de37306d616a5091a47df76a57"
+      ],
+      "afterSha256": "012531bf527564d7a8b93c9edb2e57103bb28a434af3dd1bb0fcd1bf9bcc2606"
+    },
+    {
+      "path": "src/services/backendWakeup.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "7f967ad9abfbeab700897b0dbd587dd000991dd6953172768a97b7b76d431f84"
+    }
+  ]
+}

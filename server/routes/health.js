@@ -5,6 +5,12 @@ router.get("/", (req, res) => {
   res.send("🎂 Birthday Search API is running with PostgreSQL!");
 });
 
+// Readiness must not query Neon, Supabase or Pancake.
+router.get("/api/health", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ success: true, service: "pixelalbum-api" });
+});
+
 router.get("/api/test", async (req, res) => {
   try {
     const result = await pool.query(`

@@ -1,6 +1,7 @@
 // src/pages/VideoCreator.jsx
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import api from '../services/api';
+import { startVisibleRefresh } from '../features/dashboard-shared/visibleRefresh';
 import { AudioMixer } from '../services/audioMixer';
 import { VideoRenderer } from '../services/videoRenderer';
 import { addDividedImagesToZip, dividedMedia, videoDownloadName } from '../services/mediaDownloadNames';
@@ -92,40 +93,55 @@ function V1953GlassToggle({ enabled, onToggle, className = '' }) {
 }
 /* End V19.53 GLASS SWITCH */
 
+function readStatCount(value) {
+    if (typeof value !== 'number' && typeof value !== 'string') return null;
+    if (typeof value === 'string' && !value.trim()) return null;
+    const count = Number(value);
+    return Number.isSafeInteger(count) && count >= 0 ? count : null;
+}
+
 export default function VideoCreator() {
     const [isMobileDevice, setIsMobileDevice] = useState(false);
     const [mobileNoticeDismissed, setMobileNoticeDismissed] = useState(false);
 
-    // THỐNG KÊ LƯỢT TRUY CẬP VÀ SỐ VIDEO XUẤT TỪ DATABASE (ĐỒNG BỘ NEON PRODUCTION)
-    const [totalVisits, setTotalVisits] = useState(0);
-    const [todayExports, setTodayExports] = useState(0);
-    // Tổng toàn thời gian do backend trả về; null nghĩa là chưa có dữ liệu.
+    // Không hiển thị số 0 giả khi DB chưa kết nối; giữ dữ liệu đọc thành công.
+    const [totalVisits, setTotalVisits] = useState(null);
+    const [todayExports, setTodayExports] = useState(null);
     const [totalExports, setTotalExports] = useState(null);
-    const readTotalExports = (data) => {
-        const value = data?.totalExports;
-        if (typeof value !== 'number' && typeof value !== 'string') return null;
-        if (typeof value === 'string' && !value.trim()) return null;
-        const count = Number(value);
-        return Number.isSafeInteger(count) && count >= 0 ? count : null;
-    };
-
-
-    // Dùng ref để ngăn React StrictMode gọi 2 lần trong cùng một lần mount
+    const [statsPending, setStatsPending] = useState(false);
+    const statsRequest = useRef(null);
+    const statsVersion = useRef(0);
     const hasSentVisitRef = useRef(false);
 
-    // 1. Hàm lấy dữ liệu thống kê từ Neon Database
-    const fetchStats = async () => {
-        try {
-            const res = await api.get('/stats');
-            if (res.data) {
-                setTotalVisits(Number(res.data.totalVisits) || 0);
-                setTotalExports(readTotalExports(res.data));
-                setTodayExports(Number(res.data.todayExports) || 0);
+    const fetchStats = useCallback(() => {
+        if (statsRequest.current) return statsRequest.current;
+        const version = statsVersion.current;
+        const task = (async () => {
+            try {
+                const { data } = await api.get('/stats', { timeout: 15000 });
+                const visits = readStatCount(data?.totalVisits);
+                const total = readStatCount(data?.totalExports);
+                const today = readStatCount(data?.todayExports);
+                if (!data?.success || [visits, total, today].includes(null)) throw new Error('Stats unavailable');
+                if (version === statsVersion.current) {
+                    setTotalVisits(visits);
+                    setTotalExports(total);
+                    setTodayExports(today);
+                    setStatsPending(false);
+                }
+            } catch {
+                if (version === statsVersion.current) setStatsPending(true);
+            } finally {
+                statsRequest.current = null;
+                if (version !== statsVersion.current) setStatsPending(true);
             }
-        } catch (e) {
-            console.error('Không thể tải dữ liệu thống kê từ database:', e);
-        }
-    };
+        })();
+        statsRequest.current = task;
+        return task;
+    }, []);
+
+    // Chỉ thử đọc lại khi đang thiếu thống kê và tab đang hiển thị.
+    useEffect(() => statsPending ? startVisibleRefresh(fetchStats) : undefined, [statsPending, fetchStats]);
 
     // 2. Xử lý ghi nhận lượt truy cập (Chỉ tăng khi mở tab mới, F5 không tăng)
     useEffect(() => {
@@ -146,8 +162,8 @@ export default function VideoCreator() {
             sessionStorage.setItem('VIDEO_CREATOR_TAB_VISITED', 'true');
 
             // Gửi API tăng view cho tab mới
-            api.post('/stats/visit')
-                .catch((err) => console.error('Lỗi tăng visit:', err))
+            api.post('/stats/visit', null, { timeout: 15000 })
+                .catch(() => { /* Không gửi lại POST để tránh đếm trùng. */ })
                 .finally(() => {
                     fetchStats();
                 });
@@ -1536,23 +1552,20 @@ export default function VideoCreator() {
                     setOutputVideoName(videoDownloadName(sourceName, mimeType));
                     setRendering(false);
                     setProgress(100);
-                    // GHI NHẬN SỐ VIDEO ĐƯỢC XUẤT RA VÀO DATABASE THÔNG QUA AXIOS INSTANCE
+                    // Video đã sẵn sàng; thống kê không được chặn kết quả xuất.
+                    const version = ++statsVersion.current;
                     try {
-                        const res = await api.post('/stats/export');
-                        if (res.data) {
-                            setTodayExports(Number(res.data.todayExports) || 0);
-                            const total = readTotalExports(res.data);
-                            if (total !== null) {
-                                setTotalExports(total);
-                            } else {
-                                // Endpoint ghi nhận có thể chỉ trả thống kê hôm nay.
-                                fetchStats();
-                            }
-                        } else {
-                            fetchStats();
+                        const { data } = await api.post('/stats/export', null, { timeout: 15000 });
+                        const today = readStatCount(data?.todayExports);
+                        const total = readStatCount(data?.totalExports);
+                        if (!data?.success || today === null || total === null) throw new Error('Stats unavailable');
+                        if (version === statsVersion.current) {
+                            setTodayExports(today);
+                            setTotalExports(total);
                         }
-                    } catch (err) {
-                        console.error('Lỗi khi gửi API stats export:', err);
+                    } catch {
+                        // Không replay POST: có thể DB đã tăng bộ đếm dù phản hồi bị lỗi.
+                        if (version === statsVersion.current) setStatsPending(true);
                     }
                 },
                 onCancel: () => {
@@ -3052,7 +3065,7 @@ export default function VideoCreator() {
                                     <div style={{ flex: 1, minWidth: 0 }}>
                                         <div style={styles.statsLabel}>Lượt truy cập</div>
                                         <div style={styles.statsValuePrimary}>
-                                            {totalVisits.toLocaleString('vi-VN')} lần
+                                            {totalVisits === null ? '—' : `${totalVisits.toLocaleString('vi-VN')} lần`}
                                         </div>
                                     </div>
                                 </div>
@@ -3064,7 +3077,7 @@ export default function VideoCreator() {
                                             style={styles.statsValuePrimary}
                                             title={totalExports === null ? 'Chưa có dữ liệu tổng video' : 'Tổng video đã tạo từ trước đến nay'}
                                         >
-                                            {totalExports === null ? '0' : `${totalExports.toLocaleString('vi-VN')} vids`}
+                                            {totalExports === null ? '—' : `${totalExports.toLocaleString('vi-VN')} vids`}
                                         </div>
                                     </div>
                                 </div>
@@ -3073,10 +3086,11 @@ export default function VideoCreator() {
                                     <div style={{ flex: 1, minWidth: 0 }}>
                                         <div style={styles.statsLabel}>Đã tạo hôm nay</div>
                                         <div style={styles.statsValueSuccess}>
-                                            {todayExports.toLocaleString('vi-VN')} vids
+                                            {todayExports === null ? '—' : `${todayExports.toLocaleString('vi-VN')} vids`}
                                         </div>
                                     </div>
                                 </div>
+                                {statsPending && <div role="status" style={{ fontSize: 12, opacity: .7, padding: '4px 8px' }}>Đang đồng bộ thống kê…</div>}
                             </div>
                             <V1953GlassToggle
                                 enabled={liquidGlassEnabled}

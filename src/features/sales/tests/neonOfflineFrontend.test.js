@@ -37,7 +37,8 @@ test('actual revenue adapters request Pancake reports only, independent of unrea
     assert.match(html,/Doanh số Pancake vẫn đồng bộ độc lập/);
     assert.doesNotMatch(html,/aria-modal|role="dialog"/);
     const missing=renderToStaticMarkup(React.createElement(Notice,{cached:false}));
-    assert.match(missing,/không lấy được mục tiêu/);
+    assert.match(missing,/Dữ liệu sẽ tự cập nhật khi kết nối sẵn sàng/);
+    assert.doesNotMatch(missing,/không lấy được|role="alert"|aria-modal/);
   } finally {
     await server.close();
     if(storage===undefined)delete globalThis.localStorage;

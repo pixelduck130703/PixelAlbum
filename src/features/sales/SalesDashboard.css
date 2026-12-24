@@ -1128,17 +1128,17 @@
   color: inherit !important;
 }
 
-/* V19.67 — Neon target errors do not cover the independent Pancake report. */
+/* V19.72 — neutral sync status; Pancake continues independently. */
 .sd-target-offline-note {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   margin: 10px 0;
   padding: 10px 14px;
-  border: 1px solid rgba(194, 132, 38, .30);
+  border: 1px solid rgba(70, 133, 180, .24);
   border-radius: 12px;
-  background: rgba(255, 244, 219, .85);
-  color: #704415;
+  background: rgba(232, 244, 255, .85);
+  color: #174c77;
   font-size: 13px;
   line-height: 1.45;
 }

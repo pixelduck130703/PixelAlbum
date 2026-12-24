@@ -1,3 +1,4 @@
+import { TARGET_SYNC_PENDING, isTargetDbUnavailable } from './models/targetAvailability.js';
 import TargetOfflineNotice from './components/TargetOfflineNotice';
 import { startVisibleRefresh } from '../dashboard-shared/visibleRefresh';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -311,9 +312,9 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
     const controller = new AbortController();
     targetRequest.current = controller;
     (isSale ? fetchSaleMarketingTargets : fetchEmployeeTargets)(month, controller.signal).then((result) => {
-      if (!controller.signal.aborted) setTargetState({ month, ...result, error: result.targetOffline ? 'Cơ sở dữ liệu mục tiêu tạm thời không khả dụng.' : '' });
+      if (!controller.signal.aborted) setTargetState({ month, ...result, error: result.targetOffline ? TARGET_SYNC_PENDING : '' });
     }).catch((error) => {
-      if (!controller.signal.aborted) setTargetState((previous) => ({ month, targets: previous.month === month ? previous.targets : null, canEdit: false, error: error?.response?.data?.message || 'Không tải được mục tiêu từ cơ sở dữ liệu.' }));
+      if (!controller.signal.aborted) setTargetState((previous) => ({ month, targets: previous.month === month ? previous.targets : null, canEdit: false, targetOffline: isTargetDbUnavailable(error), error: isTargetDbUnavailable(error) ? TARGET_SYNC_PENDING : salesErrorMessage(error) }));
     });
     return () => { controller.abort(); if (targetRequest.current === controller) targetRequest.current = null; };
   }, [month, refresh, isSale]);
@@ -582,7 +583,7 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
         <div className="sd-field"><span>MỤC TIÊU (VND)</span><Link className="sd-target-link" title={goalLabel} to={`/targets-dashboard?team=${team}&goalMonth=${month}`}><span>{goalLabel}</span><small>Quản lý mục tiêu →</small></Link></div>
         <label className="sd-field sd-rate-group"><span>TỈ GIÁ (VND/THB)</span><select aria-label="Chọn tỉ giá quy đổi" value={selectedRateMode} onChange={(event) => setSelectedRateMode(event.target.value)}><option value="750">750</option><option value="780">780</option><option value="online">Trực tuyến</option><option value="custom">Tự nhập</option></select>{selectedRateMode === 'custom' && <input className="sd-custom-rate-input" type="number" inputMode="decimal" min="1" max="1000000" step="0.01" aria-label="Nhập tỷ giá VND cho một THB" placeholder="Nhập VND/THB" value={customRateInput} onChange={(event) => setCustomRateInput(event.target.value)} />}{selectedRateMode === 'custom' && !hasCustomRate && <small className="sd-fx-inline-status" role="status">Nhập tỷ giá lớn hơn 0; tạm tính 750.</small>}{onlineRateOffline && <small className="sd-fx-inline-status" role="status">{exchange?.unavailable ? 'Mất kết nối tỉ giá · đang tạm tính 750' : 'Đang tải tỉ giá · tạm tính 750'}</small>}{selectedRateMode === 'online' && hasLiveRate && exchange?.stale && <small className="sd-fx-inline-status" role="status">Đang dùng tỉ giá cũ đã lưu</small>}</label>
       </div>
-      {targetError && <TargetOfflineNotice cached={monthTargets !== null}/>}
+      {targetError && (targetState.targetOffline ? <TargetOfflineNotice cached={monthTargets !== null}/> : <p className="sd-alert" role="alert">{targetError}</p>)}
       {noEmployees && <div className="sd-alert sd-alert-neutral">Không tìm thấy nhân viên tại cơ sở đang chọn. Chọn Tất cả các cơ sở để tìm trong danh sách nhân viên.</div>}
       {listReady && activeReady && searchableEmployees.length > 0 && !employee && <div className="sd-alert sd-alert-neutral">Chọn nhân viên để xem báo cáo cá nhân. Có thể gõ tên để tìm cả người chưa phát sinh doanh số.</div>}
       {(warehouseId || system !== 'all') && <p className="sd-filter-note">Doanh số tính trong {system === 'all' ? 'toàn shop' : 'hệ thống '+system}; cơ sở chỉ lọc nhân viên. Mục tiêu tháng giữ nguyên theo từng nhân viên, không tự chia hệ thống.</p>}

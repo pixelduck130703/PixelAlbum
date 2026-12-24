@@ -1,11 +1,16 @@
+export const TARGET_SYNC_PENDING = 'Đang đồng bộ mục tiêu.';
+export function isTargetDbUnavailable(error) {
+  return ['TARGET_DB_UNAVAILABLE', 'DATABASE_UNAVAILABLE'].includes(error?.response?.data?.code);
+}
+
 // Keep the last successful targets only for the identical month/role or range.
 // Missing data is never represented by a fabricated empty target map.
-export function targetResult(previous, key, result, error = '') {
+export function targetResult(previous, key, result, error = '', offlineError = true) {
   if (error) {
-    return { key, targets: previous.key === key ? previous.targets : null, canEdit: false, error, targetOffline: true };
+    return { key, targets: previous.key === key ? previous.targets : null, canEdit: false, error, targetOffline: offlineError };
   }
   const offline = result.targetOffline === true;
-  return { key, targets: result.targets, canEdit: result.canEdit && !offline, error: offline ? 'Cơ sở dữ liệu mục tiêu tạm thời không khả dụng.' : '', targetOffline: offline };
+  return { key, targets: result.targets, canEdit: result.canEdit && !offline, error: offline ? TARGET_SYNC_PENDING : '', targetOffline: offline };
 }
 
 export function rankingTargetMonths(team, start, end) {
@@ -30,6 +35,8 @@ export function attachRankingTargets(report, state, months, key) {
     ...report, ...coverage,
     rows: report.rows.map(row => ({ ...row, targetVnd: coverage.targetVndByEmployee[row.employeeId] ?? null })),
     targetError: Boolean(current?.error),
+    targetOffline: current?.targetOffline === true,
+    targetErrorMessage: current?.error || '',
     targetCached: Boolean(current?.error && maps),
     targetPending: months.length > 0 && !current,
   };
