@@ -12,12 +12,13 @@ const SCHEMA = `CREATE TABLE IF NOT EXISTS sales_sale_targets (
   PRIMARY KEY (shop_id, target_month, employee_id)
 )`;
 // Separate cache and database table for Sale; same validated names and SQL.
-function createSaleTargetStore(pool, getShopId = () => process.env.PANCAKE_SHOP_ID, cacheOptions) {
+function createSaleTargetStore(pool, getShopId = () => process.env.PANCAKE_SHOP_ID, cacheOptions, table = 'sales_sale_targets', initializeTable = () => pool.query(SCHEMA)) {
+  if (!['sales_sale_targets', 'pixelalbum_private.sales_sale_targets'].includes(table)) throw new Error('Invalid Sale table');
   const cache = createDbReadCache(cacheOptions);
   const cacheKey = (shop, date) => JSON.stringify([shop, date]);
   let initialized;
   async function ensureSchema() {
-    if (!initialized) initialized = pool.query(SCHEMA).catch(error => { initialized = null; throw error; });
+    if (!initialized) initialized = initializeTable().catch(error => { initialized = null; throw error; });
     await initialized;
   }
   function shopId() {
@@ -34,7 +35,7 @@ function createSaleTargetStore(pool, getShopId = () => process.env.PANCAKE_SHOP_
       return cache.read(cacheKey(shop, date), async () => {
         await ensureSchema();
         const { rows } = await pool.query(
-          'SELECT employee_id, target_vnd FROM sales_sale_targets WHERE shop_id = $1 AND target_month = $2::date ORDER BY employee_id',
+          `SELECT employee_id, target_vnd FROM ${table} WHERE shop_id = $1 AND target_month = $2::date ORDER BY employee_id`,
           [shop, date]);
         return rows.map(row => ({ employeeId: row.employee_id, targetVnd: Number(row.target_vnd) }));
       }, options);
@@ -44,7 +45,7 @@ function createSaleTargetStore(pool, getShopId = () => process.env.PANCAKE_SHOP_
       validateChanges(changes);
       const shop = shopId();
       await ensureSchema();
-      await pool.query(`INSERT INTO sales_sale_targets (shop_id,target_month,employee_id,target_vnd)
+      await pool.query(`INSERT INTO ${table} (shop_id,target_month,employee_id,target_vnd)
         SELECT $1, $2::date, item.employee_id, item.target_vnd
         FROM unnest($3::text[], $4::bigint[]) AS item(employee_id,target_vnd)
         ON CONFLICT (shop_id,target_month,employee_id)
@@ -56,11 +57,15 @@ function createSaleTargetStore(pool, getShopId = () => process.env.PANCAKE_SHOP_
 }
 let defaultStore;
 function getDefaultStore() {
-  if (!defaultStore) defaultStore = createSaleTargetStore(require('../database/db').pool);
+  if (!defaultStore) {
+    const featureDb = require('../database/featureDb');
+    defaultStore = createSaleTargetStore(featureDb.pool, undefined, undefined, featureDb.table('sale'),
+      featureDb.provider === 'neon' ? undefined : featureDb.initializeDatabase);
+  }
   return defaultStore;
 }
 const store = {
-  list: (month) => getDefaultStore().list(month, { force: require('../database/db').shouldProbeDatabase() }),
+  list: (month) => getDefaultStore().list(month, { force: require('../database/featureDb').shouldProbeDatabase() }),
   cached: (month) => getDefaultStore().cached(month),
   save: (...args) => getDefaultStore().save(...args),
 };

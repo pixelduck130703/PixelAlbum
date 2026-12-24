@@ -16,7 +16,7 @@ function createSalesTargetsRouter(readAccess, targets = store, employees = getEm
       const month = req.query.month;
       validateMonth(month);
       const rows = await targets.list(month);
-      const offline = targets === store && require('../database/db').databaseIsOffline();
+      const offline = targets === store && require('../database/featureDb').databaseIsOffline();
       res.json({ success: true, month, canEdit: !offline && canEdit(req), targets: rows, ...(offline ? { targetOffline: true } : {}) });
     } catch (error) {
       if (targets === store && error?.code === 'DATABASE_UNAVAILABLE') {

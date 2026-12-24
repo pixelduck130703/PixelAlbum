@@ -1,30 +1,12 @@
 const router = require("express").Router();
 const { pool } = require("../database/db");
+const featureDb = require("../database/featureDb");
+const statsTable = featureDb.table("stats");
 const verifyAdminToken = require("../middleware/auth");
 
 router.get("/api/stats", async (req, res) => {
   try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS app_stats (
-        stat_date DATE PRIMARY KEY
-          DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,
-        visits INT DEFAULT 0,
-        exports INT DEFAULT 0
-      );
-    `);
-
-    // Đảm bảo có bản ghi cho ngày hôm nay
-    await pool.query(`
-      INSERT INTO app_stats (stat_date, visits, exports)
-      VALUES (
-        (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,
-        0,
-        0
-      )
-      ON CONFLICT (stat_date) DO NOTHING;
-    `);
-
-    const result = await pool.query(`
+    const result = await featureDb.pool.query(`
       SELECT
         COALESCE(SUM(visits), 0)::BIGINT AS total_visits,
         COALESCE(SUM(exports), 0)::BIGINT AS total_exports,
@@ -35,7 +17,7 @@ router.get("/api/stats", async (req, res) => {
           ),
           0
         )::BIGINT AS today_exports
-      FROM app_stats;
+      FROM ${statsTable};
     `);
 
     const stats = result.rows[0];
@@ -47,9 +29,9 @@ router.get("/api/stats", async (req, res) => {
       totalExports: Number(stats?.total_exports || 0),
     });
   } catch (error) {
-    console.error("Lỗi lấy thống kê app_stats:", error);
+    console.error("Lỗi lấy thống kê app_stats:", error.code || "UNKNOWN");
 
-    return res.status(500).json({
+    return res.status(error.code === "DATABASE_UNAVAILABLE" ? 503 : 500).json({
       success: false,
       message: "Không thể lấy dữ liệu thống kê.",
     });
@@ -58,24 +40,15 @@ router.get("/api/stats", async (req, res) => {
 
 router.post("/api/stats/visit", async (req, res) => {
   try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS app_stats (
-        stat_date DATE PRIMARY KEY
-          DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,
-        visits INT DEFAULT 0,
-        exports INT DEFAULT 0
-      );
-    `);
-
-    await pool.query(`
-      INSERT INTO app_stats (stat_date, visits, exports)
+    await featureDb.pool.query(`
+      INSERT INTO ${statsTable} AS current_stats (stat_date, visits, exports)
       VALUES (
         (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,
         1,
         0
       )
       ON CONFLICT (stat_date)
-      DO UPDATE SET visits = COALESCE(app_stats.visits, 0) + 1;
+      DO UPDATE SET visits = COALESCE(current_stats.visits, 0) + 1;
     `);
 
     return res.status(200).json({
@@ -83,9 +56,9 @@ router.post("/api/stats/visit", async (req, res) => {
       message: "Đã tăng lượt truy cập.",
     });
   } catch (error) {
-    console.error("Lỗi ghi nhận lượt truy cập:", error);
+    console.error("Lỗi ghi nhận lượt truy cập:", error.code || "UNKNOWN");
 
-    return res.status(500).json({
+    return res.status(error.code === "DATABASE_UNAVAILABLE" ? 503 : 500).json({
       success: false,
       message: "Lỗi ghi nhận lượt truy cập.",
     });
@@ -94,32 +67,23 @@ router.post("/api/stats/visit", async (req, res) => {
 
 router.post("/api/stats/export", async (req, res) => {
   try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS app_stats (
-        stat_date DATE PRIMARY KEY
-          DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,
-        visits INT DEFAULT 0,
-        exports INT DEFAULT 0
-      );
-    `);
-
-    const result = await pool.query(`
-      INSERT INTO app_stats (stat_date, visits, exports)
+    const result = await featureDb.pool.query(`
+      INSERT INTO ${statsTable} AS current_stats (stat_date, visits, exports)
       VALUES (
         (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,
         0,
         1
       )
       ON CONFLICT (stat_date)
-      DO UPDATE SET exports = COALESCE(app_stats.exports, 0) + 1
+      DO UPDATE SET exports = COALESCE(current_stats.exports, 0) + 1
       RETURNING exports;
     `);
 
     const todayExports = Number(result.rows[0]?.exports || 0);
 
-    const totalResult = await pool.query(`
+    const totalResult = await featureDb.pool.query(`
       SELECT COALESCE(SUM(exports), 0)::BIGINT AS total_exports
-      FROM app_stats;
+      FROM ${statsTable};
     `);
 
     const totalExports = Number(
@@ -136,9 +100,9 @@ router.post("/api/stats/export", async (req, res) => {
       totalExports,
     });
   } catch (error) {
-    console.error("Lỗi ghi nhận xuất video:", error);
+    console.error("Lỗi ghi nhận xuất video:", error.code || "UNKNOWN");
 
-    return res.status(500).json({
+    return res.status(error.code === "DATABASE_UNAVAILABLE" ? 503 : 500).json({
       success: false,
       message: "Lỗi ghi nhận xuất video.",
     });

@@ -32,7 +32,8 @@ async function initializeSalesTargets(pool) {
   )`);
 }
 
-function createSalesTargetStore(pool, getShopId = () => process.env.PANCAKE_SHOP_ID, cacheOptions) {
+function createSalesTargetStore(pool, getShopId = () => process.env.PANCAKE_SHOP_ID, cacheOptions, table = 'sales_employee_targets') {
+  if (!['sales_employee_targets', 'pixelalbum_private.sales_employee_targets'].includes(table)) throw new Error('Invalid Marketing table');
   const cache = createDbReadCache(cacheOptions);
   const cacheKey = (shop, date) => JSON.stringify([shop, date]);
   function scope() {
@@ -46,7 +47,7 @@ function createSalesTargetStore(pool, getShopId = () => process.env.PANCAKE_SHOP
       const shop = scope();
       const date = validateMonth(month);
       return cache.read(cacheKey(shop, date), async () => {
-        const { rows } = await pool.query('SELECT employee_id, target_vnd FROM sales_employee_targets WHERE shop_id = $1 AND target_month = $2::date ORDER BY employee_id', [shop, date]);
+        const { rows } = await pool.query(`SELECT employee_id, target_vnd FROM ${table} WHERE shop_id = $1 AND target_month = $2::date ORDER BY employee_id`, [shop, date]);
         return rows.map((row) => ({ employeeId: row.employee_id, targetVnd: Number(row.target_vnd) }));
       }, options);
     },
@@ -55,7 +56,7 @@ function createSalesTargetStore(pool, getShopId = () => process.env.PANCAKE_SHOP
       validateChanges(changes);
       const shop = scope();
       // Một câu lệnh nguyên tử, chỉ ghi các nhân viên được gửi lên, không xóa mục tiêu khác.
-      await pool.query(`INSERT INTO sales_employee_targets (shop_id, target_month, employee_id, target_vnd)
+      await pool.query(`INSERT INTO ${table} (shop_id, target_month, employee_id, target_vnd)
         SELECT $1, $2::date, item.employee_id, item.target_vnd
         FROM unnest($3::text[], $4::bigint[]) AS item(employee_id, target_vnd)
         ON CONFLICT (shop_id, target_month, employee_id)
@@ -69,11 +70,14 @@ function createSalesTargetStore(pool, getShopId = () => process.env.PANCAKE_SHOP
 // ranking share the same cache; no database connection merely on module import.
 let defaultStore;
 function getDefaultStore() {
-  if (!defaultStore) defaultStore = createSalesTargetStore(require('../database/db').pool);
+  if (!defaultStore) {
+    const featureDb = require('../database/featureDb');
+    defaultStore = createSalesTargetStore(featureDb.pool, undefined, undefined, featureDb.table('marketing'));
+  }
   return defaultStore;
 }
 const store = {
-  list: (month) => getDefaultStore().list(month, { force: require('../database/db').shouldProbeDatabase() }),
+  list: (month) => getDefaultStore().list(month, { force: require('../database/featureDb').shouldProbeDatabase() }),
   cached: (month) => getDefaultStore().cached(month),
   save: (...args) => getDefaultStore().save(...args),
 };

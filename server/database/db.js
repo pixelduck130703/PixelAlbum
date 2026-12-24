@@ -27,7 +27,8 @@ rawPool?.on("connect", () => console.log("✅ Đã kết nối PostgreSQL"));
 
 async function initializeSchema() {
   const pool = rawPool;
-  await require('../services/salesTargets').initializeSalesTargets(pool);
+  const legacyFeatures = require('./featureDb').provider === 'neon';
+  if (legacyFeatures) await require('../services/salesTargets').initializeSalesTargets(pool);
   /*
    * ==========================
    * BẢNG PEOPLE
@@ -277,7 +278,7 @@ async function initializeSchema() {
   console.log(
     "✅ Index album_view_by_person_daily đã sẵn sàng"
   );
-  await pool.query(`
+  if (legacyFeatures) await pool.query(`
     CREATE TABLE IF NOT EXISTS app_stats (
       stat_date DATE PRIMARY KEY DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,
       visits INT DEFAULT 0,

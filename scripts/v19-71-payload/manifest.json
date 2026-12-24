@@ -1,0 +1,69 @@
+{
+  "version": "19.71",
+  "basedOn": "PixelAlbum GitHub 3105a197d8219fdfec0058cc36e9c5ec698e96cf",
+  "entries": [
+    {
+      "path": "server/database/db.js",
+      "beforeSha256": [
+        "aafd174f1166c2ff019c66cbd31e5b1086d9e390ef1bdcdae4351ef49f191854"
+      ],
+      "afterSha256": "d1b4943be992cefac601c2b5953d9f5d96148ad32cba3e7a9771372ebed5f728"
+    },
+    {
+      "path": "server/database/featureDb.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "eefcf3b034d3339c191ef9a9a45afe34bb6b41e408d707a80851579a49271b06"
+    },
+    {
+      "path": "server/routes/stats.js",
+      "beforeSha256": [
+        "46e2b9963b56e3804356ac6d558b69bac81269fcd2810524b994f80465668c88"
+      ],
+      "afterSha256": "7797a082a326cbda3777e0dd7a92b65f4f87eaed1b63028437452c5ca1a6247b"
+    },
+    {
+      "path": "server/routes/salesTargets.js",
+      "beforeSha256": [
+        "9eacbdcd0fb54a4fe4ae04624d444f93a102b7d5468df1506d13a58776d3ebb5"
+      ],
+      "afterSha256": "2ba0194a530a3d3ff9933b698a7feb8db7568e27cacf2d538093a2cec38c7c13"
+    },
+    {
+      "path": "server/routes/saleTargets.js",
+      "beforeSha256": [
+        "5665e4de701e8c045e70d7a50e8930a2596bb101c6107dd6fc7076bdff6862b7"
+      ],
+      "afterSha256": "80b531641853bf12b260738eb84c1e3fcf19910465724c3e6deab5d091d625dc"
+    },
+    {
+      "path": "server/services/salesTargets.js",
+      "beforeSha256": [
+        "e1317edd0423acd2d63e146e9646b6f3c2cd84116949b3c92ccf8de817ece7eb"
+      ],
+      "afterSha256": "da493335cd8f72e845abb28c6bcdc3862d5d6226a192579e8c35743f02803650"
+    },
+    {
+      "path": "server/services/saleTargets.js",
+      "beforeSha256": [
+        "7e1dddf0aa58a11b8dc15a7ef5a7dcae0e7e0444bd0364245216aac212a19fb6"
+      ],
+      "afterSha256": "733fed8f6f570d3ca0ccc677d935c706108d31b30219dde2fdb99f9ffcf5c49b"
+    },
+    {
+      "path": "server/scripts/check-feature-db-v19-71.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "04c2ada7fbff37459399abae2c8c37541157db540cb1e34b26c2e8ee37d2d52a"
+    },
+    {
+      "path": "server/tests/featureDbV1971.test.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "5de4949940b40fbc1193c1d705d852db5c7c58d939633259df1756754d6173e0"
+    }
+  ]
+}
