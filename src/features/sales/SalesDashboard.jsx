@@ -18,7 +18,7 @@ import {
   readTemporaryRevenue, writeTemporaryRevenue, normalizeTemporaryRevenue,
   applyTemporaryRevenue, parseTemporaryThb, temporaryRevenueStorageKey,
 } from './utils/salesTemporaryRevenue';
-import { calculateSalesChartGuides } from './models/salesChartGuides';
+import { calculateSalesChartGuides, calculateSalesChartLayout, salesChartHeightPercent } from './models/salesChartGuides';
 import { fetchWeeklyRanks } from './weeklyRanksService';
 import './SalesDashboard.css';
 import './V19_10_GOAL_MARKETING.css';
@@ -455,16 +455,10 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
   const rankLabel = (date) => Number.isSafeInteger(dailyRanks[date]) && dailyRanks[date] > 0 ? `#${dailyRanks[date]}` : '—';
   const [chartRef, chartVisible] = useRevealOnView(`${team}:${month}:${employee}`);
   const chartGuides = useMemo(
-    () => calculateSalesChartGuides(rows, today, targetVnd, rate),
+    () => calculateSalesChartLayout(rows, calculateSalesChartGuides(rows, today, targetVnd, rate)),
     [rows, today, targetVnd, rate],
   );
-  const chartScale = Math.max(
-    1,
-    ...rows.map((row) => row.revenueThb ?? 0),
-    chartGuides.averageThb ?? 0,
-    chartGuides.neededThb ?? 0,
-  ) * 1.12;
-  const chartHeight = (value) => Math.max(0, Math.min(100, ((value ?? 0) / chartScale) * 100));
+  const chartHeight = (value) => salesChartHeightPercent(value, chartGuides.scale);
   const fillWidth = Math.max(0, Math.min(100, (summary.ratio ?? 0) * 100));
   const color = summary.ratio == null ? '#e9eef4' : progressColor(summary.ratio);
   const [year, monthNumber] = month.split('-');
@@ -700,17 +694,17 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
         </div>
         <p className="sd-mobile-only sd-mobile-chart-hint">Vuốt ngang để xem đủ các ngày trong tháng →</p>
         <div className="sd-chart-scroller" tabIndex={0} role="region" aria-label="Cuộn biểu đồ doanh số theo ngày">
-          <div ref={chartRef} className={`sd-chart${chartVisible ? ' sd-countup-chart-visible' : ''}`} aria-label="Biểu đồ doanh số theo ngày: mỗi tuần một màu, số đơn ở trên và xếp hạng ở dưới trong cột">
+          <div ref={chartRef} className={`sd-chart${chartVisible ? ' sd-countup-chart-visible' : ''}`} aria-label="Biểu đồ doanh số theo ngày: mỗi tuần một màu; số đơn và xếp hạng hiển thị khi cột đủ cao">
             {weekGroups.flatMap((week, weekIndex) => week.rows.map((r, dayIndex) => (
               <button type="button" key={r.date} onClick={() => openDayOrders(r.date)} disabled={!employee || !hasCurrentData}
-                aria-label={`Xem đơn hàng ngày ${r.date}, ${thb(r.revenueThb)}${r.temporaryForecast ? ', dự kiến' : ''}`}
+                aria-label={`Xem đơn hàng ngày ${r.date}, ${thb(r.revenueThb)}, Số đơn: ${number(r.orders)}, Hạng: ${rankLabel(r.date)}${r.temporaryForecast ? ', dự kiến' : ''}`}
                 data-week-number={weekIndex + 1}
                 className={`sd-bar-col ${dayIndex === 0 && weekIndex > 0 ? 'sd-bar-col-week-start' : ''}`}
                 style={{ '--sd-chart-week-color': WEEK_CHART_COLORS[weekIndex % WEEK_CHART_COLORS.length] }}
-                title={`Tuần ${weekIndex + 1} · ${r.date} (${shortWeekdays[r.weekday]}): ${thb(r.revenueThb)}${r.temporaryForecast ? ' · Dự kiến' : ''}`}>
+                title={`Tuần ${weekIndex + 1} · ${r.date} (${shortWeekdays[r.weekday]}): ${thb(r.revenueThb)} · Số đơn: ${number(r.orders)} · Hạng: ${rankLabel(r.date)}${r.temporaryForecast ? ' · Dự kiến' : ''}`}>
                 <div className="sd-bar-space">
                   <div className={`sd-bar ${r.date === today ? 'sd-bar-current' : ''} ${r.temporaryForecast ? 'sd-bar-forecast' : ''}`}
-                    style={{ '--sd-chart-week-color': WEEK_CHART_COLORS[weekIndex % WEEK_CHART_COLORS.length], '--sd-column-order': r.day - 1, height: `${r.recorded && r.revenueThb > 0 ? Math.max(2, chartHeight(r.revenueThb)) : 0}%` }}>
+                    style={{ '--sd-chart-week-color': WEEK_CHART_COLORS[weekIndex % WEEK_CHART_COLORS.length], '--sd-column-order': r.day - 1, height: `${r.recorded && r.revenueThb > 0 ? chartHeight(r.revenueThb) : 0}%` }}>
                     {r.recorded && <span className="sd-bar-label"><AnimatedNumber value={formatChartRevenue(r.revenueThb)} duration={1000}/></span>}
                     {r.recorded && r.revenueThb > 0 && <span className="sd-bar-stats-v1958" aria-hidden="true">
                       <span className="sd-bar-orders-v1958" title={`Số đơn: ${r.orders ?? 'Chưa có'}`}>{Number.isSafeInteger(r.orders) ? r.orders : '—'}</span>

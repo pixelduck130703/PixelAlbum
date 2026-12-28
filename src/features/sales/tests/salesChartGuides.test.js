@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateSalesChartGuides } from '../models/salesChartGuides.js';
+import { readFileSync } from 'node:fs';
+import postcss from 'postcss';
+import { calculateSalesChartGuides, calculateSalesChartLayout, salesChartHeightPercent } from '../models/salesChartGuides.js';
 
 test('trung bình chỉ lấy ngày trước hôm nay, kể cả ngày 0; bỏ hôm nay và dự kiến tương lai', () => {
   const rows = [
@@ -42,4 +44,76 @@ test('không có ngày đã qua thì không có đường trung bình', () => {
   assert.equal(result.averageThb, null);
   assert.equal(result.neededThb, null);
   assert.equal(result.remainingDays, 1);
+});
+
+const recorded = revenueThb => ({ recorded: true, revenueThb });
+
+test('ngưỡng 50.000 THB: giữ đúng ngưỡng, ẩn khi vượt ngưỡng và không đưa vào scale', () => {
+  const rows = [recorded(30_000), recorded(5_100)];
+  const guides = { averageThb: 16_290, neededThb: 123_373 };
+  const layout = calculateSalesChartLayout(rows, guides);
+  assert.equal(layout.neededThb, null);
+  assert.equal(layout.averageThb, 16_290);
+  assert.equal(layout.scale, 30_000 * 1.12);
+  assert.equal(guides.neededThb, 123_373); // Không thay dữ liệu mục tiêu.
+  for (const amount of [49_999.99, 50_000]) {
+    const visible = calculateSalesChartLayout(rows, { ...guides, neededThb: amount });
+    assert.equal(visible.neededThb, amount);
+    assert.equal(visible.scale, amount * 1.12);
+  }
+  assert.equal(calculateSalesChartLayout(rows, { ...guides, neededThb: 50_000.01 }).neededThb, null);
+});
+
+test('cột giữ tỷ lệ doanh số thật; không áp sàn 2% hay 54px', () => {
+  const rows = [recorded(30_000), recorded(5_100), recorded(3), recorded(0)];
+  const { scale } = calculateSalesChartLayout(rows, { averageThb: 16_290, neededThb: 123_373 });
+  const height = value => salesChartHeightPercent(value, scale);
+  assert.ok(Math.abs(height(30_000) / height(5_100) - 30_000 / 5_100) < 1e-10);
+  assert.ok(height(30_000) > height(5_100));
+  assert.ok(height(3) > 0 && height(3) < 2);
+  for (const value of [0, null, undefined, -100, NaN, Infinity]) assert.equal(height(value), 0);
+});
+
+test('scale vẫn tính doanh thu dự kiến, đường trung bình và trường hợp không có dữ liệu', () => {
+  const result = calculateSalesChartLayout([
+    recorded(5_000), { ...recorded(45_000), temporaryForecast: true }, { recorded: false, revenueThb: 900_000 },
+  ], { averageThb: 3000, neededThb: null });
+  assert.equal(result.scale, 45_000 * 1.12);
+  assert.equal(result.neededThb, null);
+  assert.equal(calculateSalesChartLayout([recorded(100)], { averageThb: 200, neededThb: null }).scale, 200 * 1.12);
+  assert.equal(calculateSalesChartLayout([], { averageThb: null, neededThb: null }).scale, 1.12);
+  assert.equal(calculateSalesChartLayout([], { averageThb: null, neededThb: 0 }).neededThb, 0);
+});
+
+test('JSX dùng cùng scale cho cột và đường; chỉ hiện legend/đường cần nếu layout cho phép', () => {
+  const source = readFileSync(new URL('../SalesDashboard.jsx', import.meta.url), 'utf8');
+  assert.match(source, /calculateSalesChartLayout\(rows, calculateSalesChartGuides\(rows, today, targetVnd, rate\)\)/);
+  assert.match(source, /salesChartHeightPercent\(value, chartGuides\.scale\)/);
+  assert.match(source, /height: `\$\{r\.recorded && r\.revenueThb > 0 \? chartHeight\(r\.revenueThb\) : 0\}%`/);
+  assert.equal([...source.matchAll(/chartGuides\.neededThb !== null &&/g)].length, 2);
+  assert.match(source, /chartHeight\(chartGuides\.neededThb\)/);
+  assert.match(source, /chartHeight\(chartGuides\.averageThb\)/);
+  assert.match(source, /onClick=\{\(\) => openDayOrders\(r\.date\)\}/);
+  assert.match(source, /Số đơn: \$\{number\(r\.orders\)\} · Hạng: \$\{rankLabel\(r\.date\)\}/);
+});
+
+test('CSS đo chiều cao thực: mặc định ẩn cả hai, ngưỡng đầu chỉ số đơn, ngưỡng sau thêm hạng', () => {
+  const css = postcss.parse(readFileSync(new URL('../V19_58_Chart_Weekly_Fix.css', import.meta.url), 'utf8'));
+  const bar = '.sd-root .sd-chart .sd-bar';
+  const orders = bar + ' > .sd-bar-stats-v1958 > .sd-bar-orders-v1958';
+  const rank = bar + ' > .sd-bar-stats-v1958 > .sd-bar-rank-v1958';
+  const value = (root, selector, name) => root.nodes.find(n => n.selector === selector)?.nodes.find(n => n.prop === name)?.value;
+  const container = (root, height) => root.nodes.find(n => n.type === 'atrule' && n.name === 'container' && n.params === `sd-sales-bar (min-height: ${height}px)`);
+  assert.equal(value(css, bar, 'min-height'), '0');
+  assert.equal(value(css, bar, 'container-type'), 'size');
+  assert.equal(value(css, orders, 'display'), 'none');
+  assert.equal(value(css, rank, 'display'), 'none');
+  const mobile = css.nodes.find(n => n.name === 'media' && n.params === '(max-width: 767px)');
+  for (const [root, first, full] of [[css, 24, 42], [mobile, 20, 36]]) {
+    assert.equal(value(container(root, first), orders, 'display'), 'block');
+    assert.equal(value(container(root, first), rank, 'display'), undefined);
+    assert.equal(value(container(root, full), rank, 'display'), 'block');
+    assert.equal(value(container(root, full), orders, 'top'), 'var(--sd-stats-padding)');
+  }
+  css.walkDecls('min-height', declaration => assert.equal(declaration.value, '0'));
 });

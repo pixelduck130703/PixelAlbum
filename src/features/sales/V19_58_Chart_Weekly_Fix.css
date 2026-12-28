@@ -1,5 +1,5 @@
-/* PixelAlbum V19.58: show exactly one pair (orders above, rank below), and
-   force distinct Monday-Sunday week colors even with older chart styles. */
+/* PixelAlbum V19.78: true bar heights, adaptive order/rank labels,
+   and distinct Monday–Sunday week colors. */
 .sd-root .sd-chart .sd-bar-col .sd-bar:not(.sd-bar-forecast) {
   background-color: var(--sd-chart-week-color, #396ba5) !important;
   background-image: none !important;
@@ -20,8 +20,24 @@
 .sd-root .sd-chart .sd-bar > .sd-bar-stats-v1957 {
   display: none !important;
 }
-.sd-root .sd-chart .sd-bar:has(> .sd-bar-stats-v1958) {
-  min-height: 54px;
+/* The percentage height represents revenue; labels must never enlarge a bar. */
+.sd-root .sd-chart .sd-bar-space { min-height: 0; }
+.sd-root .sd-chart .sd-bar {
+  min-height: 0;
+  max-height: 100%;
+  box-sizing: border-box;
+  container-type: size;
+  container-name: sd-sales-bar;
+  --sd-stats-padding: 6px;
+  --sd-stats-font: 12px;
+}
+/* Fade instead of scaling the whole bar/text to a misleading temporary height. */
+@keyframes sd-sales-bar-fade-v1978 {
+  from { opacity: .55; }
+  to { opacity: 1; }
+}
+.sd-root .sd-chart.sd-countup-chart-visible .sd-bar {
+  animation-name: sd-sales-bar-fade-v1978;
 }
 .sd-root .sd-chart .sd-bar > .sd-bar-stats-v1958 {
   position: absolute;
@@ -39,20 +55,21 @@
 }
 .sd-root .sd-chart .sd-bar > .sd-bar-stats-v1958 > .sd-bar-orders-v1958 {
   position: absolute;
-  top: 6px;
+  top: 50%;
+  transform: translateY(-50%);
   left: 0;
   right: 0;
-  display: block;
-  font-size: 12px;
+  display: none;
+  font-size: var(--sd-stats-font);
   white-space: nowrap;
 }
 .sd-root .sd-chart .sd-bar > .sd-bar-stats-v1958 > .sd-bar-rank-v1958 {
   position: absolute;
-  bottom: 6px;
+  bottom: var(--sd-stats-padding);
   left: 0;
   right: 0;
-  display: block;
-  font-size: 12px;
+  display: none;
+  font-size: var(--sd-stats-font);
   letter-spacing: -.15px;
   white-space: nowrap;
 }
@@ -60,10 +77,34 @@
 .sd-root .sd-chart .sd-bar-col-week-start::before {
   border-left: 1px dashed rgba(72, 93, 125, .4) !important;
 }
+/* Query the actual laid-out height (including responsive sizes and transitions).
+   Below the first threshold hide both; the middle tier shows only order count.
+   Browsers without size queries safely hide the interior labels; title/aria remain. */
+@container sd-sales-bar (min-height: 24px) {
+  .sd-root .sd-chart .sd-bar > .sd-bar-stats-v1958 > .sd-bar-orders-v1958 { display: block; }
+}
+@container sd-sales-bar (min-height: 42px) {
+  .sd-root .sd-chart .sd-bar > .sd-bar-stats-v1958 > .sd-bar-orders-v1958 {
+    top: var(--sd-stats-padding);
+    transform: none;
+  }
+  .sd-root .sd-chart .sd-bar > .sd-bar-stats-v1958 > .sd-bar-rank-v1958 { display: block; }
+}
 @media (max-width: 767px) {
-  .sd-root .sd-chart .sd-bar:has(> .sd-bar-stats-v1958) { min-height: 48px; }
-  .sd-root .sd-chart .sd-bar > .sd-bar-stats-v1958 > .sd-bar-orders-v1958 { top: 5px; font-size: 10px; }
-  .sd-root .sd-chart .sd-bar > .sd-bar-stats-v1958 > .sd-bar-rank-v1958 { bottom: 5px; font-size: 10px; }
+  .sd-root .sd-chart .sd-bar {
+    --sd-stats-padding: 5px;
+    --sd-stats-font: 10px;
+  }
+  @container sd-sales-bar (min-height: 20px) {
+    .sd-root .sd-chart .sd-bar > .sd-bar-stats-v1958 > .sd-bar-orders-v1958 { display: block; }
+  }
+  @container sd-sales-bar (min-height: 36px) {
+    .sd-root .sd-chart .sd-bar > .sd-bar-stats-v1958 > .sd-bar-orders-v1958 {
+      top: var(--sd-stats-padding);
+      transform: none;
+    }
+    .sd-root .sd-chart .sd-bar > .sd-bar-stats-v1958 > .sd-bar-rank-v1958 { display: block; }
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .sd-root .sd-chart .sd-bar { transition: none !important; }
