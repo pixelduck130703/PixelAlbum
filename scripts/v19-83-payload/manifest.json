@@ -1,0 +1,27 @@
+{
+  "version": "19.83",
+  "basedOn": "V19.82 (GitHub base 14375a621e5ae57f9c46f91e2eca8f5207a6f33c)",
+  "entries": [
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "beforeSha256": [
+        "724486dda10a75dae8f66a069fdb09508f397906fbbcc55bb6807b5670d8f05f"
+      ],
+      "afterSha256": "8b5f9c0c71fbb6f527d4e5bdf2271606816182e78ab8e07cc59e8f0a1ed10f85"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.css",
+      "beforeSha256": [
+        "f91a44a8bb7c849fbc3b99af73222aac6cd0da66bc58b765450e7226ca988099"
+      ],
+      "afterSha256": "38bc908596bae2739c8d956870e229aa4372e579f3d3d3e06b19eb1fcaf97dab"
+    },
+    {
+      "path": "src/features/sales/tests/salesChartWeeklyV1979.test.js",
+      "beforeSha256": [
+        "8a095f4b04a2a6c13ce6c711a7acc109f6fe42504e1bc293228a7798138cf6da"
+      ],
+      "afterSha256": "067487a676120ff39740d15615ce1afda5325af6d9bdbf41c90c61e202d43665"
+    }
+  ]
+}

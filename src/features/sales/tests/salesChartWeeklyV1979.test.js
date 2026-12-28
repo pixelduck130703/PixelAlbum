@@ -95,16 +95,19 @@ test('hạng tuần theo thứ Hai, giữ quy tắc pending/thiếu dữ liệu 
   assert.equal(weeklyRankForGroup(week, { '2026-11-30': '12' }), '—');
 });
 
-test('V19.82: desktop không ép min-width; tuần ngắn dùng header 2 dòng; mobile vẫn cuộn', () => {
+test('V19.83: desktop không ép min-width; tất cả tuần có cùng bố cục; mobile vẫn cuộn', () => {
   const chart = readFileSync(new URL('../components/SalesRevenueChart.jsx', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../SalesDashboard.css', import.meta.url), 'utf8');
   assert.match(chart, /max\(var\(--sd-chart-day-min\), calc\(var\(--sd-chart-week-min\) \/ \$\{count\}\)\)/);
   assert.doesNotMatch(chart, /sd-chart-short-week-min/);
   assert.match(css, /--sd-chart-day-min: 0px;/);
-  assert.match(css, /--sd-chart-week-min: clamp\(80px, 6\.5vw, 104px\);/);
+  assert.match(css, /--sd-chart-week-min: clamp\(96px, 6\.5vw, 108px\);/);
   assert.match(css, /@media \(min-width: 768px\)\s*\{\s*\.sd-root \.sd-chart-panel \.sd-chart-scroller\s*\{[^}]*overflow-x: clip;/);
   assert.match(css, /@media \(max-width: 767px\)\s*\{\s*\.sd-root \.sd-chart\.sd-chart-with-weeks\s*\{[^}]*--sd-chart-day-min: 36px;[^}]*--sd-chart-week-min: 104px;[^}]*min-width: max\(100%, var\(--sd-chart-min-width\)\);/);
   assert.match(css, /@container sd-sales-week \(max-width: 185px\)/);
-  assert.match(css, /\.sd-root \.sd-chart-week-values > strong\s*\{\s*grid-row: 2;\s*grid-column: 1 \/ -1;/);
-  assert.match(css, /\.sd-root \.sd-chart-week-rank\s*\{\s*grid-row: 1;\s*grid-column: 2;/);
+  const compact = css.slice(css.indexOf('@container sd-sales-week (max-width: 185px)'), css.indexOf('@media (min-width: 768px)', css.indexOf('@container sd-sales-week (max-width: 185px)')));
+  assert.doesNotMatch(compact, /display:\s*contents|grid-row:|grid-column:|border:\s*0/);
+  assert.match(css, /\.sd-root \.sd-chart-week-inner\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\) auto;/);
+  assert.match(css, /\.sd-root \.sd-chart-week-values\s*\{[^}]*flex-direction: column;[^}]*align-items: center;/);
+  assert.match(css, /\.sd-root \.sd-chart-week-rank\s*\{[^}]*border-inline-start:/);
 });
