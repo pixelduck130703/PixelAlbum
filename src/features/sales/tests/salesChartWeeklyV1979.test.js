@@ -48,7 +48,7 @@ test('tổng tuần, chú giải mục tiêu, đường tham chiếu và các c�
       chartGuides: calculateSalesChartLayout(rows, { averageThb: 16_290, neededThb: 123_373 }),
     }));
     assert.match(completed, /Tuần 1<\/span><strong>฿40\.000<\/strong><\/div><span class="sd-chart-week-rank" aria-label="Hạng tuần: #12"/);
-    assert.match(completed, /Tuần 6 · Dự kiến<\/span><strong>฿10\.000<\/strong><\/div><span class="sd-chart-week-rank" aria-label="Hạng tuần: #9"/);
+    assert.match(completed, /Tuần 6<span class="sd-chart-week-forecast"> · Dự kiến<\/span><\/span><strong>฿10\.000<\/strong><\/div><span class="sd-chart-week-rank" aria-label="Hạng tuần: #9"/);
     assert.match(completed, /2026-10-26 – 2026-11-01 · Tổng cả tuần: ฿40\.000/);
     assert.match(completed, /2026-11-30 – 2026-12-06 · Tổng cả tuần: ฿10\.000 \(gồm dự kiến\)/);
     assert.match(high, /Tổng cả tuần: — \(chưa đủ dữ liệu giáp tháng\)/);
@@ -93,4 +93,18 @@ test('hạng tuần theo thứ Hai, giữ quy tắc pending/thiếu dữ liệu 
   assert.equal(weeklyRankForGroup(week, {}), '—');
   assert.equal(weeklyRankForGroup(week, { '2026-11-30': 0 }), '—');
   assert.equal(weeklyRankForGroup(week, { '2026-11-30': '12' }), '—');
+});
+
+test('V19.82: desktop không ép min-width; tuần ngắn dùng header 2 dòng; mobile vẫn cuộn', () => {
+  const chart = readFileSync(new URL('../components/SalesRevenueChart.jsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../SalesDashboard.css', import.meta.url), 'utf8');
+  assert.match(chart, /max\(var\(--sd-chart-day-min\), calc\(var\(--sd-chart-week-min\) \/ \$\{count\}\)\)/);
+  assert.doesNotMatch(chart, /sd-chart-short-week-min/);
+  assert.match(css, /--sd-chart-day-min: 0px;/);
+  assert.match(css, /--sd-chart-week-min: clamp\(80px, 6\.5vw, 104px\);/);
+  assert.match(css, /@media \(min-width: 768px\)\s*\{\s*\.sd-root \.sd-chart-panel \.sd-chart-scroller\s*\{[^}]*overflow-x: clip;/);
+  assert.match(css, /@media \(max-width: 767px\)\s*\{\s*\.sd-root \.sd-chart\.sd-chart-with-weeks\s*\{[^}]*--sd-chart-day-min: 36px;[^}]*--sd-chart-week-min: 104px;[^}]*min-width: max\(100%, var\(--sd-chart-min-width\)\);/);
+  assert.match(css, /@container sd-sales-week \(max-width: 185px\)/);
+  assert.match(css, /\.sd-root \.sd-chart-week-values > strong\s*\{\s*grid-row: 2;\s*grid-column: 1 \/ -1;/);
+  assert.match(css, /\.sd-root \.sd-chart-week-rank\s*\{\s*grid-row: 1;\s*grid-column: 2;/);
 });
