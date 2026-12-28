@@ -22,18 +22,26 @@ export const MAX_CHART_NEEDED_THB = 50_000;
 
 export function calculateSalesChartLayout(rows, guides) {
   const averageThb = Number.isFinite(guides.averageThb) ? guides.averageThb : null;
-  const neededThb = Number.isFinite(guides.neededThb) && guides.neededThb <= MAX_CHART_NEEDED_THB
-    ? guides.neededThb : null;
+  // Preserve the amount for the legend, independently of the plotted line.
+  const neededThb = Number.isFinite(guides.neededThb) ? guides.neededThb : null;
+  const neededLineThb = neededThb !== null && neededThb <= MAX_CHART_NEEDED_THB ? neededThb : null;
   const scale = Math.max(
     1,
     ...rows.map(row => row.recorded && Number.isFinite(row.revenueThb) ? row.revenueThb : 0),
     averageThb ?? 0,
-    neededThb ?? 0,
+    neededLineThb ?? 0,
   ) * 1.12;
-  return { averageThb, neededThb, scale };
+  return { averageThb, neededThb, neededLineThb, scale };
 }
 
 export function salesChartHeightPercent(value, scale) {
   if (!Number.isFinite(value) || !Number.isFinite(scale) || scale <= 0) return 0;
   return Math.max(0, Math.min(100, value / scale * 100));
+}
+
+// Chart week headers match exactly the month dates plotted in each week.
+// Do not use week.totalVnd: the daily table can include days from adjacent months.
+export function chartWeekTotalThb(week) {
+  const known = week.rows.filter(row => row.recorded && Number.isFinite(row.revenueThb));
+  return known.length ? known.reduce((sum, row) => sum + row.revenueThb, 0) : null;
 }

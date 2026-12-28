@@ -1,0 +1,42 @@
+{
+  "version": "19.79",
+  "basedOn": "e3761870f89d5c26eb52b02f40e3290d8d941705",
+  "installedAt": "2026-12-28T16:55:11.688Z",
+  "entries": [
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "originalSha256": "7ce08a5bdd36f6d47b3e3ca028a47da5397e7ffe8eed04313a09fef913c536bf",
+      "installedSha256": "acfb16b63ea15f2825e0b39be1f5c2a036f4abe446e84095f405bf6fd1dc52c0"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.css",
+      "originalSha256": "f96a3623df3789fe758aaf03895d8551ce857b8d3491b55afffc66bc33c2ed17",
+      "installedSha256": "146487eb14168aa81d08bed19a530357f02a5e1b592cc3895c4d8bcfef056ce8"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "originalSha256": "929c1bd7a4e479a56b5bed4292bd03f53c180860bd6742ea9ddb6555c58204e4",
+      "installedSha256": "02f4fffc060d39ab3ead63e1a7086bf1a609f730eb4b0127d4feb39f9219b031"
+    },
+    {
+      "path": "src/features/sales/components/SalesRevenueChart.jsx",
+      "originalSha256": null,
+      "installedSha256": "56eae6df3828e78866f9864ab556cc239c4580b492fc4cd842d6353be2780eed"
+    },
+    {
+      "path": "src/features/sales/models/salesChartGuides.js",
+      "originalSha256": "e5e77611bfb1164c3ed390c6411dca5494384ccb0b0756c8ee22b51c6b8dd47e",
+      "installedSha256": "063a0cf94f441b5bb11833978303290c950c788ca3bdf0752b819378b39704c0"
+    },
+    {
+      "path": "src/features/sales/tests/salesChartGuides.test.js",
+      "originalSha256": "999bd5c84078481b6355de42dcbc3067cce93e7c83b167a113a2cfd9c1b91df5",
+      "installedSha256": "24146a410c1983afe1273d1303f2c5e5e373943a4c36fa122f95cce233995ed6"
+    },
+    {
+      "path": "src/features/sales/tests/salesChartWeeklyV1979.test.js",
+      "originalSha256": null,
+      "installedSha256": "c83bedcc93d214591a0ed46682a0d81a9b6ba37e4da8e0308367851f63c2b2f1"
+    }
+  ]
+}

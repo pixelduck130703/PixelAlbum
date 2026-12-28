@@ -8,9 +8,10 @@ import EmployeeSearch from './components/EmployeeSearch';
 import SalesRanking from './components/SalesRanking';
 import SalesRateField from './components/SalesRateField';
 import DayOrdersDrawer from './components/DayOrdersDrawer';
+import SalesRevenueChart from './components/SalesRevenueChart';
 import {
   PROGRESS_COLORS, todayInBangkok, shiftMonth, daysInMonth, progressColor,
-  buildRows, calculateSummary, groupWeeklyRows, fullWeekRange, formatChartRevenue, getEmployeeTarget,
+  buildRows, calculateSummary, groupWeeklyRows, fullWeekRange, getEmployeeTarget,
 } from './models/salesDashboardModel';
 import { fetchSalesEmployees, fetchSalesWarehouses, fetchSalesRanking, fetchDailySales, fetchExchangeRate, fetchEmployeeTargets, salesErrorMessage } from '../../services/salesService';
 import { SALES_FILTER_KEYS, readPersonalFilters, saveSalesFilters, resolveWarehouseChoice } from './utils/salesFilterStorage';
@@ -18,7 +19,7 @@ import {
   readTemporaryRevenue, writeTemporaryRevenue, normalizeTemporaryRevenue,
   applyTemporaryRevenue, parseTemporaryThb, temporaryRevenueStorageKey,
 } from './utils/salesTemporaryRevenue';
-import { calculateSalesChartGuides, calculateSalesChartLayout, salesChartHeightPercent } from './models/salesChartGuides';
+import { calculateSalesChartGuides, calculateSalesChartLayout } from './models/salesChartGuides';
 import { fetchWeeklyRanks } from './weeklyRanksService';
 import './SalesDashboard.css';
 import './V19_10_GOAL_MARKETING.css';
@@ -60,9 +61,6 @@ const thb = (value) => value == null ? '—' : `฿${number(value)}`;
 const vnd = (value) => value == null ? '—' : `${number(value)} ₫`;
 const percent = (value) => value == null ? '—' : `${(value * 100).toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 const dayNames = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-const shortWeekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-// Cùng cách chia tuần thứ Hai–Chủ Nhật như bảng doanh số từng ngày.
-const WEEK_CHART_COLORS = ['#396BA5', '#0F8279', '#7154A6', '#AF672C', '#A34A6A', '#306C85'];
 const shortDate = (date) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 
 function Icon({ type, size = 19 }) {
@@ -458,7 +456,6 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
     () => calculateSalesChartLayout(rows, calculateSalesChartGuides(rows, today, targetVnd, rate)),
     [rows, today, targetVnd, rate],
   );
-  const chartHeight = (value) => salesChartHeightPercent(value, chartGuides.scale);
   const fillWidth = Math.max(0, Math.min(100, (summary.ratio ?? 0) * 100));
   const color = summary.ratio == null ? '#e9eef4' : progressColor(summary.ratio);
   const [year, monthNumber] = month.split('-');
@@ -685,43 +682,9 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
             <div className="sd-rate-source">Nguồn tỉ giá trực tuyến: {exchange?.source === 'Frankfurter' ? <a href="https://frankfurter.dev/" target="_blank" rel="noreferrer">Frankfurter</a> : exchange?.source === 'Currency API' ? <a href="https://github.com/fawazahmed0/exchange-api" target="_blank" rel="noreferrer">Currency API</a> : <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">ExchangeRate API</a>}{exchange?.stale ? ' · Dữ liệu cũ' : ''}</div>
           </section>
       </div>
-      <section className="sd-panel sd-chart-panel" id="sd-chart">
-        <div className="sd-section-heading"><div><h2>Biểu đồ doanh số</h2><p className="sd-detail-hint">Nhấn vào <strong>cột</strong> để xem chi tiết đơn hàng theo ngày.</p></div><span className="sd-chart-unit">฿</span></div>
-        <div className="sd-chart-guides" aria-label="Đường tham chiếu biểu đồ (THB)">
-          {chartGuides.averageThb !== null && <span className="sd-chart-guide-key"><i className="sd-chart-guide-swatch sd-chart-guide-average"/><span>Trung bình doanh số/ngày</span><strong>{thb(Math.round(chartGuides.averageThb))}</strong></span>}
-          {chartGuides.neededThb !== null && <span className="sd-chart-guide-key"><i className="sd-chart-guide-swatch sd-chart-guide-needed"/><span>Mỗi ngày cần</span><strong>{thb(Math.round(chartGuides.neededThb))}</strong></span>}
-          {futureForecastDays > 0 && <span className="sd-chart-guide-key sd-chart-guide-planned">Cột có sọc: dự kiến</span>}
-        </div>
-        <p className="sd-mobile-only sd-mobile-chart-hint">Vuốt ngang để xem đủ các ngày trong tháng →</p>
-        <div className="sd-chart-scroller" tabIndex={0} role="region" aria-label="Cuộn biểu đồ doanh số theo ngày">
-          <div ref={chartRef} className={`sd-chart${chartVisible ? ' sd-countup-chart-visible' : ''}`} aria-label="Biểu đồ doanh số theo ngày: mỗi tuần một màu; số đơn và xếp hạng hiển thị khi cột đủ cao">
-            {weekGroups.flatMap((week, weekIndex) => week.rows.map((r, dayIndex) => (
-              <button type="button" key={r.date} onClick={() => openDayOrders(r.date)} disabled={!employee || !hasCurrentData}
-                aria-label={`Xem đơn hàng ngày ${r.date}, ${thb(r.revenueThb)}, Số đơn: ${number(r.orders)}, Hạng: ${rankLabel(r.date)}${r.temporaryForecast ? ', dự kiến' : ''}`}
-                data-week-number={weekIndex + 1}
-                className={`sd-bar-col ${dayIndex === 0 && weekIndex > 0 ? 'sd-bar-col-week-start' : ''}`}
-                style={{ '--sd-chart-week-color': WEEK_CHART_COLORS[weekIndex % WEEK_CHART_COLORS.length] }}
-                title={`Tuần ${weekIndex + 1} · ${r.date} (${shortWeekdays[r.weekday]}): ${thb(r.revenueThb)} · Số đơn: ${number(r.orders)} · Hạng: ${rankLabel(r.date)}${r.temporaryForecast ? ' · Dự kiến' : ''}`}>
-                <div className="sd-bar-space">
-                  <div className={`sd-bar ${r.date === today ? 'sd-bar-current' : ''} ${r.temporaryForecast ? 'sd-bar-forecast' : ''}`}
-                    style={{ '--sd-chart-week-color': WEEK_CHART_COLORS[weekIndex % WEEK_CHART_COLORS.length], '--sd-column-order': r.day - 1, height: `${r.recorded && r.revenueThb > 0 ? chartHeight(r.revenueThb) : 0}%` }}>
-                    {r.recorded && <span className="sd-bar-label"><AnimatedNumber value={formatChartRevenue(r.revenueThb)} duration={1000}/></span>}
-                    {r.recorded && r.revenueThb > 0 && <span className="sd-bar-stats-v1958" aria-hidden="true">
-                      <span className="sd-bar-orders-v1958" title={`Số đơn: ${r.orders ?? 'Chưa có'}`}>{Number.isSafeInteger(r.orders) ? r.orders : '—'}</span>
-                      <span className="sd-bar-rank-v1958" title="Hạng ngày theo doanh số gốc Pancake">{rankLabel(r.date)}</span>
-                    </span>}
-                  </div>
-                </div>
-                <small className="sd-chart-day"><span className="sd-chart-day-number">{r.day}</span><span className="sd-chart-weekday">{shortWeekdays[r.weekday]}</span></small>
-              </button>
-            )))}
-            <div className="sd-chart-reference-overlay" aria-hidden="true">
-              {chartGuides.averageThb !== null && <div className="sd-chart-reference-line sd-chart-reference-average" style={{ bottom: `${chartHeight(chartGuides.averageThb)}%` }} />}
-              {chartGuides.neededThb !== null && <div className="sd-chart-reference-line sd-chart-reference-needed" style={{ bottom: `${chartHeight(chartGuides.neededThb)}%` }} />}
-            </div>
-          </div>
-        </div>
-      </section>
+      <SalesRevenueChart weekGroups={weekGroups} chartGuides={chartGuides} chartRef={chartRef}
+        chartVisible={chartVisible} futureForecastDays={futureForecastDays} canOpenOrders={Boolean(employee && hasCurrentData)}
+        openDayOrders={openDayOrders} rankLabel={rankLabel} today={today}/>
     {/* Keep the fixed drawer outside the shell's stacking context, as in V19.63. */}
     {overlayParent && createPortal(
       <DayOrdersDrawer date={selectedDay} onClose={closeDayOrders} employeeId={employee} employeeName={detailEmployee?.name || ''}
