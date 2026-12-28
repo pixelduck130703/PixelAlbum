@@ -1,0 +1,62 @@
+{
+  "version": "19.81",
+  "basedOn": "4065ced708676a8f36d741d2b01b2fab5a4d9b33",
+  "entries": [
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "beforeSha256": [
+        "d239e28cc2315623236e738dca717b923edde266b8ec24d29099713c1c0754b4"
+      ],
+      "afterSha256": "b89362b0f1da1b41169abe796ade0af240a0775b4b4d42477059a7899ed95021"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "beforeSha256": [
+        "704aeec5a74f698660f2112aa8b9fa4ad536b6038e6647633b0a67a1c7bdba0d"
+      ],
+      "afterSha256": "0178a4bfb9073463903f7219afbf0dd73f77c924fdaf46ddf3e1aca640767df6"
+    },
+    {
+      "path": "src/features/sales/components/SalesRevenueChart.jsx",
+      "beforeSha256": [
+        "71798b69a7ee15ae72c11e4d1ce5f175bf8420cee622f3f518d2ac55a24cacc8"
+      ],
+      "afterSha256": "39d3b52aefb1931ca07e332a4cd9f782babbddf0f59c679d14df873d8b909cab"
+    },
+    {
+      "path": "src/features/sales/models/salesChartGuides.js",
+      "beforeSha256": [
+        "063a0cf94f441b5bb11833978303290c950c788ca3bdf0752b819378b39704c0"
+      ],
+      "afterSha256": "a82dc66149ea572e704d331f449b3130c8c226cc6c92d08533e2b715446e11b3"
+    },
+    {
+      "path": "src/features/sales/models/salesDashboardModel.js",
+      "beforeSha256": [
+        "fd8299b7af08320041215d97c2d60f1c30153515e843be61fb6a92e66174ca6d"
+      ],
+      "afterSha256": "ebc3f7081694ea1b7736cb2eb1373f867ef6bdd36280f8e94c2480de682b9d80"
+    },
+    {
+      "path": "src/features/sales/tests/salesChartGuides.test.js",
+      "beforeSha256": [
+        "24146a410c1983afe1273d1303f2c5e5e373943a4c36fa122f95cce233995ed6"
+      ],
+      "afterSha256": "2422b2a44d4cc6cb8b8367355fc763fd4c7326a2c03a35839bcc605890d23e6f"
+    },
+    {
+      "path": "src/features/sales/tests/salesChartWeeklyV1979.test.js",
+      "beforeSha256": [
+        "711c14188ccd86df84fb23fd8ecd3855a9d01e751108b30a2436b84e297537fd"
+      ],
+      "afterSha256": "68d91eca0664f5f021e55853e6a4c057ef4becf7d6dc55fd6d2c608b9b5ee211"
+    },
+    {
+      "path": "src/features/sales/tests/salesWeeklyCrossMonth.test.js",
+      "beforeSha256": [
+        "c9effab0877fc5297adc51227b21b098f154d6d2cbc0d4b7fc9f67f402bfe12a"
+      ],
+      "afterSha256": "77ee7bb57e6a48a624eac784b7d7c81a76bccac48dfa1113b50d6a5552388196"
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { buildRows, groupWeeklyRows, weeklyRankForGroup } from '../models/salesDashboardModel.js';
+import { buildRows, groupWeeklyRows, weeklyRankForGroup, weeklyRevenueThb } from '../models/salesDashboardModel.js';
 import { calculateSalesChartLayout } from '../models/salesChartGuides.js';
 
 // Actual production chart component: no reconstruction of the JSX.
@@ -21,7 +21,7 @@ test('tổng tuần, chú giải mục tiêu, đường tham chiếu và các c�
     const weekGroups = groupWeeklyRows(rows, 750, [], { previous: false, next: false });
     const ranks = { '2026-10-26': 12, '2026-11-02': 18, '2026-11-09': 22, '2026-11-30': 9 };
     const props = { weekGroups, chartVisible: true, futureForecastDays: 0, canOpenOrders: true,
-      openDayOrders: () => {}, rankLabel: () => '#13', weeklyRankLabel: week => weeklyRankForGroup(week, ranks), today: '2026-11-30' };
+      openDayOrders: () => {}, rankLabel: () => '#13', weeklyRankLabel: week => weeklyRankForGroup(week, ranks), weeklyThb: week => weeklyRevenueThb(week, 750), today: '2026-11-30' };
     const render = neededThb => renderToStaticMarkup(React.createElement(Chart, {
       ...props, chartGuides: calculateSalesChartLayout(rows, { averageThb: 16_290, neededThb }),
     }));
@@ -30,22 +30,29 @@ test('tổng tuần, chú giải mục tiêu, đường tham chiếu và các c�
     assert.doesNotMatch(high, /sd-chart-reference-needed/);
     assert.doesNotMatch(high, /sd-chart-guide-swatch sd-chart-guide-needed/);
     assert.match(high, /sd-chart-reference-average/);
-    assert.match(high, /Tuần 1<\/span><strong>฿30\.000<\/strong>/);
+    assert.match(high, /Tuần 1<\/span><strong>—<\/strong>/);
     assert.match(high, /Tuần 2<\/span><strong>฿5\.100<\/strong>/);
     assert.match(high, /Tuần 3<\/span><strong>—<\/strong>/);
-    assert.match(high, /Tuần 6<\/span><strong>฿7\.000<\/strong>/);
+    assert.match(high, /Tuần 6<\/span><strong>—<\/strong>/);
     // Rank follows the amount, on the right. No fabricated rank from daily data.
     assert.match(high, /Tuần 2<\/span><strong>฿5\.100<\/strong><\/div><span class="sd-chart-week-rank" aria-label="Hạng tuần: #18"[^>]*>#18<\/span>/);
-    assert.match(high, /Tuần 1<\/span><strong>฿30\.000<\/strong><\/div><span class="sd-chart-week-rank" aria-label="Hạng tuần: —"/);
+    assert.match(high, /Tuần 1<\/span><strong>—<\/strong><\/div><span class="sd-chart-week-rank" aria-label="Hạng tuần: —"/);
     assert.match(high, /Tuần 3<\/span><strong>—<\/strong><\/div><span class="sd-chart-week-rank" aria-label="Hạng tuần: —"/);
-    assert.match(high, /Tuần 6<\/span><strong>฿7\.000<\/strong><\/div><span class="sd-chart-week-rank" aria-label="Hạng tuần: —"/);
+    assert.match(high, /Tuần 6<\/span><strong>—<\/strong><\/div><span class="sd-chart-week-rank" aria-label="Hạng tuần: —"/);
     assert.equal([...high.matchAll(/class="sd-chart-week-rank"/g)].length, weekGroups.length);
     const completed = renderToStaticMarkup(React.createElement(Chart, {
-      ...props, weekGroups: groupWeeklyRows(rows, 750, [], { previous: true, next: true }),
+      ...props, weekGroups: groupWeeklyRows(rows, 750, [
+        { date: '2026-10-31', recorded: true, revenueThb: 10000 },
+        { date: '2026-12-01', recorded: true, revenueThb: 3000, temporaryForecast: true },
+      ], { previous: true, next: true }),
       chartGuides: calculateSalesChartLayout(rows, { averageThb: 16_290, neededThb: 123_373 }),
     }));
-    assert.match(completed, /Tuần 1<\/span><strong>฿30\.000<\/strong><\/div><span class="sd-chart-week-rank" aria-label="Hạng tuần: #12"/);
-    assert.match(completed, /Tuần 6<\/span><strong>฿7\.000<\/strong><\/div><span class="sd-chart-week-rank" aria-label="Hạng tuần: #9"/);
+    assert.match(completed, /Tuần 1<\/span><strong>฿40\.000<\/strong><\/div><span class="sd-chart-week-rank" aria-label="Hạng tuần: #12"/);
+    assert.match(completed, /Tuần 6 · Dự kiến<\/span><strong>฿10\.000<\/strong><\/div><span class="sd-chart-week-rank" aria-label="Hạng tuần: #9"/);
+    assert.match(completed, /2026-10-26 – 2026-11-01 · Tổng cả tuần: ฿40\.000/);
+    assert.match(completed, /2026-11-30 – 2026-12-06 · Tổng cả tuần: ฿10\.000 \(gồm dự kiến\)/);
+    assert.match(high, /Tổng cả tuần: — \(chưa đủ dữ liệu giáp tháng\)/);
+    assert.equal([...completed.matchAll(/data-week-number=/g)].length, 30);
     assert.match(high, /grid-column:1 \/ span 1/);
     assert.match(high, /grid-column:30 \/ span 1/);
     assert.equal([...high.matchAll(/data-week-number=/g)].length, 30);
@@ -59,12 +66,17 @@ test('tổng tuần, chú giải mục tiêu, đường tham chiếu và các c�
   } finally { await server.close(); }
 });
 
-test('V19.80 dùng chung hàm hạng tuần với bảng và không gọi API mới', () => {
+test('V19.81 dùng chung hàm tổng và hạng tuần với bảng, không gọi API mới', () => {
   const src = readFileSync(new URL('../SalesDashboard.jsx', import.meta.url), 'utf8');
   const chart = readFileSync(new URL('../components/SalesRevenueChart.jsx', import.meta.url), 'utf8');
   assert.match(src, /const weeklyRankLabel = \(week\) => weeklyRankForGroup\(week, weeklyRanks\)/);
   assert.equal([...src.matchAll(/<b>\{weeklyRankLabel\(week\)\}<\/b>/g)].length, 2);
   assert.match(src, /weeklyRankLabel=\{weeklyRankLabel\}/);
+  assert.match(src, /const weeklyThb = \(week\) => weeklyRevenueThb\(week, rate\)/);
+  assert.equal([...src.matchAll(/\{thb\(weeklyThb\(week\)\)\}/g)].length, 2);
+  assert.match(src, /weeklyThb=\{weeklyThb\}/);
+  assert.match(chart, /const totalThb = weeklyThb\(week\)/);
+  assert.doesNotMatch(chart, /chartWeekTotalThb/);
   assert.match(src, /weeklyRanksState\.key === requestKey \? weeklyRanksState\.ranks : \{\}/);
   assert.equal([...src.matchAll(/fetchWeeklyRanks\(/g)].length, 1);
   assert.match(chart, /const weeklyRank = weeklyRankLabel\(week\)/);

@@ -113,8 +113,9 @@ export function fullWeekRange(date) {
   const startDate = calendarDayShift(date, -(day + 6) % 7);
   return { startDate, endDate: calendarDayShift(startDate, 6) };
 }
-// Nhóm các ngày từ thứ Hai đến Chủ Nhật, cắt tại ranh giới tháng.
-// Tổng chỉ chứa doanh số thuộc tháng đang xem, không tính trùng tuần giáp tháng.
+// Nhóm cột/hàng trong tháng theo thứ Hai–Chủ Nhật.
+// Khi có adjacentRows, tổng tuần gồm cả các ngày giáp tháng; khi bỏ tham số,
+// giữ cách tính cũ chỉ trong tháng cho các hàm gọi tương thích.
 export function groupWeeklyRows(rows, rate, adjacentRows, adjacentReady = { previous: true, next: true }) {
   // Hai tham số bổ sung là tùy chọn để giữ tương thích với các chỗ gọi cũ.
   const groups = [];
@@ -126,6 +127,7 @@ export function groupWeeklyRows(rows, rate, adjacentRows, adjacentReady = { prev
     if (expanded === null) {
       const recorded = days.some((item) => item.recorded);
       groups.push({ startDate: days[0].date, endDate: row.date, rows: days,
+        hasForecast: days.some(item => item.recorded && item.temporaryForecast),
         totalVnd: recorded ? days.reduce((sum, item) => sum + (item.revenueThb ?? 0) * rate, 0) : null });
     } else {
       const { startDate, endDate } = fullWeekRange(days[0].date);
@@ -134,19 +136,28 @@ export function groupWeeklyRows(rows, rate, adjacentRows, adjacentReady = { prev
       const pending = (needsPrevious && !adjacentReady.previous) || (needsNext && !adjacentReady.next);
       let sum = 0;
       let recorded = false;
+      let hasForecast = false;
       const inMonth = new Map(days.map((item) => [item.date, item]));
       for (let date = startDate; date <= endDate; date = calendarDayShift(date, 1)) {
         const value = inMonth.get(date) || expanded.get(date);
         if (value?.recorded) {
           recorded = true;
+          if (value.temporaryForecast) hasForecast = true;
           sum += (value.revenueThb ?? 0) * rate;
         }
       }
-      groups.push({ startDate, endDate, rows: days, totalVnd: pending || !recorded ? null : sum, pending });
+      groups.push({ startDate, endDate, rows: days, totalVnd: pending || !recorded ? null : sum, pending, hasForecast });
     }
     days = [];
   });
   return groups;
+}
+
+// Single THB amount for both the weekly table and the chart header.
+// Keep the original whole-week total and wait rather than presenting a partial total.
+export function weeklyRevenueThb(week, rate) {
+  return week.pending || !Number.isFinite(week.totalVnd) || !Number.isFinite(rate) || rate <= 0
+    ? null : week.totalVnd / rate;
 }
 
 // A single formatter for the daily table and chart header. The weekly rank

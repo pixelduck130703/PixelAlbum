@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import postcss from 'postcss';
-import { calculateSalesChartGuides, calculateSalesChartLayout, salesChartHeightPercent, chartWeekTotalThb } from '../models/salesChartGuides.js';
+import { calculateSalesChartGuides, calculateSalesChartLayout, salesChartHeightPercent } from '../models/salesChartGuides.js';
 
 test('trung bình chỉ lấy ngày trước hôm nay, kể cả ngày 0; bỏ hôm nay và dự kiến tương lai', () => {
   const rows = [
@@ -123,20 +123,4 @@ test('CSS đo chiều cao thực: mặc định ẩn cả hai, ngưỡng đầu 
     assert.equal(value(container(root, full), orders, 'top'), 'var(--sd-stats-padding)');
   }
   css.walkDecls('min-height', declaration => assert.equal(declaration.value, '0'));
-});
-
-test('tổng tuần của biểu đồ chỉ cộng dữ liệu các cột đang thấy, độc lập tỷ giá và tuần giao tháng', () => {
-  const week = { startDate: '2026-11-30', endDate: '2026-12-06', pending: true,
-    totalVnd: 999_000_000,
-    rows: [
-      { ...recorded(30_000), date: '2026-12-01' },
-      { ...recorded(5100.25), date: '2026-12-02', temporaryAdjusted: true },
-      { ...recorded(1000.75), date: '2026-12-03', temporaryForecast: true },
-      { recorded: false, revenueThb: 50_000 },
-      { recorded: true, revenueThb: null },
-    ] };
-  assert.equal(chartWeekTotalThb(week), 36_101);
-  assert.equal(chartWeekTotalThb({ rows: [{ recorded: false, revenueThb: null }] }), null);
-  assert.equal(chartWeekTotalThb({ rows: [recorded(0)] }), 0);
-  assert.equal(chartWeekTotalThb({ rows: [] }), null);
 });

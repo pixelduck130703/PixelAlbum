@@ -38,10 +38,3 @@ export function salesChartHeightPercent(value, scale) {
   if (!Number.isFinite(value) || !Number.isFinite(scale) || scale <= 0) return 0;
   return Math.max(0, Math.min(100, value / scale * 100));
 }
-
-// Chart week headers match exactly the month dates plotted in each week.
-// Do not use week.totalVnd: the daily table can include days from adjacent months.
-export function chartWeekTotalThb(week) {
-  const known = week.rows.filter(row => row.recorded && Number.isFinite(row.revenueThb));
-  return known.length ? known.reduce((sum, row) => sum + row.revenueThb, 0) : null;
-}

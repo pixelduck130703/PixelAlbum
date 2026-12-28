@@ -1,6 +1,6 @@
 import AnimatedNumber from '../../dashboard-shared/AnimatedNumber';
 import { formatChartRevenue } from '../models/salesDashboardModel';
-import { chartWeekTotalThb, salesChartHeightPercent } from '../models/salesChartGuides';
+import { salesChartHeightPercent } from '../models/salesChartGuides';
 
 const shortWeekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const WEEK_CHART_COLORS = ['#396BA5', '#0F8279', '#7154A6', '#AF672C', '#A34A6A', '#306C85'];
@@ -25,7 +25,7 @@ function chartGridStyle(weeks) {
   };
 }
 
-export default function SalesRevenueChart({ weekGroups, chartGuides, chartRef, chartVisible, futureForecastDays, canOpenOrders, openDayOrders, rankLabel, weeklyRankLabel, today }) {
+export default function SalesRevenueChart({ weekGroups, chartGuides, chartRef, chartVisible, futureForecastDays, canOpenOrders, openDayOrders, rankLabel, weeklyRankLabel, weeklyThb, today }) {
   const chartHeight = value => salesChartHeightPercent(value, chartGuides.scale);
   const gridStyle = chartGridStyle(weekGroups);
   return (
@@ -38,14 +38,14 @@ export default function SalesRevenueChart({ weekGroups, chartGuides, chartRef, c
         </div>
         <p className="sd-mobile-only sd-mobile-chart-hint">Vuốt ngang để xem đủ các ngày trong tháng →</p>
         <div className="sd-chart-scroller" tabIndex={0} role="region" aria-label="Cuộn biểu đồ doanh số theo ngày">
-          <div ref={chartRef} className={`sd-chart sd-chart-with-weeks${chartVisible ? ' sd-countup-chart-visible' : ''}`} style={gridStyle} aria-label="Biểu đồ doanh số theo ngày: tổng doanh số và hạng từng tuần; số đơn và xếp hạng hiển thị khi cột đủ cao">
+          <div ref={chartRef} className={`sd-chart sd-chart-with-weeks${chartVisible ? ' sd-countup-chart-visible' : ''}`} style={gridStyle} aria-label="Biểu đồ doanh số theo ngày: tổng doanh số cả tuần (thứ Hai–Chủ Nhật) và hạng từng tuần; số đơn và xếp hạng hiển thị khi cột đủ cao">
             {weekGroups.map((week, weekIndex) => {
-              const totalThb = chartWeekTotalThb(week);
-              const hasForecast = week.rows.some(row => row.temporaryForecast);
+              const totalThb = weeklyThb(week);
+              const hasForecast = week.hasForecast;
               const weeklyRank = weeklyRankLabel(week);
               return <div key={week.rows[0].date} className="sd-chart-week-summary"
                 style={{ gridColumn: `${week.rows[0].day} / span ${week.rows.length}`, '--sd-chart-week-color': WEEK_CHART_COLORS[weekIndex % WEEK_CHART_COLORS.length] }}
-                title={`Tuần ${weekIndex + 1} · ${week.rows[0].date} – ${week.rows.at(-1).date} · Tổng trong tháng: ${thb(totalThb)}${hasForecast ? ' (gồm dự kiến)' : ''}`}>
+                title={`Tuần ${weekIndex + 1} · ${week.startDate} – ${week.endDate} · Tổng cả tuần: ${thb(totalThb)}${week.pending ? ' (chưa đủ dữ liệu giáp tháng)' : hasForecast ? ' (gồm dự kiến)' : ''}`}>
                 <div className="sd-chart-week-values">
                   <span>Tuần {weekIndex + 1}{hasForecast ? ' · Dự kiến' : ''}</span>
                   <strong>{thb(totalThb)}</strong>
