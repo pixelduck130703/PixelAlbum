@@ -11,7 +11,7 @@ import DayOrdersDrawer from './components/DayOrdersDrawer';
 import SalesRevenueChart from './components/SalesRevenueChart';
 import {
   PROGRESS_COLORS, todayInBangkok, shiftMonth, daysInMonth, progressColor,
-  buildRows, calculateSummary, groupWeeklyRows, fullWeekRange, getEmployeeTarget,
+  buildRows, calculateSummary, groupWeeklyRows, fullWeekRange, getEmployeeTarget, weeklyRankForGroup,
 } from './models/salesDashboardModel';
 import { fetchSalesEmployees, fetchSalesWarehouses, fetchSalesRanking, fetchDailySales, fetchExchangeRate, fetchEmployeeTargets, salesErrorMessage } from '../../services/salesService';
 import { SALES_FILTER_KEYS, readPersonalFilters, saveSalesFilters, resolveWarehouseChoice } from './utils/salesFilterStorage';
@@ -448,7 +448,7 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
   const dailyRanksError = ''; // V19.57: Không còn lỗi API rank riêng.
   const weeklyRanks = weeklyRanksState.key === requestKey ? weeklyRanksState.ranks : {};
   const weeklyRanksError = weeklyRanksState.key === requestKey ? weeklyRanksState.error : '';
-  const weeklyRankLabel = (weekStart) => Number.isSafeInteger(weeklyRanks[weekStart]) && weeklyRanks[weekStart] > 0 ? `#${weeklyRanks[weekStart]}` : '—';
+  const weeklyRankLabel = (week) => weeklyRankForGroup(week, weeklyRanks);
   const weeklyThb = (week) => week.totalVnd === null || !Number.isFinite(rate) || rate <= 0 ? null : week.totalVnd / rate;
   const rankLabel = (date) => Number.isSafeInteger(dailyRanks[date]) && dailyRanks[date] > 0 ? `#${dailyRanks[date]}` : '—';
   const [chartRef, chartVisible] = useRevealOnView(`${team}:${month}:${employee}`);
@@ -639,7 +639,7 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
                     <small className="sd-week-dates">{shortDate(week.startDate)}{week.startDate !== week.endDate ? ` – ${shortDate(week.endDate)}` : ''}</small>
                     <span className="sd-week-thb" title="Doanh số tuần bằng THB">{week.pending ? '—' : thb(weeklyThb(week))}</span>
                     <strong className="sd-week-vnd" title="Doanh số tuần quy đổi VND">{week.pending ? (adjacentState.error ? 'Chưa đủ dữ liệu' : 'Đang tải...') : vnd(week.totalVnd)}</strong>
-                    <span className="sd-week-rank" title="Xếp hạng theo Doanh số gốc của Pancake, không tính số chỉnh tạm">Hạng tuần: <b>{week.pending || week.totalVnd === null ? '—' : weeklyRankLabel(week.startDate)}</b></span>
+                    <span className="sd-week-rank" title="Xếp hạng theo Doanh số gốc của Pancake, không tính số chỉnh tạm">Hạng tuần: <b>{weeklyRankLabel(week)}</b></span>
                   </div>
                 </td>}
               </tr>)}
@@ -657,7 +657,7 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
                     <small className="sd-week-dates">{shortDate(week.startDate)}{week.startDate !== week.endDate ? ` – ${shortDate(week.endDate)}` : ''}</small>
                     <span className="sd-week-thb" title="Doanh số tuần bằng THB">{week.pending ? '—' : thb(weeklyThb(week))}</span>
                     <strong className="sd-week-vnd" title="Doanh số tuần quy đổi VND">{week.pending ? (adjacentState.error ? 'Chưa đủ dữ liệu' : 'Đang tải...') : vnd(week.totalVnd)}</strong>
-                    <span className="sd-week-rank" title="Xếp hạng theo Doanh số gốc của Pancake, không tính số chỉnh tạm">Hạng tuần: <b>{week.pending || week.totalVnd === null ? '—' : weeklyRankLabel(week.startDate)}</b></span>
+                    <span className="sd-week-rank" title="Xếp hạng theo Doanh số gốc của Pancake, không tính số chỉnh tạm">Hạng tuần: <b>{weeklyRankLabel(week)}</b></span>
                   </div></td>}
               </tr>)}
             </tbody>)}
@@ -684,7 +684,7 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
       </div>
       <SalesRevenueChart weekGroups={weekGroups} chartGuides={chartGuides} chartRef={chartRef}
         chartVisible={chartVisible} futureForecastDays={futureForecastDays} canOpenOrders={Boolean(employee && hasCurrentData)}
-        openDayOrders={openDayOrders} rankLabel={rankLabel} today={today}/>
+        openDayOrders={openDayOrders} rankLabel={rankLabel} weeklyRankLabel={weeklyRankLabel} today={today}/>
     {/* Keep the fixed drawer outside the shell's stacking context, as in V19.63. */}
     {overlayParent && createPortal(
       <DayOrdersDrawer date={selectedDay} onClose={closeDayOrders} employeeId={employee} employeeName={detailEmployee?.name || ''}

@@ -149,6 +149,15 @@ export function groupWeeklyRows(rows, rate, adjacentRows, adjacentReady = { prev
   return groups;
 }
 
+// A single formatter for the daily table and chart header. The weekly rank
+// comes from the original Pancake report (Monday–Sunday), not the chart total.
+// Preserve the table's pending / unavailable rule for weeks across months.
+export function weeklyRankForGroup(week, ranks) {
+  if (week.pending || week.totalVnd === null) return '—';
+  const rank = ranks?.[week.startDate];
+  return Number.isSafeInteger(rank) && rank > 0 ? `#${rank}` : '—';
+}
+
 // CSV vẫn ghi tổng tại ngày cuối tuần để không cộng trùng doanh số.
 export function weeklyTotals(rows, rate) {
   return new Map(groupWeeklyRows(rows, rate).map((week) => [week.endDate, week.totalVnd]));

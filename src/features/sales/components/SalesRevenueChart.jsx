@@ -9,14 +9,14 @@ const number = value => value == null ? '—' : vi.format(value);
 const thb = value => value == null ? '—' : `฿${number(value)}`;
 
 // A shared grid keeps every header attached to its own days while scrolling.
-// Weeks with one or two visible days have room for a complete amount.
+// Short weeks have room for the amount and rank, even with one visible day.
 function chartGridStyle(weeks) {
   const days = weeks.reduce((sum, week) => sum + week.rows.length, 0);
-  const shortWeeks = weeks.filter(week => week.rows.length <= 2);
+  const shortWeeks = weeks.filter(week => week.rows.length <= 4);
   const normalDays = days - shortWeeks.reduce((sum, week) => sum + week.rows.length, 0);
   const columns = weeks.map(week => {
     const count = week.rows.length;
-    const min = count <= 2 ? `calc(var(--sd-chart-short-week-min) / ${count})` : 'var(--sd-chart-day-min)';
+    const min = count <= 4 ? `calc(var(--sd-chart-short-week-min) / ${count})` : 'var(--sd-chart-day-min)';
     return `repeat(${count}, minmax(${min}, 1fr))`;
   }).join(' ');
   return {
@@ -25,7 +25,7 @@ function chartGridStyle(weeks) {
   };
 }
 
-export default function SalesRevenueChart({ weekGroups, chartGuides, chartRef, chartVisible, futureForecastDays, canOpenOrders, openDayOrders, rankLabel, today }) {
+export default function SalesRevenueChart({ weekGroups, chartGuides, chartRef, chartVisible, futureForecastDays, canOpenOrders, openDayOrders, rankLabel, weeklyRankLabel, today }) {
   const chartHeight = value => salesChartHeightPercent(value, chartGuides.scale);
   const gridStyle = chartGridStyle(weekGroups);
   return (
@@ -38,15 +38,20 @@ export default function SalesRevenueChart({ weekGroups, chartGuides, chartRef, c
         </div>
         <p className="sd-mobile-only sd-mobile-chart-hint">Vuốt ngang để xem đủ các ngày trong tháng →</p>
         <div className="sd-chart-scroller" tabIndex={0} role="region" aria-label="Cuộn biểu đồ doanh số theo ngày">
-          <div ref={chartRef} className={`sd-chart sd-chart-with-weeks${chartVisible ? ' sd-countup-chart-visible' : ''}`} style={gridStyle} aria-label="Biểu đồ doanh số theo ngày: tổng doanh số từng tuần; số đơn và xếp hạng hiển thị khi cột đủ cao">
+          <div ref={chartRef} className={`sd-chart sd-chart-with-weeks${chartVisible ? ' sd-countup-chart-visible' : ''}`} style={gridStyle} aria-label="Biểu đồ doanh số theo ngày: tổng doanh số và hạng từng tuần; số đơn và xếp hạng hiển thị khi cột đủ cao">
             {weekGroups.map((week, weekIndex) => {
               const totalThb = chartWeekTotalThb(week);
               const hasForecast = week.rows.some(row => row.temporaryForecast);
+              const weeklyRank = weeklyRankLabel(week);
               return <div key={week.rows[0].date} className="sd-chart-week-summary"
                 style={{ gridColumn: `${week.rows[0].day} / span ${week.rows.length}`, '--sd-chart-week-color': WEEK_CHART_COLORS[weekIndex % WEEK_CHART_COLORS.length] }}
                 title={`Tuần ${weekIndex + 1} · ${week.rows[0].date} – ${week.rows.at(-1).date} · Tổng trong tháng: ${thb(totalThb)}${hasForecast ? ' (gồm dự kiến)' : ''}`}>
-                <span>Tuần {weekIndex + 1}{hasForecast ? ' · Dự kiến' : ''}</span>
-                <strong>{thb(totalThb)}</strong>
+                <div className="sd-chart-week-values">
+                  <span>Tuần {weekIndex + 1}{hasForecast ? ' · Dự kiến' : ''}</span>
+                  <strong>{thb(totalThb)}</strong>
+                </div>
+                <span className="sd-chart-week-rank" aria-label={`Hạng tuần: ${weeklyRank}`}
+                  title="Hạng tuần theo doanh số gốc Pancake (thứ Hai–Chủ Nhật), không tính chỉnh tạm hoặc dự kiến">{weeklyRank}</span>
               </div>;
             })}
             {weekGroups.flatMap((week, weekIndex) => week.rows.map((r, dayIndex) => (

@@ -1148,13 +1148,13 @@
   .sd-target-offline-note { padding: 8px 10px; font-size: 12px; }
 }
 
-/* V19.79 – the week totals share the day grid and its horizontal scroll.
+/* V19.80 – the week totals and ranks share the day grid and its horizontal scroll.
    Extend the chart rather than taking height away from the original plot. */
 .sd-root .sd-chart.sd-chart-with-weeks {
   --sd-chart-week-heading: 42px;
   --sd-chart-week-gap: 6px;
   --sd-chart-day-min: 39px;
-  --sd-chart-short-week-min: 112px;
+  --sd-chart-short-week-min: 216px;
   --sd-chart-gap: 3px;
   --sd-chart-padding: 5px;
   display: grid;
@@ -1166,13 +1166,13 @@
 }
 .sd-root .sd-chart-with-weeks .sd-chart-week-summary {
   grid-row: 1;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: center;
+  gap: 8px;
   text-align: center;
   min-width: 0;
-  padding: 4px 6px;
+  padding: 4px 10px;
   border-radius: 8px;
   border: 1px solid color-mix(in srgb, var(--sd-chart-week-color) 27%, transparent);
   background: color-mix(in srgb, var(--sd-chart-week-color) 13%, transparent);
@@ -1180,12 +1180,19 @@
   line-height: 1.16;
   font-variant-numeric: tabular-nums;
 }
-.sd-root .sd-chart-week-summary > span {
+.sd-root .sd-chart-week-values {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+.sd-root .sd-chart-week-values > span {
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
 }
-.sd-root .sd-chart-week-summary > strong {
+.sd-root .sd-chart-week-values > strong {
   display: block;
   max-width: 100%;
   overflow: hidden;
@@ -1193,6 +1200,19 @@
   white-space: nowrap;
   font-size: 15px;
   font-weight: 850;
+}
+.sd-root .sd-chart-week-rank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  min-width: 46px;
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid color-mix(in srgb, var(--sd-chart-week-color) 30%, transparent);
+  white-space: nowrap;
+  font-size: 21px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
 }
 .sd-root .sd-chart-with-weeks .sd-bar-col {
   grid-row: 2;
@@ -1213,5 +1233,7 @@
     --sd-chart-padding: 6px;
     height: calc(240px + var(--sd-chart-week-heading) + var(--sd-chart-week-gap));
   }
-  .sd-root .sd-chart-week-summary > strong { font-size: 14px; }
+  .sd-root .sd-chart-week-values > strong { font-size: 14px; }
+  .sd-root .sd-chart-with-weeks .sd-chart-week-summary { padding-inline: 7px; gap: 6px; }
+  .sd-root .sd-chart-week-rank { padding-inline-start: 6px; min-width: 40px; font-size: 18px; }
 }
