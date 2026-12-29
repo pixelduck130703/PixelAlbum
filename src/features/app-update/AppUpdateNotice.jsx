@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { RefreshCw } from 'lucide-react';
 import { getUpdateAction, isUpdateVisible, SNOOZE_INTERVAL, watchAppVersion } from './versionWatcher.js';
 import './AppUpdateNotice.css';
@@ -34,16 +35,21 @@ export function UpdateNoticeCard({ busy = false, hasDraft = false, confirming = 
   );
 }
 
-export default function AppUpdateNotice({ guard }) {
+export default function AppUpdateNotice({ guard, routeKey }) {
+  const monitorRef = useRef(null);
   const [latest, setLatest] = useState(null);
   const [snooze, setSnooze] = useState(null);
   const [confirmBuild, setConfirmBuild] = useState(null);
   useEffect(() => {
     if (!import.meta.env.PROD || !currentBuildId) return undefined;
-    return watchAppVersion({ currentBuildId, onVersion: (manifest, checkedAt) => {
+    const stop = watchAppVersion({ currentBuildId, onVersion: (manifest, checkedAt) => {
       setLatest(manifest ? { manifest, checkedAt } : null);
     } });
+    monitorRef.current = stop;
+    return () => { monitorRef.current = null; stop(); };
   }, []);
+  // A route change rechecks without reinstalling the watcher or clearing snooze.
+  useEffect(() => { monitorRef.current?.checkNow?.(); }, [routeKey]);
   if (!isUpdateVisible(latest?.manifest, snooze, latest?.checkedAt)) return null;
   const buildId = latest.manifest.buildId;
   const busy = guard?.busy === true;
@@ -60,6 +66,8 @@ export default function AppUpdateNotice({ guard }) {
     // Reload only after an explicit click; no automatic navigation or writes.
     window.location.reload();
   }
-  return <UpdateNoticeCard busy={busy} hasDraft={hasDraft} confirming={confirming}
-    onLater={later} onUpdate={update} onCancel={() => setConfirmBuild(null)} />;
+  // Portal avoids route-level stacking contexts, clipped layouts and page modals.
+  if (typeof document === 'undefined' || !document.body) return null;
+  return createPortal(<UpdateNoticeCard busy={busy} hasDraft={hasDraft} confirming={confirming}
+    onLater={later} onUpdate={update} onCancel={() => setConfirmBuild(null)} />, document.body);
 }

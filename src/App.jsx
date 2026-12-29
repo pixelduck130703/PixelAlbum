@@ -68,7 +68,8 @@ function App() {
   return (
     <>
       {!hasRevenueLoadingNotice && <BackendWakeNotice />}
-      <AppUpdateNotice guard={videoUpdateGuard} />
+      {/* One production version monitor for every route, including public and admin pages. */}
+      <AppUpdateNotice guard={videoUpdateGuard} routeKey={location.pathname + location.search} />
       <HomeMusicPlayer visible={showMusic} />
       {showMusic && (locationChoice === null || reviewLocation) && (
         <VisitorLocationDialog currentChoice={locationChoice} review={reviewLocation} onChoose={chooseLocation} onClose={() => reviewLocation ? setReviewLocation(false) : chooseLocation("none")} />

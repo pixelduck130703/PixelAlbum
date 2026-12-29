@@ -1,0 +1,41 @@
+{
+  "version": "19.85",
+  "basedOn": "V19.84 (GitHub base 14375a621e5ae57f9c46f91e2eca8f5207a6f33c)",
+  "entries": [
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "beforeSha256": [
+        "3f984fc6ff16cb0ea3cb8b4ae5ee09415f986a8fd82e04e3fffde79caed2334f"
+      ],
+      "afterSha256": "25f6176b4ab5b996cb2b0b3380cbb803bbbf4dc4e99a95e23e828f2632ff75da"
+    },
+    {
+      "path": "src/features/sales/components/DayOrdersDrawer.css",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "6072c3789092637bb2df6b7fec4a8494488946657b9f26ef433d4ad933ff0147"
+    },
+    {
+      "path": "src/features/sales/components/DayOrdersDrawer.jsx",
+      "beforeSha256": [
+        "714e0197bd293499778f0d6baeeb9bd3b354da2331ed2974c84c73392621edf9"
+      ],
+      "afterSha256": "f23cd0100b211180c53ed300138d065d07233903aef03fddbc5beb5fac0b072e"
+    },
+    {
+      "path": "src/features/sales/models/dayOrderPresentation.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "a8fe9273fc69e2fe2697644471cf9bcd001073ad9670d61ce8caa075b19ef69c"
+    },
+    {
+      "path": "src/features/sales/tests/dayOrdersPresentationV1985.test.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "da30196455584905a7413e3a180b0a28061d0c19611272ceeb29173b76744060"
+    }
+  ]
+}

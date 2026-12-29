@@ -1,0 +1,48 @@
+{
+  "version": "19.86",
+  "basedOn": "V19.85 (GitHub base 14375a621e5ae57f9c46f91e2eca8f5207a6f33c)",
+  "entries": [
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "beforeSha256": [
+        "25f6176b4ab5b996cb2b0b3380cbb803bbbf4dc4e99a95e23e828f2632ff75da"
+      ],
+      "afterSha256": "b0ffec2a235a27ff085ee7c8197285c90a424eafdcf451fe6b939997fbdfda2b"
+    },
+    {
+      "path": "src/features/sales/components/DayOrdersDrawer.css",
+      "beforeSha256": [
+        "6072c3789092637bb2df6b7fec4a8494488946657b9f26ef433d4ad933ff0147"
+      ],
+      "afterSha256": "b42a1212a7aacb85a05e3546c719006cfac9529ba7af9a3882260b707408cfe5"
+    },
+    {
+      "path": "src/features/sales/components/DayOrdersDrawer.jsx",
+      "beforeSha256": [
+        "f23cd0100b211180c53ed300138d065d07233903aef03fddbc5beb5fac0b072e"
+      ],
+      "afterSha256": "1bf6f7c23ad5be711a1466b4012fe9c04e56bd355cf04e2a3c7e6f1068a7502a"
+    },
+    {
+      "path": "src/features/sales/components/HourlyOrderChart.jsx",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "df18cab5d2fb97e90764225075753238f88df0dd0ca68cb1e5ed98c88eebff62"
+    },
+    {
+      "path": "src/features/sales/models/hourlyOrderModel.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "63dc58364309721800078d2e1188e75834c49d9ca915b8af20d6205d2dfffffd"
+    },
+    {
+      "path": "src/features/sales/tests/hourlyOrderChartV1986.test.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "ba421a82fba9304a956cfd8ae63a82b3efb584a984291fa0f67fded1faeb5c3c"
+    }
+  ]
+}

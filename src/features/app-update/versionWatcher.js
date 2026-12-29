@@ -2,6 +2,7 @@
 export const VERSION_PATH = '/version.json';
 export const CHECK_INTERVAL = 60_000;
 export const SNOOZE_INTERVAL = 15 * 60_000;
+export const ROUTE_CHECK_MIN_INTERVAL = 10_000;
 
 export function parseVersion(value) {
   if (value?.schema !== 1 || typeof value.buildId !== 'string' ||
@@ -88,7 +89,7 @@ export function watchAppVersion({
   windowRef.addEventListener('pageshow', focus);
   windowRef.addEventListener('online', focus);
   if (!documentRef.hidden) void check();
-  return () => {
+  const stop = () => {
     stopped = true;
     clearNext();
     cancelFlight();
@@ -97,6 +98,12 @@ export function watchAppVersion({
     windowRef.removeEventListener('pageshow', focus);
     windowRef.removeEventListener('online', focus);
   };
+  // Keep a single watcher as React Router navigates. Throttle route checks and
+  // reuse the same in-flight request / visibility handling.
+  stop.checkNow = () => {
+    if (!stopped && !documentRef.hidden && now() - lastStart >= ROUTE_CHECK_MIN_INTERVAL) void check();
+  };
+  return stop;
 }
 
 // Keep the dismissal scoped to this build and tab. Another deployment can be

@@ -1,6 +1,10 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {orderInScope} from '../../dashboard-shared/systemScope.js';
 import {fetchDayOrders} from '../dayOrdersService';
+import {dayOrderOverview,dayOrderStatusTone} from '../models/dayOrderPresentation.js';
+import HourlyOrderChart from './HourlyOrderChart.jsx';
+import {orderHour} from '../models/hourlyOrderModel.js';
+import './DayOrdersDrawer.css';
 
 const money=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:2});
 const labels={marketing:'Marketing',sale:'Sale'};
@@ -43,16 +47,23 @@ function errorMessage(error){
   return error?.response?.data?.message || (error?.code==='ERR_NETWORK' ? 'Không thể kết nối backend.' : (error?.message||'Không tải được đơn hàng.'));
 }
 export default function DayOrdersDrawer({date,onClose,employeeId,employeeName,team='marketing',today,warehouseOptions=[],systemIds,daySummary}) {
-  const [state,setState]=useState({date:'',data:null,error:'',loading:false});
+  const [state,setState]=useState({key:'',data:null,error:'',loading:false});
   const [retry,setRetry]=useState(0);
   const [search,setSearch]=useState('');
   const [status,setStatus]=useState('all');
   const [sort,setSort]=useState('time_desc');
   const [visibleCount,setVisibleCount]=useState(50);
+  const [showHourly,setShowHourly]=useState(false);
+  const [selectedHour,setSelectedHour]=useState(null);
   const panelRef=useRef(null);
   const closeRef=useRef(null);
   const returnRef=useRef(null);
   const isFuture=Boolean(date && today && date>today);
+  const requestKey=JSON.stringify([date,employeeId,team,retry]);
+  const current=state.key===requestKey;
+  const data=current&&!state.loading&&!state.error&&!isFuture?state.data:null;
+  const loading=Boolean(date&&employeeId&&!isFuture&&(!current||state.loading));
+  const error=current&&!isFuture?state.error:'';
   useEffect(()=>{
     if(!date)return undefined;
     returnRef.current=document.activeElement;
@@ -62,7 +73,7 @@ export default function DayOrdersDrawer({date,onClose,employeeId,employeeName,te
     const handleKey=(event)=>{
       if(event.key==='Escape') {event.preventDefault();onClose();return;}
       if(event.key!=='Tab'||!panelRef.current)return;
-      const focusable=Array.from(panelRef.current.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),a[href]')).filter(x=>x.getClientRects().length);
+      const focusable=Array.from(panelRef.current.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),a[href],summary')).filter(x=>x.getClientRects().length);
       if(!focusable.length)return;
       if(event.shiftKey&&document.activeElement===focusable[0]){event.preventDefault();focusable[focusable.length-1].focus();}
       else if(!event.shiftKey&&document.activeElement===focusable[focusable.length-1]){event.preventDefault();focusable[0].focus();}
@@ -76,26 +87,26 @@ export default function DayOrdersDrawer({date,onClose,employeeId,employeeName,te
   },[date,onClose]);
   useEffect(()=>{
     if(!date)return;
-    setSearch('');setStatus('all');setSort('time_desc');setVisibleCount(50);
+    setSearch('');setStatus('all');setSort('time_desc');setVisibleCount(50);setShowHourly(false);setSelectedHour(null);
   },[date,employeeId,team]);
   useEffect(()=>{
     if(!date || !employeeId || isFuture)return undefined;
     const controller=new AbortController();
-    setState({date,data:null,error:'',loading:true});
+    setState({key:requestKey,data:null,error:'',loading:true});
     fetchDayOrders({date,employeeId,team,signal:controller.signal}).then(data=>{
-      if(!controller.signal.aborted)setState({date,data,error:'',loading:false});
+      if(!controller.signal.aborted)setState({key:requestKey,data,error:'',loading:false});
     }).catch(error=>{
-      if(!controller.signal.aborted)setState({date,data:null,error:errorMessage(error),loading:false});
+      if(!controller.signal.aborted)setState({key:requestKey,data:null,error:errorMessage(error),loading:false});
     });
     return()=>controller.abort();
-  },[date,employeeId,team,isFuture,retry]);
+  },[date,employeeId,team,isFuture,retry,requestKey]);
   const warehouseNames=useMemo(()=>new Map(warehouseOptions.map(w=>[w.id,w.name])),[warehouseOptions]);
   const allOrders=useMemo(()=>{
-    if(!date||state.date!==date)return [];
-    return (state.data?.orders||[]).filter(o=>orderInScope(o,systemIds)).map(o=>({...o,warehouseName:warehouseNames.get(o.warehouseId)||o.warehouseId||'—'}));
-  },[date,state,warehouseNames,systemIds]);
+    if(!data)return [];
+    return (data.orders||[]).filter(o=>orderInScope(o,systemIds)).map(o=>({...o,warehouseName:warehouseNames.get(o.warehouseId)||o.warehouseId||'—'}));
+  },[data,warehouseNames,systemIds]);
   const statuses=useMemo(()=>[...new Set(allOrders.map(o=>o.statusName))].filter(Boolean),[allOrders]);
-  const filtered=useMemo(()=>{
+  const filteredByTools=useMemo(()=>{
     const q=search.toLocaleLowerCase('vi').trim();
     return allOrders.filter(o=>(!q||o.displayId.toLocaleLowerCase('vi').includes(q))&&(status==='all'||status===o.statusName)).sort((a,b)=>{
       if(sort==='amount_desc')return (b.amountThb??-1)-(a.amountThb??-1);
@@ -103,68 +114,86 @@ export default function DayOrdersDrawer({date,onClose,employeeId,employeeName,te
       return compareTime(a,b,sort==='time_asc');
     });
   },[allOrders,search,status,sort]);
-  const summaryAmount=allOrders.reduce((s,o)=>s+(o.amountThb||0),0);
-  const missingAmount=allOrders.some(o=>o.amountThb==null);
+  const filtered=useMemo(()=>selectedHour===null?filteredByTools:filteredByTools.filter(o=>orderHour(o)===selectedHour),[filteredByTools,selectedHour]);
+  const selectHour=hour=>{setSelectedHour(hour);setVisibleCount(50);};
+  const overview=dayOrderOverview(daySummary,data,allOrders,systemIds);
+  const fmtCount=value=>value==null?noValue:money.format(value);
+  const fmtAmount=value=>value==null?noValue:`฿${money.format(value)}`;
   if(!date)return null;
   return <div className="sd-day-drawer-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)onClose();}}>
-    <aside className="sd-day-drawer" ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="sd-day-orders-title">
+    <aside className="sd-day-drawer sd-day-detail-v1985" ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="sd-day-orders-title">
       <div className="sd-day-drawer-header">
-        <div><small className="sd-day-drawer-eyebrow">CHI TIẾT ĐƠN TẠO TRONG NGÀY · {labels[team]||team}</small>
+        <div><small className="sd-day-drawer-eyebrow">CHI TIẾT ĐƠN HÀNG · {labels[team]||team}</small>
           <h2 id="sd-day-orders-title">Ngày {date.split('-').reverse().join('/')}</h2>
-          <p>{employeeName||'Nhân viên đang chọn'} · Giờ Asia/Bangkok</p>
+          <p>{employeeName||'Nhân viên đang chọn'} <span className="sd-day-detail-timezone">· Giờ Bangkok</span></p>
         </div>
         <button type="button" className="sd-day-drawer-close" ref={closeRef} onClick={onClose} aria-label="Đóng chi tiết đơn hàng">✕</button>
       </div>
       <div className="sd-day-drawer-body">
-        {daySummary && <div className="sd-day-drawer-metrics">
-          <div><small>Tiền hàng bảng ngày</small><strong>{daySummary.recorded ? `฿${money.format(daySummary.revenueThb||0)}` : '—'}</strong></div>
-          <div><small>Số đơn báo cáo</small><strong>{daySummary.orders??'—'}</strong></div>
-          <div><small>Đã điều chỉnh</small><strong>{daySummary.temporaryForecast ? 'Dự kiến' : daySummary.temporaryAdjusted ? 'Tạm' : 'Không'}</strong></div>
-        </div>}
+        <section className="sd-day-detail-summary" aria-label="Tổng quan đơn hàng trong ngày">
+          <div className="sd-day-detail-metric">
+            <span>Doanh số báo cáo{overview.adjustment && <small className="sd-day-detail-adjustment">{overview.adjustment}</small>}</span>
+            <strong>{fmtAmount(overview.reportAmount)}</strong>
+          </div>
+          <div className={`sd-day-detail-metric${overview.countMismatch?' sd-day-detail-mismatch':''}`}>
+            <span>Đơn chi tiết / báo cáo</span>
+            <strong>{fmtCount(overview.detailCount)} <i>/</i> {fmtCount(overview.reportCount)}</strong>
+          </div>
+          <div className="sd-day-detail-metric">
+            <span>Giá trị đơn chi tiết</span>
+            <strong className={overview.amountMissing?'sd-day-detail-missing':''}>{overview.amountMissing?'Chưa đủ dữ liệu':fmtAmount(overview.detailAmount)}</strong>
+          </div>
+        </section>
         {isFuture ? <div className="sd-day-drawer-empty">
           <strong>Ngày chưa tới</strong><p>Chỉ có doanh số dự kiến nếu anh đã chỉnh tạm; Pancake chưa phát sinh đơn hàng thực tế.</p>
         </div> : <>
-          <p className="sd-day-drawer-explain">Danh sách lấy từ <strong>đơn tạo đúng ngày, đang gắn với nhân viên được chọn</strong> trên Pancake. Đơn đã hủy, mới tạo hoặc đổi người phụ trách có thể khiến số lượng khác báo cáo tiền hàng. Giờ hiển thị theo Asia/Bangkok. {systemIds!==undefined && 'Chỉ hiển thị đơn thuộc các kho trong hệ thống đã chọn.'}</p>
-          {state.loading && <p className="sd-day-drawer-info" role="status">Đang lấy đơn hàng từ Pancake…</p>}
-          {state.error && <div className="sd-day-drawer-error" role="alert"><p>{state.error}</p><button type="button" onClick={()=>setRetry(n=>n+1)}>Thử lại</button></div>}
-          {!state.loading&&!state.error&&state.data && <>
-            <div className="sd-day-drawer-metrics">
-              <div><small>Đơn theo báo cáo</small><strong>{(daySummary?.orders??(systemIds===undefined?state.data.expectedCount:null)??0).toLocaleString('vi-VN')}</strong></div>
-              <div><small>Đơn tạo trong ngày · nhân viên</small><strong>{allOrders.length.toLocaleString('vi-VN')}</strong></div>
-              <div><small>Giá trị đơn có chi tiết (THB)</small><strong>{missingAmount?'Chưa đủ dữ liệu':`฿${money.format(summaryAmount)}`}</strong></div>
-            </div>
-            <p className="sd-day-drawer-info" role="status">
-              Số đơn từ danh sách theo ngày tạo có thể khác số đơn báo cáo do trạng thái, thời điểm ghi nhận hoặc thay đổi nhân viên phụ trách. Không tự thêm hoặc xóa đơn để làm khớp số.
-              {systemIds===undefined && state.data.expectedCount!=null && daySummary?.orders!=null && daySummary.orders!==state.data.expectedCount && <> Báo cáo API đang ghi {state.data.expectedCount} đơn, trong khi bảng ngày ghi {daySummary.orders} đơn.</>}
-            </p>
-            {(state.data.truncated||state.data.outsideDate>0||state.data.unknownDate>0) && <p className="sd-day-drawer-info" role="status">
-              {state.data.truncated && <>Danh sách Pancake có nhiều trang; hiện đã kiểm tra {state.data.scanned} đơn và có thể còn thiếu. </>}
-              {state.data.outsideDate>0 && <>Đã loại {state.data.outsideDate} đơn có ngày tạo khác ngày đang chọn. </>}
-              {state.data.unknownDate>0 && <>Đã bỏ {state.data.unknownDate} đơn thiếu giờ tạo hợp lệ.</>}
-            </p>}
-            {systemIds===undefined && !allOrders.length && state.data.scanned>0 && <p className="sd-day-drawer-info" role="status">
-              API đã trả {state.data.scanned} đơn để kiểm tra; {state.data.unmatchedEmployee||0} đơn thuộc nhân viên khác, {state.data.unassigned||0} đơn chưa có thông tin người phụ trách và {state.data.outsideDate||0} đơn ngoài ngày. Nếu vẫn thiếu đơn, cần kiểm tra quyền xem đơn hoặc trường nhân viên mà Pancake trả về.
-            </p>}
+          {loading && <p className="sd-day-detail-loading" role="status"><span aria-hidden="true"/>Đang lấy đơn hàng từ Pancake…</p>}
+          {error && <div className="sd-day-drawer-error" role="alert"><p>{error}</p><button type="button" onClick={()=>setRetry(n=>n+1)}>Thử lại</button></div>}
+          {data && <>
+            {(overview.countMismatch||overview.apiMismatch||data.truncated||overview.amountMissing||data.unknownDate>0) && <div className="sd-day-detail-warning" role="status">
+              {overview.countMismatch && <div><strong>Chênh {fmtCount(Math.abs(overview.detailCount-overview.reportCount))} đơn.</strong> Số đơn chi tiết và báo cáo không khớp.</div>}
+              {overview.apiMismatch && <div>API báo cáo: {fmtCount(data.expectedCount)} đơn · Bảng ngày: {fmtCount(daySummary.orders)} đơn.</div>}
+              {data.truncated && <div>Danh sách có thể chưa đầy đủ (đã kiểm tra {fmtCount(data.scanned)} đơn).</div>}
+              {overview.amountMissing && <div>Một số đơn thiếu giá trị THB; chưa thể cộng tổng chi tiết.</div>}
+              {data.unknownDate>0 && <div>Đã loại {fmtCount(data.unknownDate)} đơn thiếu giờ tạo hợp lệ.</div>}
+            </div>}
+            <details className="sd-day-detail-reconciliation">
+              <summary>Cách đối soát dữ liệu</summary>
+              <div>
+                <p>Doanh số và số đơn báo cáo lấy từ bảng ngày. Chi tiết là đơn được tạo đúng ngày, đang gắn với nhân viên trên Pancake. Giá trị đơn chi tiết không phải doanh số báo cáo.</p>
+                <p>Trạng thái, thời điểm ghi nhận hoặc thay đổi người phụ trách có thể làm hai số liệu khác nhau. Không tự thêm hoặc xóa đơn để làm khớp số.</p>
+                {systemIds!==undefined && <p>Chỉ hiển thị đơn thuộc các kho trong hệ thống đã chọn.</p>}
+                {data.outsideDate>0 && <p>Đã loại {fmtCount(data.outsideDate)} đơn có ngày tạo khác ngày được chọn.</p>}
+                {systemIds===undefined && !allOrders.length && data.scanned>0 && <p>Đã kiểm tra {fmtCount(data.scanned)} đơn: {fmtCount(data.unmatchedEmployee||0)} đơn thuộc người khác, {fmtCount(data.unassigned||0)} đơn chưa có người phụ trách, {fmtCount(data.outsideDate||0)} đơn ngoài ngày. Nếu còn thiếu, kiểm tra quyền xem đơn và thông tin nhân viên từ Pancake.</p>}
+              </div>
+            </details>
+            <div className="sd-day-detail-list-heading"><h3>Danh sách đơn hàng</h3><div className="sd-day-list-actions">
+              <span>{fmtCount(filtered.length)}{filtered.length!==allOrders.length?` / ${fmtCount(allOrders.length)}`:''} đơn</span>
+              <button type="button" className="sd-hourly-toggle" aria-expanded={showHourly} aria-controls={showHourly?'sd-hourly-orders-chart':undefined}
+                onClick={()=>{setShowHourly(!showHourly);if(showHourly)selectHour(null);}}>▥ {showHourly?'Ẩn biểu đồ':'Biểu đồ theo giờ'}</button>
+            </div></div>
             <div className="sd-day-drawer-tools">
               <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Tìm mã đơn…" aria-label="Tìm mã đơn" />
               <select aria-label="Lọc trạng thái đơn" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">Tất cả trạng thái</option>{statuses.map(s=><option key={s} value={s}>{s}</option>)}</select>
-              <select aria-label="Sắp xếp đơn hàng" value={sort} onChange={e=>setSort(e.target.value)}><option value="time_desc">Giờ tạo: mới nhất trước</option><option value="time_asc">Giờ tạo: cũ nhất trước</option><option value="amount_desc">Giá trị giảm dần</option><option value="amount_asc">Giá trị tăng dần</option></select>
+              <select aria-label="Sắp xếp đơn hàng" value={sort} onChange={e=>setSort(e.target.value)}><option value="time_desc">Mới nhất trước</option><option value="time_asc">Cũ nhất trước</option><option value="amount_desc">Giá trị giảm dần</option><option value="amount_asc">Giá trị tăng dần</option></select>
               <button type="button" onClick={()=>downloadCsv(date,filtered)} disabled={!filtered.length}>Xuất CSV</button>
             </div>
+            {showHourly && <HourlyOrderChart orders={filteredByTools} selectedHour={selectedHour} onSelect={selectHour} truncated={data.truncated}/>}
             <div className="sd-day-drawer-table-scroll">
-              <table className="sd-day-drawer-table">
-                <thead><tr><th>Mã đơn</th><th>Thời gian tạo (Bangkok)</th><th>Giá trị THB</th><th>Trạng thái</th><th>SP</th><th>Cơ sở</th><th>Nguồn</th></tr></thead>
+              <table className="sd-day-drawer-table" aria-label="Danh sách đơn hàng trong ngày">
+                <colgroup>{[14,14,15,16,9,14,18].map((width,i)=><col key={i} style={{width:width+'%'}}/>)}</colgroup>
+                <thead><tr><th scope="col">Mã đơn</th><th scope="col">Giờ tạo</th><th scope="col">Giá trị THB</th><th scope="col">Trạng thái</th><th scope="col">SP</th><th scope="col">Cơ sở</th><th scope="col">Nguồn</th></tr></thead>
                 <tbody>{filtered.slice(0,visibleCount).map((o,index)=><tr key={`${o.id}:${index}`}>
-                  <td><strong>{o.displayId||o.id}</strong></td>
-                  <td>{displayTime(o.createdAt,o.createdAtMs)}</td>
-                  <td className="sd-day-drawer-money">{o.amountThb==null?'—':`฿${money.format(o.amountThb)}`}</td>
-                  <td>{o.statusName}</td><td>{o.quantity??'—'}</td><td>{o.warehouseName}</td><td>{o.source||'—'}</td>
+                  <td data-label="Mã đơn"><strong>{o.displayId||o.id}</strong></td>
+                  <td data-label="Giờ tạo">{displayTime(o.createdAt,o.createdAtMs)}</td>
+                  <td data-label="Giá trị THB" className="sd-day-drawer-money">{o.amountThb==null?'—':`฿${money.format(o.amountThb)}`}</td>
+                  <td data-label="Trạng thái"><span className={`sd-day-detail-status is-${dayOrderStatusTone(o.status)}`}>{o.statusName||'—'}</span></td><td data-label="SP">{o.quantity??'—'}</td><td data-label="Cơ sở">{o.warehouseName}</td><td data-label="Nguồn">{o.source||'—'}</td>
                 </tr>)}</tbody>
               </table>
             </div>
-            {!filtered.length&&<p className="sd-day-drawer-empty">Không tìm thấy đơn được tạo trong ngày và gắn với nhân viên này theo dữ liệu Pancake trả về.</p>}
+            {!filtered.length&&<p className="sd-day-drawer-empty">{allOrders.length?'Không có đơn phù hợp với bộ lọc.':'Không tìm thấy đơn đúng ngày và nhân viên.'}</p>}
             {filtered.length>visibleCount&&<button type="button" className="sd-day-drawer-more" onClick={()=>setVisibleCount(n=>n+50)}>Xem thêm 50 đơn ({filtered.length-visibleCount} còn lại)</button>}
-            <p className="sd-day-drawer-caption">Đang hiển thị {Math.min(filtered.length,visibleCount)} / {filtered.length} đơn theo ngày tạo và nhân viên. Không hiển thị thông tin cá nhân khách hàng; số này không phải số đơn chốt của báo cáo.</p>
+            <p className="sd-day-drawer-caption">Hiển thị {fmtCount(Math.min(filtered.length,visibleCount))}/{fmtCount(filtered.length)} đơn. Không hiển thị thông tin khách hàng.</p>
           </>}
         </>}
       </div>

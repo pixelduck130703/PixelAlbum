@@ -1,0 +1,37 @@
+{
+  "version": "19.87",
+  "basedOn": "V19.86 (GitHub base 14375a621e5ae57f9c46f91e2eca8f5207a6f33c)",
+  "installedAt": "2026-12-29T13:16:42.399Z",
+  "entries": [
+    {
+      "path": "src/App.jsx",
+      "originalSha256": "ea025421f84721dad828d25b9f1776a077202aa3878b99cd5938d210f579c767",
+      "installedSha256": "b0f8944718408b35f47fcb909af34ab9af3e30207ef81603c2a19fb148f65fd6"
+    },
+    {
+      "path": "src/features/app-update/AppUpdateNotice.jsx",
+      "originalSha256": "d1838e53892a6884c475f55edb8eead51e5172739dd8130bf2471e29c0a35ff3",
+      "installedSha256": "8ada94ebf79c5318339bffffcf4cd83c3d7ea521e7c10f7c6ec3551f8412f57b"
+    },
+    {
+      "path": "src/features/app-update/AppUpdateNotice.css",
+      "originalSha256": "2c012be9bf237ecaf85625192b880aeb21997760e2bda42c692562141e038a94",
+      "installedSha256": "b18c990865d9e1a223021a44a7c60e4c42fee7cf6844c68820b527fcddfdc632"
+    },
+    {
+      "path": "src/features/app-update/versionWatcher.js",
+      "originalSha256": "c8d9777655e4ef74d7c8615159a4209c24e00f8e08d0123eb8b30ad5f95daa93",
+      "installedSha256": "9621d6aad94e4102993e6e7747c91f2a05ced353d1710187157174357d913ad4"
+    },
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "originalSha256": "b0ffec2a235a27ff085ee7c8197285c90a424eafdcf451fe6b939997fbdfda2b",
+      "installedSha256": "26d3f76320bbaf848f698403cb92dad098b746390c2ef6c8c58da2716851ca80"
+    },
+    {
+      "path": "src/features/app-update/globalUpdateV1987.test.js",
+      "originalSha256": null,
+      "installedSha256": "dbdadc7c5c9246aff54f90f93071013598eec4f3ee6d4a08f6c881a033268b27"
+    }
+  ]
+}
