@@ -3114,10 +3114,11 @@ export default function VideoCreator({ onUpdateGuardChange } = {}) {
                                 <h3 style={styles.updateNoticeTitle}>📢 Thông báo cập nhật</h3>
                                 <div style={styles.updateNoticeBody}>
                                     {`• Sửa lỗi lag khi xuất video
+• Thêm thông báo khi có cập nhật.
 • Thêm giao diện Liquid Glass.
 • Thêm trang thống kê doanh thu.
-• Tối ưu giao diện hiển thị.`}
-                                </div>
+• Tối ưu giao diện.`}
+                                </div> 
                             </section>
                         </aside>
                     </div>

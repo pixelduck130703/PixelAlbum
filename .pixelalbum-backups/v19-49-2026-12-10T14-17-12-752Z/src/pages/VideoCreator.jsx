@@ -2980,7 +2980,8 @@ export default function VideoCreator() {
                             <section style={styles.updateNoticeCard} aria-label="Thông báo cập nhật">
                                 <h3 style={styles.updateNoticeTitle}>📢 Thông báo cập nhật</h3>
                                 <div style={styles.updateNoticeBody}>
-                                    {`• Thêm trang thống kê doanh thu bán hàng (Sales Dashboard).
+                                    {`• Thêm trang thống kê doanh thu bán hàng.
+                                    • Thêm thông báo khi có cập nhật.
 • Sửa logic fix lỗi video bị lag khi xuất video.
 • Tối ưu giao diện hiển thị.`}
                                 </div>
