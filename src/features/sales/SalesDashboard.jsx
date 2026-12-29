@@ -32,6 +32,7 @@ import './V19_59_FloatingTop_CustomRate.css';
 import DashboardHeader from '../dashboard-shared/DashboardHeader';
 import AppVersionBadge from '../app-update/AppVersionBadge';
 import DashboardErrorDialog from '../dashboard-shared/DashboardErrorDialog';
+import DashboardLoadingNotice, { useForegroundLoading } from '../dashboard-shared/DashboardLoadingNotice';
 import AnimatedNumber, { AnimatedProgressFill, useRevealOnView } from '../dashboard-shared/AnimatedNumber';
 import { fetchSaleMarketingEmployees, fetchSaleMarketingRanking, fetchSaleMarketingDaily, fetchSaleMarketingTargets } from '../sale/saleMarketingAdapter';
 import { fetchMarketingRealSalesDaily, fetchMarketingRealSalesRanking, fetchMarketingRealSalesEmployees } from './realSalesAdapter';
@@ -103,6 +104,13 @@ export default function SalesDashboard({ team = 'marketing' }) {
   const [rankingExpanded, setRankingExpanded] = useState(false);
   const [warehouseState, setWarehouseState] = useState({ items: [], error: '', loaded: false });
   const [refresh, setRefresh] = useState(0);
+  const [manualRefresh, setManualRefresh] = useState(0);
+  const [personalForegroundLoading, setPersonalForegroundLoading] = useState(false);
+  const [rankingForegroundLoading, setRankingForegroundLoading] = useState(false);
+  const requestManualRefresh = useCallback(() => {
+    setManualRefresh((n) => n + 1);
+    setRefresh((n) => n + 1);
+  }, []);
   const [exchange, setExchange] = useState(null);
   const [fxRetry, setFxRetry] = useState(0);
   const [rankingConnectionError, setRankingConnectionError] = useState('');
@@ -158,16 +166,17 @@ export default function SalesDashboard({ team = 'marketing' }) {
 
   return <main className="sd-root" ref={setOverlayParent}>
     <DashboardHeader active={team}/>
+    <DashboardLoadingNotice active={(personalForegroundLoading || rankingForegroundLoading) && !warehouseState.error && !rankingConnectionError}/>
     <div className="sd-shell">
       <SalesDashboardContent key={team + ':personal:' + personalSystem}
         team={team} system={personalSystem} onSystemChange={setPersonalSystem} overlayParent={overlayParent}
-        warehouseState={warehouseState} refresh={refresh} setRefresh={setRefresh}
+        warehouseState={warehouseState} refresh={refresh} manualRefresh={manualRefresh} requestManualRefresh={requestManualRefresh} onForegroundLoadingChange={setPersonalForegroundLoading}
         exchange={exchange} setFxRetry={setFxRetry} rankingConnectionError={rankingConnectionError} setRankingConnectionError={setRankingConnectionError}
         selectedRateMode={selectedRateMode} setSelectedRateMode={setSelectedRateMode} customRateInput={customRateInput} setCustomRateInput={setCustomRateInput}
         rate={rate} hasLiveRate={hasLiveRate} hasCustomRate={hasCustomRate} onlineRateOffline={onlineRateOffline}/>
       <SalesRanking key={team + ':ranking:' + rankingSystem} team={team}
         warehouseOptions={rankWarehouseOptions} system={rankingSystem} systemIds={rankIds}
-        warehousesReady={warehouseState.loaded} refresh={refresh} rate={rate} onErrorChange={onRankingErrorChange}
+        warehousesReady={warehouseState.loaded} warehouseError={warehouseState.error} refresh={refresh} manualRefresh={manualRefresh} onForegroundLoadingChange={setRankingForegroundLoading} rate={rate} onErrorChange={onRankingErrorChange}
         onSystemChange={changeRankingSystem} viewMode={rankingView} setViewMode={setRankingView}
         expanded={rankingExpanded} setExpanded={setRankingExpanded}/>
     </div>
@@ -177,7 +186,7 @@ export default function SalesDashboard({ team = 'marketing' }) {
   </main>;
 }
 
-function SalesDashboardContent({ team, system, onSystemChange, overlayParent, warehouseState, refresh, setRefresh, exchange, setFxRetry, rankingConnectionError, setRankingConnectionError, selectedRateMode, setSelectedRateMode, customRateInput, setCustomRateInput, rate, hasLiveRate, hasCustomRate, onlineRateOffline }) {
+function SalesDashboardContent({ team, system, onSystemChange, overlayParent, warehouseState, refresh, manualRefresh, requestManualRefresh, onForegroundLoadingChange, exchange, setFxRetry, rankingConnectionError, setRankingConnectionError, selectedRateMode, setSelectedRateMode, customRateInput, setCustomRateInput, rate, hasLiveRate, hasCustomRate, onlineRateOffline }) {
   const isSale = team === 'sale';
   const basePersonFiltersKey = isSale ? 'pixelalbum-sale-personal-filters-v1' : SALES_FILTER_KEYS.personal;
   const personFiltersKey = basePersonFiltersKey+':system-v1:'+system;
@@ -249,6 +258,10 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
   const adjustedDates = Object.keys(storedOverrides).length;
   const error = (listReady ? employeeState.error : '') || activeError || (salesState.requestKey === requestKey ? salesState.error : '');
   const loading = !error && !noEmployees && (warehouseId === null ? !warehouseState.loaded && !warehouseState.error : !listReady || !activeReady || (!!employee && !ready));
+  const foregroundKey = JSON.stringify([team, system, warehouseChoice, month, chosenEmployee, manualRefresh]);
+  const foregroundLoading = useForegroundLoading(loading && !warehouseState.error, foregroundKey);
+  useEffect(() => { onForegroundLoadingChange(foregroundLoading); }, [foregroundLoading, onForegroundLoadingChange]);
+
 
   useEffect(() => {
     saveSalesFilters(personFiltersKey, { month, warehouseChoice, chosenEmployee });
@@ -557,13 +570,13 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
     onlineRateOffline && exchange?.unavailable && 'Không kết nối được tỉ giá trực tuyến. Tỉ giá đang tạm quy đổi 750 VND/THB.',
   ].filter(Boolean);
   return <>
-    <DashboardErrorDialog errors={dashboardConnectionErrors} busy={loading} onRetry={() => { setRankingConnectionError(''); setFxRetry((n) => n + 1); setRefresh((n) => n + 1); }} />
+    <DashboardErrorDialog errors={dashboardConnectionErrors} busy={loading} onRetry={() => { setRankingConnectionError(''); setFxRetry((n) => n + 1); requestManualRefresh(); }} />
       <div className="sd-heading sd-personal-heading">
         <div><div className="sd-overline">{isSale ? 'DOANH SỐ SALE' : 'BÁO CÁO DOANH SỐ'}</div><h1>Tổng quan tháng {Number(monthNumber)}/{year}</h1></div>
         <div className="sd-personal-heading-actions">
           <AppVersionBadge />
           <div className={`sd-status ${error ? 'sd-status-error' : ready ? 'sd-status-ok' : ''}`} role="status"><span className="sd-dot" aria-hidden="true"/><span className="sd-status-label">{error ? 'Lỗi kết nối' : loading ? 'Đang đồng bộ' : 'Pancake POS'}</span><small>{hasCurrentData && !error && salesState.updatedAt ? new Date(salesState.updatedAt).toLocaleString('vi-VN', {timeZone:'Asia/Bangkok'}) : 'Tự tải mỗi 1 phút'}</small></div>
-          <button type="button" className="sd-primary" disabled={loading} onClick={() => setRefresh((n) => n + 1)}><Icon type="refresh"/> {loading ? 'Đang tải...' : 'Đồng bộ ngay'}</button>
+          <button type="button" className="sd-primary" disabled={loading} onClick={requestManualRefresh}><Icon type="refresh"/> {loading ? 'Đang tải...' : 'Đồng bộ ngay'}</button>
         </div>
       </div>
       <nav className="sd-mobile-only sd-mobile-nav" aria-label="Đi nhanh đến báo cáo">

@@ -4,6 +4,7 @@ import DashboardSystemFilter from '../dashboard-shared/DashboardSystem';
 import {warehouseInSystem,resolveSystemWarehouseIds} from '../dashboard-shared/systemScope.js';
 import DashboardHeader from '../dashboard-shared/DashboardHeader';
 import DashboardErrorDialog from '../dashboard-shared/DashboardErrorDialog';
+import DashboardLoadingNotice, { useForegroundLoading } from '../dashboard-shared/DashboardLoadingNotice';
 import AnimatedNumber from '../dashboard-shared/AnimatedNumber';
 import ReportPeriodPicker from '../dashboard-shared/ReportPeriodPicker';
 import { todayInBangkok } from '../sales/models/salesDashboardModel';
@@ -78,11 +79,15 @@ function WarehouseDashboardContent(){
   const [exchange,setExchange]=useState(null);
   const [exchangeReady,setExchangeReady]=useState(false);
   const [refresh,setRefresh]=useState(0);
-  const [report,setReport]=useState({key:'',rows:[],updatedAt:null,incomplete:false,error:'',loading:true});
+  const [manualRefresh,setManualRefresh]=useState(0);
+  const requestManualRefresh=()=>{setManualRefresh(n=>n+1);setRefresh(n=>n+1);};
+  const [report,setReport]=useState({key:'',rows:[],updatedAt:null,incomplete:false,error:'',loading:true,version:-1});
   const [from,to]=useMemo(()=>rangeForPeriod(period,today,start,end),[period,today,start,end]);
   const rangeError=dateRangeError(from,to,today);
   const key=`${from}:${to}`;
   const reportReady=report.key===key&&!report.loading&&!report.error;
+  const foregroundLoading=useForegroundLoading(!rangeError && (report.key!==key || report.version!==refresh || report.loading), JSON.stringify([key,manualRefresh]));
+
   const systemIds=useMemo(()=>resolveSystemWarehouseIds(report.rows.map(r=>({id:r.warehouseId,name:r.name})),system),[report.rows,system]);
   const ready=reportReady&&systemIds!==null;
   const live=Number(exchange?.rate);
@@ -101,9 +106,9 @@ function WarehouseDashboardContent(){
     const controller=new AbortController();
     setReport(prev=>({...prev,loading:true,error:''}));
     fetchWarehouseReport(from,to,controller.signal).then(data=>{
-      if(!controller.signal.aborted)setReport({key,rows:data.rows,updatedAt:data.updatedAt,incomplete:data.incomplete===true,error:'',loading:false});
+      if(!controller.signal.aborted)setReport({key,rows:data.rows,updatedAt:data.updatedAt,incomplete:data.incomplete===true,error:'',loading:false,version:refresh});
     }).catch(e=>{
-      if(!controller.signal.aborted)setReport({key,rows:[],updatedAt:null,incomplete:false,error:warehouseReportErrorMessage(e),loading:false});
+      if(!controller.signal.aborted)setReport({key,rows:[],updatedAt:null,incomplete:false,error:warehouseReportErrorMessage(e),loading:false,version:refresh});
     });
     return()=>controller.abort();
   },[from,to,key,rangeError,refresh]);
@@ -133,13 +138,14 @@ function WarehouseDashboardContent(){
   }
   return <main className="sd-root wh-root">
     <DashboardHeader active="warehouse"/>
-    <DashboardErrorDialog errors={warehouseConnectionErrors} busy={report.loading} onRetry={() => setRefresh((n) => n + 1)} />
+    <DashboardLoadingNotice active={foregroundLoading && !warehouseConnectionErrors.length}/>
+    <DashboardErrorDialog errors={warehouseConnectionErrors} busy={report.loading} onRetry={requestManualRefresh} />
     <div className="sd-shell wh-shell">
       <div className="wh-heading">
         <div className="wh-heading-copy"><h1>Doanh thu theo cơ sở</h1><span className="wh-date-meta">{reportRange}</span></div>
         <div className="wh-toolbar">
           <button type="button" className="wh-outline-btn" disabled={!ready} onClick={exportCsv}>↓ Xuất CSV</button>
-          <button type="button" className="sd-primary" disabled={report.loading||!!rangeError} onClick={()=>setRefresh(n=>n+1)}>{report.loading?'Đang tải...':'↻ Làm mới'}</button>
+          <button type="button" className="sd-primary" disabled={report.loading||!!rangeError} onClick={requestManualRefresh}>{report.loading?'Đang tải...':'↻ Làm mới'}</button>
         </div>
       </div>
       <section className="wh-filters sd-local-system-filters" aria-label="Bộ lọc báo cáo cơ sở">

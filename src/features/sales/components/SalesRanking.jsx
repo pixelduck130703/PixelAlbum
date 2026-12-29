@@ -1,3 +1,4 @@
+import { useForegroundLoading } from '../../dashboard-shared/DashboardLoadingNotice';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import EmployeeSearch from './EmployeeSearch';
 import DashboardSystemFilter from '../../dashboard-shared/DashboardSystem';
@@ -47,7 +48,7 @@ function MultiEmployees({ employees, searchEmployees = employees, selected, onCh
   </div>;
 }
 
-export default function SalesRanking({ warehouseOptions, system='all', systemIds, warehousesReady=true, refresh, rate = 780, team = 'marketing', onErrorChange, onSystemChange, viewMode, setViewMode, expanded, setExpanded }) {
+export default function SalesRanking({ warehouseOptions, system='all', systemIds, warehousesReady=true, warehouseError='', refresh, manualRefresh=0, onForegroundLoadingChange, rate = 780, team = 'marketing', onErrorChange, onSystemChange, viewMode, setViewMode, expanded, setExpanded }) {
   const isSale = team === 'sale';
   const baseRankingKey = isSale ? 'pixelalbum-sale-ranking-filters-v1' : SALES_FILTER_KEYS.ranking;
   const savedRankingKey=baseRankingKey+':system-v1:'+system;
@@ -103,6 +104,10 @@ export default function SalesRanking({ warehouseOptions, system='all', systemIds
   const rows = useMemo(() => rankingRowsForEmployees(data, activeEmployees, selected),
     [data, activeEmployees, selected]);
   const loading = !invalid && (!employeeReady || report.version !== version);
+  const foregroundKey = JSON.stringify([team, system, warehouseChoice, start, end, manualRefresh, retry]);
+  const foregroundLoading = useForegroundLoading(loading && !error && !employeeError && !warehouseError && (!warehousesReady || systemIds !== null), foregroundKey);
+  useEffect(() => { onForegroundLoadingChange?.(foregroundLoading); }, [foregroundLoading, onForegroundLoadingChange]);
+
   // Ưu tiên ảnh từ danh sách nhân viên đã lọc; Sale cũng có thể trả ảnh trong báo cáo.
   const avatarById = useMemo(() => new Map(activeEmployees.map((person) => [person.id, person.avatarUrl])), [activeEmployees]);
 

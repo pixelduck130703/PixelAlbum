@@ -1,0 +1,47 @@
+{
+  "version": "19.84",
+  "basedOn": "V19.83 (GitHub base 14375a621e5ae57f9c46f91e2eca8f5207a6f33c)",
+  "installedAt": "2026-12-29T10:29:41.312Z",
+  "entries": [
+    {
+      "path": "src/App.jsx",
+      "originalSha256": "0e12a9f136e09c7c9288be858be88d241fb030c41a6e378d6dfc5654444bf871",
+      "installedSha256": "ea025421f84721dad828d25b9f1776a077202aa3878b99cd5938d210f579c767"
+    },
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "originalSha256": "8b5f9c0c71fbb6f527d4e5bdf2271606816182e78ab8e07cc59e8f0a1ed10f85",
+      "installedSha256": "3f984fc6ff16cb0ea3cb8b4ae5ee09415f986a8fd82e04e3fffde79caed2334f"
+    },
+    {
+      "path": "src/features/dashboard-shared/DashboardLoadingNotice.css",
+      "originalSha256": null,
+      "installedSha256": "c7d72a3e00386759e4a23394f780818ca091e24f8e16f9aa532696ffea7663ae"
+    },
+    {
+      "path": "src/features/dashboard-shared/DashboardLoadingNotice.jsx",
+      "originalSha256": null,
+      "installedSha256": "0edd7d6e08eb2489fb9a5faf9f25bbde93189b7c45a284ea154366e8c81bcc39"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "originalSha256": "0178a4bfb9073463903f7219afbf0dd73f77c924fdaf46ddf3e1aca640767df6",
+      "installedSha256": "9e9b43423eb2293e1ba2e17a9a10a17c5992069eb633ac43645bd2deea0ecf7d"
+    },
+    {
+      "path": "src/features/sales/components/SalesRanking.jsx",
+      "originalSha256": "f741dd4f008fef728dd38f43e0d6dd9fbd06995be3dfa5bf0ee36e46fde47fe0",
+      "installedSha256": "098c13c918e36e9efeecbe8fb6de9d1c625c7dca6b598dd8ff02a2469d77073a"
+    },
+    {
+      "path": "src/features/sales/tests/dashboardLoadingV1984.test.js",
+      "originalSha256": null,
+      "installedSha256": "9508a409e820f09a630393fdf9bd880bec4bb809505dc108c2306c562ca052c8"
+    },
+    {
+      "path": "src/features/warehouse/WarehouseDashboard.jsx",
+      "originalSha256": "5ecbb605210dc58df4bc12c9ec541963dfbb3958c2d37827749983ddcb8be7be",
+      "installedSha256": "36d4f6443c0e4afe85814da2260e9a3a834ce8d554718bbe6a0055a905124588"
+    }
+  ]
+}

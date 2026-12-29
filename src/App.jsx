@@ -33,6 +33,10 @@ import './features/dashboard-shared/LiquidGlassV1938Dropdowns.css';
 import './features/dashboard-shared/UniformDashboardControls.css';
 function App() {
   const location = useLocation();
+  // The revenue dashboards have a single foreground loading notice. Avoid
+  // duplicating it with the global backend-wakeup toast or showing a centered
+  // popup when a scheduled refresh wakes the backend.
+  const hasRevenueLoadingNotice = /^\/(sales|sale|warehouse)-dashboard\/?$/i.test(location.pathname);
   const [videoUpdateGuard, setVideoUpdateGuard] = useState(null);
 
   const showMusic =
@@ -63,7 +67,7 @@ function App() {
 
   return (
     <>
-      <BackendWakeNotice />
+      {!hasRevenueLoadingNotice && <BackendWakeNotice />}
       <AppUpdateNotice guard={videoUpdateGuard} />
       <HomeMusicPlayer visible={showMusic} />
       {showMusic && (locationChoice === null || reviewLocation) && (
