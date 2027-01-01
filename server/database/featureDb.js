@@ -1,6 +1,6 @@
 'use strict';
 
-// Only these three feature tables move. Every other route keeps database/db.js.
+// Feature tables use the selected feature DB. Every other route keeps database/db.js.
 const { Pool } = require('pg');
 const { createDatabaseGate, isConnectionFailure } = require('./databaseGate');
 
@@ -28,7 +28,7 @@ const targetDefinition = `(
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (shop_id, target_month, employee_id)
 )`;
-const tables = Object.values(names).map(name => SCHEMA + '.' + name);
+const tables = [...Object.values(names), 'valley_ad_settings'].map(name => SCHEMA + '.' + name);
 // One simple PostgreSQL query (implicit transaction), serialized across backend
 // instances. Never touch public/other Neon tables, or expose through Data API.
 const FEATURE_SCHEMA_SQL = `
@@ -42,6 +42,15 @@ CREATE TABLE IF NOT EXISTS ${SCHEMA}.app_stats (
 );
 CREATE TABLE IF NOT EXISTS ${SCHEMA}.sales_employee_targets ${targetDefinition};
 CREATE TABLE IF NOT EXISTS ${SCHEMA}.sales_sale_targets ${targetDefinition};
+CREATE TABLE IF NOT EXISTS ${SCHEMA}.valley_ad_settings (
+  shop_id TEXT NOT NULL,
+  employee_id TEXT NOT NULL,
+  campaign_aliases TEXT NOT NULL CHECK (char_length(campaign_aliases) BETWEEN 1 AND 160),
+  test_key TEXT NOT NULL CHECK (char_length(test_key) BETWEEN 1 AND 32),
+  fee_basis_points INTEGER NOT NULL DEFAULT 300 CHECK (fee_basis_points BETWEEN 0 AND 10000),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (shop_id, employee_id)
+);
 ${tables.map(table => `ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE ${table} FROM PUBLIC, anon, authenticated, service_role;`).join('\n')}
 `;

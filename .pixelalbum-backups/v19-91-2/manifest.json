@@ -1,0 +1,22 @@
+{
+  "version": "19.91.2",
+  "basedOn": "V19.91.1 verified source",
+  "installedAt": "2026-12-31T17:54:09.773Z",
+  "entries": [
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "originalSha256": "6c8455bfa563c51de9791cef7acc8c3fd4ffe89f0b1c4c6d6a7e2c1337196175",
+      "installedSha256": "9392af9fe51a57e51138ab13083037e60cc7e619d0a404b58003bd6566f1f791"
+    },
+    {
+      "path": "src/features/sales/components/ValleyAdConnection.jsx",
+      "originalSha256": "9dc035369af25b92011f878022078a6517a2d80bb3990fd84dc486c7188b5161",
+      "installedSha256": "e48c46be47def73bb264f0c66e6b758a90653e3ebdc976cd07948cfc934093cf"
+    },
+    {
+      "path": "src/features/sales/tests/valleyAdTokenEditV19912.test.js",
+      "originalSha256": null,
+      "installedSha256": "9ae125c9ed3d8fc6f9fc6cc9316b0254e1235b1f6f451db25159c38c45590aab"
+    }
+  ]
+}

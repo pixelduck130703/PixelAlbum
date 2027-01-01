@@ -11,6 +11,9 @@ const { getExchangeRate } = require('../services/exchangeRate');
 const { getExchangeRateReliable } = require('../services/exchangeRateReliable');
 const { createSalesTargetsRouter } = require('./salesTargets');
 const { getLeaderboard } = require('../services/salesRanking');
+const { registerValleyAdSettingsRoutes } = require('./valleyAdSettings');
+const { registerValleyAdReportRoute } = require('./valleyAdReport');
+const { registerValleyAdConnectionRoutes } = require('./valleyAdConnection');
 
 // Chỉ các endpoint GET báo cáo được phép xem công khai nếu chủ hệ thống chủ động bật.
 // Mặc định vẫn yêu cầu JWT. Không thay đổi middleware của các route khác.
@@ -75,4 +78,7 @@ registerEmployeeOrderRangeRoute(router, salesReadAccess);
 router.use(createDailyEmployeeRanksRouter(salesReadAccess));
 router.use(createSalesTargetsRouter(salesReadAccess));
 router.use(createSaleTargetsRouter(salesReadAccess));
+registerValleyAdSettingsRoutes(router, salesReadAccess);
+registerValleyAdReportRoute(router, salesReadAccess);
+registerValleyAdConnectionRoutes(router, salesReadAccess);
 module.exports = router;

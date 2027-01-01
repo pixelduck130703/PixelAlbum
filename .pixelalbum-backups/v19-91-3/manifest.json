@@ -1,0 +1,27 @@
+{
+  "version": "19.91.3",
+  "basedOn": "V19.91.2 verified source",
+  "installedAt": "2026-12-31T18:04:50.650Z",
+  "entries": [
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "originalSha256": "9392af9fe51a57e51138ab13083037e60cc7e619d0a404b58003bd6566f1f791",
+      "installedSha256": "ff47a1238e92afa99141a7741271da5f95c099082b6f98d4542b44c597ec342a"
+    },
+    {
+      "path": "src/features/sales/components/ValleyAdConnection.jsx",
+      "originalSha256": "e48c46be47def73bb264f0c66e6b758a90653e3ebdc976cd07948cfc934093cf",
+      "installedSha256": "5f90325e2fc216a959a692c5291eecad6d4fe422e517836b7a4ce1b491da4146"
+    },
+    {
+      "path": "src/features/sales/components/ValleyAdConnection.css",
+      "originalSha256": "84825a1b601d36a25aa1407aa612088ef9a5be30181fa1886f7cc600060b20f9",
+      "installedSha256": "948b58ffef59639f8165c6a61e5eb438b0301420da19dc2ac60b69d74772b45b"
+    },
+    {
+      "path": "src/features/sales/tests/valleyAdAccountSearchV19913.test.js",
+      "originalSha256": null,
+      "installedSha256": "346462b09ca2b062c597b944ddbb00668768979e5be30feb410ab977cf8e7b62"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "version": "19.90.1",
+  "basedOn": "V19.90 verified source",
+  "installedAt": "2026-12-31T08:50:07.437Z",
+  "entries": [
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "originalSha256": "b88e7779e77289f59addc369226b80ff353ccb7f4af5f6b2cb166081a4dceb6b",
+      "installedSha256": "d42644ce4bbeba34cfefaa0ee40d9df8d564b132fd602fd3bb24ad6ebdf922b3"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "originalSha256": "2cec0b75b7fced9c4f840bce498f95de29a1af5783b1673c2ae7adf3daa0efb8",
+      "installedSha256": "5405314f43cfebf58abea6421e22083390482d22056b2ddeb09808c9fb9e20cc"
+    },
+    {
+      "path": "src/features/sales/components/ValleyAdCost.jsx",
+      "originalSha256": "ae350906133f596e1041b65b17a004efbb0d0f27a40c018604a2c5794f76fbea",
+      "installedSha256": "f838a38b8521660d712e824938baf8d3e9300f4fd821f81bb5b9334fe7c9d243"
+    },
+    {
+      "path": "src/features/sales/components/ValleyAdCost.css",
+      "originalSha256": "6765fd9fa7f9d12ae444f846fc2182ef6ff01103d08f16e0f9f9384365c2e17b",
+      "installedSha256": "d8b2fb508bf07afbb4730935c4bf457869c45462970c9ee919d6537f995fcd71"
+    },
+    {
+      "path": "src/features/sales/hooks/useValleyAdReport.js",
+      "originalSha256": "9421a575724340ce65384dbcb01d5c5771bd8f8fc1f874493e66794f05187c0f",
+      "installedSha256": "d1a06c6ceb4748d0ffb1321156033d3e7262de7a10924b5d49d1d3afa8e28e3d"
+    },
+    {
+      "path": "src/features/sales/tests/valleyAdCostV1990.test.js",
+      "originalSha256": "9bd1e54a6ee97249abff4c04f00cd4e89953e7ef17dcd3c138ed5467ddf78341",
+      "installedSha256": "67254d2def6a1aa60f9d0517d9c7f3e70d2f70204156ad01651a00ac93cdc41c"
+    },
+    {
+      "path": "server/routes/valleyAdReport.js",
+      "originalSha256": "a0240e91dc08534d91f6ab2d1c869f9f2d9eeb0ca48c43db8205ed2f00c47ac3",
+      "installedSha256": "7803bd4704073395cb4edbd26b12cfbce6ce83bf2c0daebe5fe86ac1121ac96b"
+    },
+    {
+      "path": "server/services/valleyAdReport.js",
+      "originalSha256": "4ed1e65cc35dd560e00cc6e9be662730b307d60ee149fb9bafc3b2d831d573fb",
+      "installedSha256": "ed45f6085d22cd5f7d7428ff3ff7d79dfc105a2f24cb840cf32d28af987c4cc7"
+    },
+    {
+      "path": "server/tests/valleyAdReportV1990.test.js",
+      "originalSha256": "8e46b17d344725d338664981dbad182d5b8157c65525ebc6a3108d6332ab997c",
+      "installedSha256": "c74eadfb5392ed3adde42603c288259d97507432fc1ee2fb84c8866b6ad264b3"
+    }
+  ]
+}

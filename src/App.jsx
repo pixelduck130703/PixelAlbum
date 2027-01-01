@@ -1,6 +1,7 @@
 import {
   Routes,
   Route,
+  Navigate,
   useLocation,
 } from "react-router-dom";
 import { useEffect, useState } from "react";
@@ -16,11 +17,10 @@ import Invitation3 from "./pages/Invitation3";
 import BackendWakeNotice from "./components/BackendWakeNotice";
 import AppUpdateNotice from "./features/app-update/AppUpdateNotice";
 import HomeMusicPlayer from "./components/HomeMusicPlayer";
-import VideoCreator from "./pages/VideoCreator";
+import VideoDashboard from "./features/dashboard-shared/VideoDashboard";
 import ImageDescriber from "./pages/ImageDescriber";
 import NewYear2027 from "./pages/NewYear2027";
 import SalesDashboard from "./features/sales/SalesDashboard";
-import SaleDashboard from './features/sale/SaleDashboard';
 import WarehouseDashboard from './features/warehouse/WarehouseDashboard';
 import GoalsDashboard from './features/goals/GoalsDashboard';
 import VisitorLocationDialog from "./components/VisitorLocationDialog";
@@ -36,7 +36,7 @@ function App() {
   // The revenue dashboards have a single foreground loading notice. Avoid
   // duplicating it with the global backend-wakeup toast or showing a centered
   // popup when a scheduled refresh wakes the backend.
-  const hasRevenueLoadingNotice = /^\/(sales|sale|warehouse)-dashboard\/?$/i.test(location.pathname);
+  const hasRevenueLoadingNotice = /^\/(?:(sales|sale|warehouse)-dashboard|mkt-valley)\/?$/i.test(location.pathname);
   const [videoUpdateGuard, setVideoUpdateGuard] = useState(null);
 
   const showMusic =
@@ -76,8 +76,10 @@ function App() {
       )}
 
       <Routes>
-        <Route path="/sales-dashboard" element={<SalesDashboard />} />
-        <Route path="/sale-dashboard" element={<SaleDashboard />} />
+        <Route path="/sales-dashboard" element={<SalesDashboard key="marketing-all" />} />
+        <Route path="/mkt-valley" element={<SalesDashboard key="marketing-valley" valleyOnly />} />
+        <Route path="/video-dashboard" element={<VideoDashboard guard={videoUpdateGuard} onUpdateGuardChange={setVideoUpdateGuard} />} />
+        <Route path="/sale-dashboard" element={<Navigate replace to="/sales-dashboard" />} />
         <Route path="/warehouse-dashboard" element={<WarehouseDashboard />} />
         <Route path="/targets-dashboard" element={<GoalsDashboard />} />
         <Route path="/" element={<Home locationChoice={locationChoice} onReviewLocation={openLocationSettings} />} />
@@ -118,7 +120,7 @@ function App() {
 
         <Route
           path="/create-video"
-          element={<VideoCreator onUpdateGuardChange={setVideoUpdateGuard} />}
+          element={<Navigate replace to="/video-dashboard" />}
         />
 
         <Route

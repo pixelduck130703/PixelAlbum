@@ -7,7 +7,14 @@ import { createPortal } from 'react-dom';
 import EmployeeSearch from './components/EmployeeSearch';
 import SalesRanking from './components/SalesRanking';
 import SalesRateField from './components/SalesRateField';
+import ValleyAdSettings from './components/ValleyAdSettings';
+import ValleyAdConnection, { ValleyAdSetupProgress } from './components/ValleyAdConnection';
+import {ValleyAdCostCells,ValleyAdCostSummary} from './components/ValleyAdCost';
+import {useValleyAdReport} from './hooks/useValleyAdReport';
+import {readValleyConnection, VALLEY_CONNECTION_KEY} from './models/valleyAdConnectionModel';
+import {calculateValleyAdCosts} from './models/valleyAdCostModel';
 import DayOrdersDrawer from './components/DayOrdersDrawer';
+import ValleyCampaignTable from './components/ValleyCampaignDialog';
 import SalesRevenueChart from './components/SalesRevenueChart';
 import {
   PROGRESS_COLORS, todayInBangkok, shiftMonth, daysInMonth, progressColor,
@@ -37,7 +44,7 @@ import AnimatedNumber, { AnimatedProgressFill, useRevealOnView } from '../dashbo
 import { fetchSaleMarketingEmployees, fetchSaleMarketingRanking, fetchSaleMarketingDaily, fetchSaleMarketingTargets } from '../sale/saleMarketingAdapter';
 import { fetchMarketingRealSalesDaily, fetchMarketingRealSalesRanking, fetchMarketingRealSalesEmployees } from './realSalesAdapter';
 import DashboardSystemFilter from '../dashboard-shared/DashboardSystem';
-import {resolveSystemWarehouseIds,systemWarehouseOptions,systemWarehouseChoice,scopedTemporaryEmployeeId} from '../dashboard-shared/systemScope.js';
+import {resolveSystemWarehouseIds,systemWarehouseOptions,systemWarehouseChoice,scopedTemporaryEmployeeId,VALLEY_SCOPE} from '../dashboard-shared/systemScope.js';
 import { eligibleEmployees, mergeEmployeeRoster, summarizeEmployeeTargets } from './models/employeeCoverage.js';
 
 const vi = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
@@ -95,7 +102,7 @@ function StatsRow({ title, left, right, tone = '' }) {
   </div>;
 }
 
-export default function SalesDashboard({ team = 'marketing' }) {
+export default function SalesDashboard({ team = 'marketing', valleyOnly = false }) {
   const [overlayParent, setOverlayParent] = useState(null);
   const [personalSystem, setPersonalSystem] = useState('all');
   const [rankingSystem, setRankingSystem] = useState('all');
@@ -165,20 +172,20 @@ export default function SalesDashboard({ team = 'marketing' }) {
   }, [refresh, fxRetry]);
 
   return <main className="sd-root" ref={setOverlayParent}>
-    <DashboardHeader active={team}/>
+    <DashboardHeader active={valleyOnly ? 'valley' : team}/>
     <DashboardLoadingNotice active={(personalForegroundLoading || rankingForegroundLoading) && !warehouseState.error && !rankingConnectionError}/>
     <div className="sd-shell">
       <SalesDashboardContent key={team + ':personal:' + personalSystem}
-        team={team} system={personalSystem} onSystemChange={setPersonalSystem} overlayParent={overlayParent}
+        team={team} system={personalSystem} onSystemChange={setPersonalSystem} overlayParent={overlayParent} valleyOnly={valleyOnly}
         warehouseState={warehouseState} refresh={refresh} manualRefresh={manualRefresh} requestManualRefresh={requestManualRefresh} onForegroundLoadingChange={setPersonalForegroundLoading}
         exchange={exchange} setFxRetry={setFxRetry} rankingConnectionError={rankingConnectionError} setRankingConnectionError={setRankingConnectionError}
         selectedRateMode={selectedRateMode} setSelectedRateMode={setSelectedRateMode} customRateInput={customRateInput} setCustomRateInput={setCustomRateInput}
         rate={rate} hasLiveRate={hasLiveRate} hasCustomRate={hasCustomRate} onlineRateOffline={onlineRateOffline}/>
-      <SalesRanking key={team + ':ranking:' + rankingSystem} team={team}
+      {!valleyOnly && <SalesRanking key={team + ':ranking:' + rankingSystem} team={team}
         warehouseOptions={rankWarehouseOptions} system={rankingSystem} systemIds={rankIds}
         warehousesReady={warehouseState.loaded} warehouseError={warehouseState.error} refresh={refresh} manualRefresh={manualRefresh} onForegroundLoadingChange={setRankingForegroundLoading} rate={rate} onErrorChange={onRankingErrorChange}
         onSystemChange={changeRankingSystem} viewMode={rankingView} setViewMode={setRankingView}
-        expanded={rankingExpanded} setExpanded={setRankingExpanded}/>
+        expanded={rankingExpanded} setExpanded={setRankingExpanded}/>}
     </div>
     <button type="button" className="sd-scroll-top-v1959" aria-label="Cuộn lên đầu trang" title="Lên đầu trang" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6M12 8v12"/></svg>
@@ -186,9 +193,10 @@ export default function SalesDashboard({ team = 'marketing' }) {
   </main>;
 }
 
-function SalesDashboardContent({ team, system, onSystemChange, overlayParent, warehouseState, refresh, manualRefresh, requestManualRefresh, onForegroundLoadingChange, exchange, setFxRetry, rankingConnectionError, setRankingConnectionError, selectedRateMode, setSelectedRateMode, customRateInput, setCustomRateInput, rate, hasLiveRate, hasCustomRate, onlineRateOffline }) {
+function SalesDashboardContent({ team, system: selectedSystem, onSystemChange, overlayParent, valleyOnly, warehouseState, refresh, manualRefresh, requestManualRefresh, onForegroundLoadingChange, exchange, setFxRetry, rankingConnectionError, setRankingConnectionError, selectedRateMode, setSelectedRateMode, customRateInput, setCustomRateInput, rate, hasLiveRate, hasCustomRate, onlineRateOffline }) {
   const isSale = team === 'sale';
-  const basePersonFiltersKey = isSale ? 'pixelalbum-sale-personal-filters-v1' : SALES_FILTER_KEYS.personal;
+  const system = valleyOnly ? VALLEY_SCOPE : selectedSystem;
+  const basePersonFiltersKey = valleyOnly ? 'pixelalbum-mkt-valley-personal-filters-v1' : isSale ? 'pixelalbum-sale-personal-filters-v1' : SALES_FILTER_KEYS.personal;
   const personFiltersKey = basePersonFiltersKey+':system-v1:'+system;
   const today = todayInBangkok();
   const [initialFilters] = useState(() => readPersonalFilters(today, {getItem: () => {
@@ -218,8 +226,8 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
   const [editingRevenueScope, setEditingRevenueScope] = useState('');
   const [temporaryNotice, setTemporaryNotice] = useState(null);
   const systemIds = useMemo(() => resolveSystemWarehouseIds(warehouseState.items,system),[warehouseState.items,system]);
-  const warehouseOptions = useMemo(() => [{ id: '', name: 'Tất cả các cơ sở' }, ...systemWarehouseOptions(warehouseState.items,system)],[warehouseState.items,system]);
-  const warehouseId = !warehouseState.loaded || systemIds === null ? null : systemWarehouseChoice(warehouseChoice,warehouseOptions);
+  const warehouseOptions = useMemo(() => valleyOnly ? systemWarehouseOptions(warehouseState.items,system) : [{ id: '', name: 'Tất cả các cơ sở' }, ...systemWarehouseOptions(warehouseState.items,system)],[warehouseState.items,system,valleyOnly]);
+  const warehouseId = !warehouseState.loaded || systemIds === null ? null : valleyOnly ? systemIds[0] : systemWarehouseChoice(warehouseChoice,warehouseOptions);
   const employeeWarehouseScope = warehouseId || systemIds || '';
   const lookupMonth = month > today.slice(0, 7) ? today.slice(0, 7) : month;
   const scope = warehouseId === null ? '' : warehouseId ? `${warehouseId}:${lookupMonth}` : 'all';
@@ -241,12 +249,13 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
   const employee = searchableEmployees.some((u) => u.id === chosenEmployee) ? chosenEmployee : '';
   const listReady = warehouseId !== null && employeeState.scope === scope && employeeState.version === refresh;
   const noEmployees = listReady && activeReady && !employeeState.error && !activeError && !searchableEmployees.length;
-  const key = `${isSale ? 'sale:' : ''}${employee}:${month}`;
+  const key = `${valleyOnly ? 'valley:'+warehouseId+':' : isSale ? 'sale:' : ''}${employee}:${month}`;
   const monthTargets = targetState.month === month ? targetState.targets : null;
   const targetError = targetState.month === month ? targetState.error : '';
   const targetVnd = monthTargets && employee ? getEmployeeTarget(monthTargets, employee, month) : null;
   const hasGoal = targetVnd > 0;
   const noGoal = Boolean(monthTargets && employee && !hasGoal);
+  const goalLink = `/targets-dashboard?team=${team}&goalMonth=${month}${valleyOnly ? '&scope=valley' : ''}`;
   const goalLabel = hasGoal ? vnd(targetVnd) : noGoal && !targetError ? 'Chưa đặt' : '—';
   const requestKey = `${key}:${refresh}`;
   const ready = Boolean(employee) && salesState.requestKey === requestKey && !salesState.error;
@@ -393,7 +402,7 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
   // Xếp hạng tuần dùng số Doanh số GỐC của Pancake (không áp dụng chỉnh tạm),
   // so sánh nhân viên theo tuần Thứ Hai–Chủ Nhật, kể cả tuần giao hai tháng.
   useEffect(() => {
-    if (!employee || !hasCurrentData) return undefined;
+    if (valleyOnly || !employee || !hasCurrentData) return undefined;
     const controller = new AbortController();
     fetchWeeklyRanks(month, employee, isSale ? 'sale' : 'marketing', controller.signal, systemIds)
       .then((ranks) => {
@@ -403,7 +412,7 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
         if (!controller.signal.aborted) setWeeklyRanksState({ key: requestKey, ranks: {}, error: salesErrorMessage(cause) });
       });
     return () => controller.abort();
-  }, [employee, hasCurrentData, requestKey, month, isSale, systemIds]);
+  }, [employee, hasCurrentData, requestKey, month, isSale, systemIds, valleyOnly]);
 
   function changeWarehouse(value) {
     if (value !== warehouseId || (warehouseChoice !== null && warehouseChoice !== warehouseId)) setEmployee('');
@@ -415,7 +424,25 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
     setEmployee(value);
   }
 
+  const [adsSettingsRevision,setAdsSettingsRevision]=useState(0);
+  const [adsConnection,setAdsConnection]=useState(()=>valleyOnly?readValleyConnection():null);
+  const [adsWarmRequest,setAdsWarmRequest]=useState(0);
+  const [showAdsSetupProgress,setShowAdsSetupProgress]=useState(false);
+  const adsWarmCounter=useRef(0);
+  function changeAdsConnection(value,warm=false){
+    setAdsConnection(value);setAdsSettingsRevision(n=>n+1);
+    setAdsWarmRequest(warm&&value?++adsWarmCounter.current:0);
+    setShowAdsSetupProgress(Boolean(warm&&value));
+  }
+  useEffect(()=>{
+    if(!valleyOnly)return;
+    function sync(e){if(e.key===VALLEY_CONNECTION_KEY||e.key===null)changeAdsConnection(readValleyConnection());}
+    window.addEventListener('storage',sync);return()=>window.removeEventListener('storage',sync);
+  },[valleyOnly]);
+  const adsState=useValleyAdReport({employeeId:valleyOnly?employee:'',month,today,manualRefresh,settingsRevision:adsSettingsRevision,connection:adsConnection,warmRequest:adsWarmRequest});
+  useEffect(()=>{if(adsState.status!=='loading')setShowAdsSetupProgress(false);},[adsState.status]);
   const originalRows = useMemo(() => buildRows(month, hasCurrentData && !error ? salesState.rows : []), [month, hasCurrentData, error, salesState.rows]);
+  const adsCosts=useMemo(()=>calculateValleyAdCosts(adsState.report,rate,originalRows,hasCurrentData&&!error),[adsState.report,rate,originalRows,hasCurrentData,error]);
   const normalizedDrafts = useMemo(() => normalizeTemporaryRevenue(currentDrafts, originalRows), [currentDrafts, originalRows]);
   const activeOverrides = isEditingRevenue ? normalizedDrafts.entries : storedOverrides;
   const rows = useMemo(() => applyTemporaryRevenue(originalRows, canEditTemporaryRevenue ? activeOverrides : {}, today), [originalRows, activeOverrides, canEditTemporaryRevenue, today]);
@@ -542,11 +569,16 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
 
   function exportCsv() {
     const metric = 'Doanh số';
-    const headers = ['Ngày', 'Số đơn', `${metric} THB`, `${metric} VND`, 'Xếp hạng', 'Tổng tuần VND'];
+    const headers = ['Ngày', 'Số đơn', `${metric} THB`, `${metric} VND`];
+    if (valleyOnly) headers.push('Chi phí Facebook VND','Phí quảng cáo VND','CP NHÂN gồm phí (VND)','CP TEST gồm phí (VND)','CPQC gồm phí (VND)','CP/DS (%)');
+    else headers.push('Xếp hạng','Tổng tuần VND');
     if (hasAdjustedRevenue) headers.push('Doanh số THB gốc (Pancake)', 'Nguồn số liệu');
     const originalByDate = new Map(originalRows.map((row) => [row.date, row]));
     const lines = [headers, ...rows.map((r) => {
-      const cells = [r.date, r.orders ?? '', r.revenueThb ?? '', r.recorded ? Math.round(r.revenueThb * rate) : '', dailyRanks[r.date] ?? '', weeks.get(r.date) == null ? '' : Math.round(weeks.get(r.date))];
+      const cells = [r.date, r.orders ?? '', r.revenueThb ?? '', r.recorded ? Math.round(r.revenueThb * rate) : ''];
+      const weekVnd=weeks.get(r.date) == null ? '' : Math.round(weeks.get(r.date));
+      if (valleyOnly) {const a=adsCosts?.days.get(r.date);cells.push(a?.base??'',a?.fee??'',a?.scale??'',a?.test??'',a?.total??'',a?.ratio==null?'':(a.ratio*100).toFixed(2));}
+      else cells.push(dailyRanks[r.date] ?? '',weekVnd);
       if (hasAdjustedRevenue) cells.push(originalByDate.get(r.date)?.revenueThb ?? '', r.temporaryAdjusted ? (r.temporaryForecast ? 'Dự kiến - điều chỉnh tạm' : 'Điều chỉnh tạm') : 'Pancake POS');
       return cells;
     })];
@@ -562,7 +594,7 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
   const dashboardConnectionErrors = [
     error && `Không kết nối được báo cáo doanh số: ${error}`,
     warehouseState.error && `Không tải được danh sách cơ sở: ${warehouseState.error}`,
-    warehouseState.loaded && systemIds === null && 'Không xác định đủ mã kho của hệ thống '+system+'. Kiểm tra tên kho Pancake và thử lại.',
+    warehouseState.loaded && systemIds === null && (valleyOnly ? 'Không xác định được duy nhất mã cơ sở VALLEY. Kiểm tra danh sách kho Pancake và thử lại.' : 'Không xác định đủ mã kho của hệ thống '+system+'. Kiểm tra tên kho Pancake và thử lại.'),
     adjacentReady && adjacentState.error && adjacentState.error,
     dailyRanksError && `Không tải được xếp hạng ngày: ${dailyRanksError}`,
     weeklyRanksError && `Không tải được xếp hạng tuần: ${weeklyRanksError}`,
@@ -572,7 +604,7 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
   return <>
     <DashboardErrorDialog errors={dashboardConnectionErrors} busy={loading} onRetry={() => { setRankingConnectionError(''); setFxRetry((n) => n + 1); requestManualRefresh(); }} />
       <div className="sd-heading sd-personal-heading">
-        <div><div className="sd-overline">{isSale ? 'DOANH SỐ SALE' : 'BÁO CÁO DOANH SỐ'}</div><h1>Tổng quan tháng {Number(monthNumber)}/{year}</h1></div>
+        <div><div className="sd-overline">{valleyOnly ? 'BÁO CÁO DOANH SỐ MKT VALLEY' : isSale ? 'DOANH SỐ SALE' : 'BÁO CÁO DOANH SỐ'}</div><h1>Tổng quan tháng {Number(monthNumber)}/{year}</h1></div>
         <div className="sd-personal-heading-actions">
           <AppVersionBadge />
           <div className={`sd-status ${error ? 'sd-status-error' : ready ? 'sd-status-ok' : ''}`} role="status"><span className="sd-dot" aria-hidden="true"/><span className="sd-status-label">{error ? 'Lỗi kết nối' : loading ? 'Đang đồng bộ' : 'Pancake POS'}</span><small>{hasCurrentData && !error && salesState.updatedAt ? new Date(salesState.updatedAt).toLocaleString('vi-VN', {timeZone:'Asia/Bangkok'}) : 'Tự tải mỗi 1 phút'}</small></div>
@@ -580,26 +612,32 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
         </div>
       </div>
       <nav className="sd-mobile-only sd-mobile-nav" aria-label="Đi nhanh đến báo cáo">
-        <a href="#sd-summary">Thống kê</a><a href="#sd-daily">Theo ngày</a><a href="#sd-chart">Biểu đồ</a><a href="#sd-ranking">Xếp hạng</a><Link to={`/targets-dashboard?team=${team}&goalMonth=${month}`}>Mục tiêu</Link>
+        <a href="#sd-summary">Thống kê</a><a href="#sd-daily">Theo ngày</a><a href="#sd-chart">Biểu đồ</a>{!valleyOnly && <a href="#sd-ranking">Xếp hạng</a>}<Link to={goalLink}>Mục tiêu</Link>
       </nav>
-      <div className="sd-filterbar sd-local-system-filters">
-        <DashboardSystemFilter system={system} onChange={onSystemChange} ariaLabel="Hệ thống báo cáo cá nhân"/>
-        <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={changeWarehouse} label="CƠ SỞ" noun="cơ sở" emptyLabel="Tất cả các cơ sở" disabled={!warehouseState.loaded || systemIds===null}/>
+      <div className={`sd-filterbar sd-local-system-filters${valleyOnly ? " sd-valley-filters" : ""}`}>
+        {!valleyOnly && <DashboardSystemFilter system={system} onChange={onSystemChange} ariaLabel="Hệ thống báo cáo cá nhân"/>}
+        <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={changeWarehouse} label="CƠ SỞ" noun="cơ sở" emptyLabel={valleyOnly ? "VALLEY" : "Tất cả các cơ sở"} disabled={valleyOnly || !warehouseState.loaded || systemIds===null}/>
         <EmployeeSearch employees={selectableEmployees} searchEmployees={searchableEmployees} value={employee} onChange={changeEmployee} emptyLabel={activeError ? 'Lỗi lọc nhân viên' : noEmployees ? 'Không có nhân viên' : listReady && activeReady ? 'Chọn nhân viên' : 'Đang lọc nhân viên...'}/>
         <label className="sd-field"><span>THÁNG BÁO CÁO</span><div className="sd-month"><button aria-label="Tháng trước" type="button" onClick={() => setMonth(shiftMonth(month, -1))}><Icon type="left"/></button><input aria-label="Tháng báo cáo" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)}/><button aria-label="Tháng sau" type="button" onClick={() => setMonth(shiftMonth(month, 1))}><Icon type="right"/></button></div></label>
-        <div className="sd-field sd-goal-field"><span>MỤC TIÊU (VND)</span><Link className="sd-target-link" title={goalLabel} aria-label={`Mục tiêu ${goalLabel}, quản lý mục tiêu`} to={`/targets-dashboard?team=${team}&goalMonth=${month}`}><span>{goalLabel}</span><small><span className="sd-target-action-full">Quản lý mục tiêu →</span><span className="sd-target-action-short" aria-hidden="true">Quản lý →</span></small></Link></div>
+        <div className="sd-field sd-goal-field"><span>MỤC TIÊU (VND)</span><Link className="sd-target-link" title={goalLabel} aria-label={`Mục tiêu ${goalLabel}, quản lý mục tiêu`} to={goalLink}><span>{goalLabel}</span><small><span className="sd-target-action-full">Quản lý mục tiêu →</span><span className="sd-target-action-short" aria-hidden="true">Quản lý →</span></small></Link></div>
         <SalesRateField selectedRateMode={selectedRateMode} setSelectedRateMode={setSelectedRateMode}
           customRateInput={customRateInput} setCustomRateInput={setCustomRateInput} hasCustomRate={hasCustomRate}
           onlineRateOffline={onlineRateOffline} hasLiveRate={hasLiveRate} exchange={exchange}/>
       </div>
       {targetError && (targetState.targetOffline ? <TargetOfflineNotice cached={monthTargets !== null}/> : <p className="sd-alert" role="alert">{targetError}</p>)}
-      {noEmployees && <div className="sd-alert sd-alert-neutral">Không tìm thấy nhân viên tại cơ sở đang chọn. Chọn Tất cả các cơ sở để tìm trong danh sách nhân viên.</div>}
+      {noEmployees && <div className="sd-alert sd-alert-neutral">{valleyOnly ? 'Không tìm thấy nhân viên Marketing có hoạt động tại VALLEY trong kỳ báo cáo.' : 'Không tìm thấy nhân viên tại cơ sở đang chọn. Chọn Tất cả các cơ sở để tìm trong danh sách nhân viên.'}</div>}
       {listReady && activeReady && searchableEmployees.length > 0 && !employee && <div className="sd-alert sd-alert-neutral">Chọn nhân viên để xem báo cáo cá nhân. Có thể gõ tên để tìm cả người chưa phát sinh doanh số.</div>}
-      {(warehouseId || system !== 'all') && <p className="sd-filter-note">Doanh số tính trong {system === 'all' ? 'toàn shop' : 'hệ thống '+system}; cơ sở chỉ lọc nhân viên. Mục tiêu tháng giữ nguyên theo từng nhân viên, không tự chia hệ thống.</p>}
+      {(warehouseId || system !== 'all') && <p className="sd-filter-note">{valleyOnly ? 'Chỉ tính doanh số và đơn hàng Marketing tại VALLEY; mục tiêu tháng giữ nguyên theo từng nhân viên.' : <>Doanh số tính trong {system === 'all' ? 'toàn shop' : 'hệ thống '+system}; cơ sở chỉ lọc nhân viên. Mục tiêu tháng giữ nguyên theo từng nhân viên, không tự chia hệ thống.</>}</p>}
       {ready && !error && !salesState.rows.length && <div className="sd-alert sd-alert-neutral">Pancake chưa trả bản ghi cho nhân viên và tháng này. Các ngày chưa có dữ liệu được giữ trống.</div>}
       {hasAdjustedRevenue && <div className="sd-temp-banner" role="status"><strong>Doanh số đang được điều chỉnh tạm</strong><span>{isEditingRevenue ? 'Đang xem trước số liệu nhập.' : 'Đang dùng số đã lưu trên trình duyệt này.'} {futureForecastDays > 0 ? `${futureForecastDays} ngày tương lai là doanh số DỰ KIẾN, đã được cộng vào các tổng hiển thị.` : ''} Dữ liệu Pancake và bảng xếp hạng không thay đổi.</span></div>}
 
 
+      {valleyOnly && <div className="sd-filterbar sd-valley-setup-panel">
+        <ValleyAdSettings key={employee || "none"} employeeId={employee} lookupMonth={lookupMonth} onSaved={()=>{setAdsSettingsRevision(n=>n+1);setShowAdsSetupProgress(Boolean(adsConnection));}}/>
+        <ValleyAdConnection connection={adsConnection} onSaved={value=>changeAdsConnection(value,Boolean(value))} adsState={adsState}/>
+        {!adsConnection && <div className="sd-valley-setup-notice" role="status"><strong>Chưa thiết lập Facebook Ads.</strong> Nhập token để xem chi phí quảng cáo trên thiết bị này.</div>}
+        {adsConnection && showAdsSetupProgress && adsState.status==='loading' && <ValleyAdSetupProgress state={adsState} compact/>}
+      </div>}
       <section className="sd-metrics" aria-label="Chỉ số tổng quan">
         <Metric label={`${'Tổng doanh số'}${futureForecastDays ? ' (có dự kiến)' : ''}`} value={vnd(summary.revenueVnd)} note={thb(summary.revenueThb)} icon="chart" tone="sd-blue"/>
         <Metric label="Mục tiêu tháng" value={goalLabel} note={targetError ? (hasGoal ? 'Mục tiêu đã tải trước đó' : 'Mục tiêu chưa đồng bộ') : noGoal ? 'Chưa đặt mục tiêu' : hasGoal ? thb(summary.targetThb) : ''} icon="target" tone="sd-purple"/>
@@ -616,7 +654,7 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
         <div className="sd-legend" aria-label="Thang 10 mức tiến độ từ 10% đến 100% trở lên">{PROGRESS_COLORS.slice(1).map((c, i) => <div key={c}><span style={{ background: c }}/><small>{(i + 1) * 10}%{i === 9 ? '+' : ''}</small></div>)}</div>
       </section>
 
-      <div className="sd-main-grid">
+      <div className={`sd-main-grid${valleyOnly?" sd-valley-report-grid":""}`}>
         <section className="sd-panel sd-table-panel" id="sd-daily">
           <div className="sd-section-heading sd-revenue-header"><div><h2>Doanh số từng ngày</h2><p className="sd-detail-hint">Nhấn vào <strong>ngày</strong> để xem chi tiết đơn hàng.</p>{(isEditingRevenue || adjustedDates > 0) && <small className="sd-temporary-subtitle">{isEditingRevenue ? 'Đang nhập thử · chưa lưu' : `${adjustedDates} ngày đã chỉnh tạm`}</small>}</div>
             <div className="sd-revenue-actions">
@@ -631,34 +669,34 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
           {isEditingRevenue && <p className="sd-revenue-edit-note">Có thể nhập THB cho <strong>mọi ngày trong tháng</strong>, kể cả ngày chưa tới. Ngày tương lai là <strong>dự kiến</strong> và được cộng vào các thống kê tạm; không sửa dữ liệu Pancake. Để trống để bỏ điều chỉnh, nhập 0 để đặt doanh số bằng 0.</p>}
           {isEditingRevenue && normalizedDrafts.invalidDates.length > 0 && <p className="sd-revenue-validation" role="alert">{normalizedDrafts.invalidDates.length} ô THB chưa hợp lệ. Chỉ nhập số nguyên không âm (ví dụ: 10.240).</p>}
           {temporaryNotice?.scope === key && <p className={`sd-revenue-feedback ${temporaryNotice.error ? 'sd-revenue-validation' : ''}`} role="status">{temporaryNotice.message}</p>}
-          <div className="sd-table-wrap" ref={dailyTableScrollRef}><table className="sd-table sd-table-desktop">
+          {valleyOnly && <p className="sd-valley-table-hint">Vuốt ngang để xem đủ cột.</p>}
+          <div className="sd-table-wrap" ref={dailyTableScrollRef}><table className={`sd-table sd-table-desktop${valleyOnly?' sd-valley-table':''}`}>
             <colgroup>
               <col className="sd-daily-col-date" />
               <col className="sd-daily-col-orders" />
               <col className="sd-daily-col-thb" />
               <col className="sd-daily-col-vnd" />
-              <col className="sd-daily-col-rank" />
-              <col className="sd-daily-col-week" />
+              {valleyOnly ? <><col className="sd-daily-col-scale"/><col className="sd-daily-col-test"/><col className="sd-daily-col-ad"/><col className="sd-daily-col-ratio"/></> : <><col className="sd-daily-col-rank" /><col className="sd-daily-col-week" /></>}
             </colgroup>
-            <thead><tr><th>Ngày</th><th>Số đơn</th><th>Doanh số THB</th><th>Doanh số VND</th><th title="Xếp hạng theo doanh số gốc của nhân viên trong ngày">Xếp hạng</th><th>Tổng tuần THB / VND</th></tr></thead>
+            <thead><tr><th>Ngày</th><th>Số đơn</th><th>Doanh số THB</th><th>Doanh số VND</th>{valleyOnly ? <><th scope="col" title="Chi phí camp Nhân đã gồm phí (VND)">CP NHÂN</th><th scope="col" title="Chi phí camp Test đã gồm phí (VND)">CP TEST</th><th scope="col" title="Chi phí quảng cáo gồm phí (VND)">CPQC (đ)</th><th scope="col" title="Chi phí gồm phí / doanh số Pancake gốc">CP/DS</th></> : <><th title="Xếp hạng theo doanh số gốc của nhân viên trong ngày">Xếp hạng</th><th>Tổng tuần THB / VND</th></>}</tr></thead>
             {weekGroups.map((week, weekIndex) => <tbody key={week.startDate} className={`sd-week-group ${weekIndex % 2 ? 'sd-week-alt' : ''}`}>
               {week.rows.map((r, index) => <tr key={r.date} data-date={r.date} className={`${r.date === today ? 'sd-today' : ''} ${!r.recorded ? 'sd-future' : ''} ${r.temporaryAdjusted ? 'sd-temp-row' : ''} {r.temporaryForecast ? 'sd-forecast-row' : ''}`}>
                 <td><div className="sd-date"><b><button type="button" className="sd-day-details-btn" disabled={!employee || !hasCurrentData} onClick={() => openDayOrders(r.date)} title={`Xem đơn hàng ngày ${r.date}`} aria-label={`Xem chi tiết đơn hàng ngày ${r.date}`}>{String(r.day).padStart(2, '0')}</button></b><span>{dayNames[r.weekday]}{r.date === today && <small>Hôm nay</small>}</span></div></td>
                 <td className={r.recorded ? 'sd-daily-orders' : ''}>{number(r.orders)}</td>
                 <td className={`sd-daily-thb ${r.temporaryAdjusted ? 'sd-temp-thb-cell' : ''}`}>{renderRevenueCell(r)}</td><td className={r.recorded ? 'sd-daily-vnd' : ''}>{vnd(r.recorded ? r.revenueThb * rate : null)}</td>
-                <td className="sd-daily-rank" title="Hạng theo doanh số Pancake của ngày; không thay đổi khi chỉnh tạm">{rankLabel(r.date)}</td>
-                {index === 0 && <td rowSpan={week.rows.length} className={`sd-week-total ${week.totalVnd == null ? 'sd-week-empty' : ''}`}>
+                {valleyOnly ? <ValleyAdCostCells value={adsCosts?.days.get(r.date)}/> : <td className="sd-daily-rank" title="Hạng theo doanh số Pancake của ngày; không thay đổi khi chỉnh tạm">{rankLabel(r.date)}</td>}
+                {!valleyOnly && index === 0 && <td rowSpan={week.rows.length} className={`sd-week-total ${week.totalVnd == null ? 'sd-week-empty' : ''}`}>
                   <div className="sd-week-content">
                     <small className="sd-week-dates">{shortDate(week.startDate)}{week.startDate !== week.endDate ? ` – ${shortDate(week.endDate)}` : ''}</small>
                     <span className="sd-week-thb" title="Doanh số tuần bằng THB">{thb(weeklyThb(week))}</span>
                     <strong className="sd-week-vnd" title="Doanh số tuần quy đổi VND">{week.pending ? (adjacentState.error ? 'Chưa đủ dữ liệu' : 'Đang tải...') : vnd(week.totalVnd)}</strong>
-                    <span className="sd-week-rank" title="Xếp hạng theo Doanh số gốc của Pancake, không tính số chỉnh tạm">Hạng tuần: <b>{weeklyRankLabel(week)}</b></span>
+                    {!valleyOnly && <span className="sd-week-rank" title="Xếp hạng theo Doanh số gốc của Pancake, không tính số chỉnh tạm">Hạng tuần: <b>{weeklyRankLabel(week)}</b></span>}
                   </div>
                 </td>}
               </tr>)}
             </tbody>)}
-          <tfoot><tr><td>TỔNG THÁNG{hasAdjustedRevenue && <small className="sd-total-temporary-label">{futureForecastDays ? 'Có số dự kiến' : 'Đã chỉnh tạm'}</small>}</td><td>{number(summary.orders)}</td><td>{thb(summary.revenueThb)}</td><td className="sd-month-total">{vnd(summary.revenueVnd)}</td><td>—</td><td>—</td></tr></tfoot></table>
-          <table className="sd-table sd-table-mobile sd-mobile-only" aria-label="Doanh số từng ngày trên điện thoại">
+          <tfoot><tr><td>TỔNG THÁNG{hasAdjustedRevenue && <small className="sd-total-temporary-label">{futureForecastDays ? 'Có số dự kiến' : 'Đã chỉnh tạm'}</small>}</td><td>{number(summary.orders)}</td><td>{thb(summary.revenueThb)}</td><td className="sd-month-total">{vnd(summary.revenueVnd)}</td>{valleyOnly ? <ValleyAdCostCells value={adsCosts?.totals} total/> : <><td>—</td><td>—</td></>}</tr></tfoot></table>
+          {!valleyOnly && <table className="sd-table sd-table-mobile sd-mobile-only" aria-label="Doanh số từng ngày trên điện thoại">
             <colgroup><col className="sd-mobile-col-day"/><col className="sd-mobile-col-thb"/><col className="sd-mobile-col-rank"/><col className="sd-mobile-col-week"/></colgroup>
             <thead><tr><th scope="col">Ngày</th><th scope="col">Doanh số THB</th><th scope="col">Xếp hạng</th><th scope="col">Tổng tuần</th></tr></thead>
             {weekGroups.map((week, weekIndex) => <tbody key={week.startDate} className={`sd-week-group ${weekIndex % 2 ? 'sd-week-alt' : ''}`}>
@@ -675,7 +713,7 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
               </tr>)}
             </tbody>)}
             <tfoot><tr><td>TỔNG THÁNG{hasAdjustedRevenue && <small className="sd-total-temporary-label">{futureForecastDays ? 'Có dự kiến' : 'Đã chỉnh'}</small>}</td><td>{thb(summary.revenueThb)}</td><td>—</td><td>{vnd(summary.revenueVnd)}</td></tr></tfoot>
-          </table></div>
+          </table>}</div>
         </section>
 
           <section className="sd-panel sd-summary" id="sd-summary"><div className="sd-section-heading"><div><h2>Thống kê mục tiêu</h2>{hasAdjustedRevenue && <small className="sd-temporary-subtitle">Dữ liệu đã điều chỉnh</small>}</div></div>
@@ -693,11 +731,13 @@ function SalesDashboardContent({ team, system, onSystemChange, overlayParent, wa
               <div><span>Doanh số (trực tuyến)</span><strong>{vnd(summary.revenueThb != null && exchange?.rate ? summary.revenueThb * exchange.rate : null)}</strong><small>{exchange?.rate ? `1 THB = ${rateFormat.format(exchange.rate)} VND` : exchange?.unavailable ? 'Không lấy được tỷ giá' : 'Đang tải tỷ giá...'}</small>{exchange?.rate && <small>{exchange.stale ? 'Dữ liệu cũ · ' : 'Cập nhật · '}{new Date(exchange.updatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Bangkok' })}</small>}</div>
             </div>
             <div className="sd-rate-source">Nguồn tỉ giá trực tuyến: {exchange?.source === 'Frankfurter' ? <a href="https://frankfurter.dev/" target="_blank" rel="noreferrer">Frankfurter</a> : exchange?.source === 'Currency API' ? <a href="https://github.com/fawazahmed0/exchange-api" target="_blank" rel="noreferrer">Currency API</a> : <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">ExchangeRate API</a>}{exchange?.stale ? ' · Dữ liệu cũ' : ''}</div>
+            {valleyOnly && <ValleyAdCostSummary state={adsState} costs={adsCosts} rate={rate}/>}
           </section>
       </div>
       <SalesRevenueChart weekGroups={weekGroups} chartGuides={chartGuides} chartRef={chartRef}
         chartVisible={chartVisible} futureForecastDays={futureForecastDays} canOpenOrders={Boolean(employee && hasCurrentData)}
-        openDayOrders={openDayOrders} rankLabel={rankLabel} weeklyRankLabel={weeklyRankLabel} weeklyThb={weeklyThb} today={today}/>
+        openDayOrders={openDayOrders} rankLabel={rankLabel} weeklyRankLabel={weeklyRankLabel} weeklyThb={weeklyThb} today={today} valleyOnly={valleyOnly} adCosts={adsCosts}/>
+    {valleyOnly&&<ValleyCampaignTable key={JSON.stringify([employee,month,adsSettingsRevision])} employeeId={employee} employeeName={detailEmployee?.name||''} month={month} today={today} rate={rate} connection={adsConnection}/>}
     {/* Keep the fixed drawer outside the shell's stacking context, as in V19.63. */}
     {overlayParent && createPortal(
       <DayOrdersDrawer date={selectedDay} onClose={closeDayOrders} employeeId={employee} employeeName={detailEmployee?.name || ''}

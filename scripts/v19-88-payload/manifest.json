@@ -1,0 +1,76 @@
+{
+  "version": "19.88",
+  "basedOn": "V19.87 (GitHub 14375a621e5ae57f9c46f91e2eca8f5207a6f33c + verified patches)",
+  "entries": [
+    {
+      "path": "src/App.jsx",
+      "beforeSha256": [
+        "6544865f19bf8f83c26cd50caa8dc1489adccf5a926819b9097d7b3aac0a49fd"
+      ],
+      "afterSha256": "e8b6d007fd5c5d837ad9a3e0dbbede38a8bf3ef97fda378e462e1921dc169968"
+    },
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "beforeSha256": [
+        "26d3f76320bbaf848f698403cb92dad098b746390c2ef6c8c58da2716851ca80"
+      ],
+      "afterSha256": "105008511c8c4a1201da3c96fe4b04e6306069ee8d5c7abad91e0244c146c468"
+    },
+    {
+      "path": "src/features/dashboard-shared/DashboardHeader.jsx",
+      "beforeSha256": [
+        "e7441087320e00ecc8ec0820001e467fea3868dfdebc8c2c562b569112270f27"
+      ],
+      "afterSha256": "35b5b63a00c4192af9013e5df3eeab7c40f78d7201ea3718b70e400dce54c037"
+    },
+    {
+      "path": "src/features/dashboard-shared/DashboardHeader.css",
+      "beforeSha256": [
+        "521f8be49b985a529d421fb99283a5e4ff6a4e1becb183e7fb9cb3c8ba742561"
+      ],
+      "afterSha256": "0b5aa3010f1aa2258e47b04a2def3ebb4c38a09fdb5d0862b6620e986bda1037"
+    },
+    {
+      "path": "src/features/dashboard-shared/DashboardSystem.jsx",
+      "beforeSha256": [
+        "21901c4e5d92b15798b77214654bf1d00afef2e6a4d92f30fc747fef2662f29a"
+      ],
+      "afterSha256": "21b6eb3c7b9aad2ebae29b72c7f0b123c9011c3e890d6aedb2a898c6fe435ebd"
+    },
+    {
+      "path": "src/features/dashboard-shared/systemScope.js",
+      "beforeSha256": [
+        "1433d231e4095f333ab0e5bd23710a59ffda2f6e0bd8e019524136a280b96de4"
+      ],
+      "afterSha256": "ef8e6ac8bf8f04e6952ed720bd4e19623faf91307de5be70d0da5acb9b0d5971"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "beforeSha256": [
+        "9e9b43423eb2293e1ba2e17a9a10a17c5992069eb633ac43645bd2deea0ecf7d"
+      ],
+      "afterSha256": "fc5f7cc11718593c7b166b90a94cc12c446d0d21ae7df1ffe9c4b2e0dd1bd9e6"
+    },
+    {
+      "path": "src/features/goals/GoalsDashboard.jsx",
+      "beforeSha256": [
+        "3f67b7393a22111f58b753c88586c3fcbdf2d86cd84c5902a3dcfdd8e1d83d9c"
+      ],
+      "afterSha256": "56164346a6d2c1b22825221bd7467dfab24bd6fb9c58af986dde17f9ceb8702a"
+    },
+    {
+      "path": "src/features/sales/components/EmployeeTargetManager.jsx",
+      "beforeSha256": [
+        "9637dadafaa2167b01ea9dda34d0106cb15f192383fd5ee1de7eefccf6409b9d"
+      ],
+      "afterSha256": "326d3f26b55659850375354c19647636e045016494c8ea9c9d51c8eb5b4ea1ff"
+    },
+    {
+      "path": "src/features/sales/tests/mktValleyV1988.test.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "7f95eb5f748d08dd3fc8290aca1581dd1607e7604f3af723dcd06c374fd1919d"
+    }
+  ]
+}

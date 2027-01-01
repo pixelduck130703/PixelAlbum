@@ -1,0 +1,57 @@
+{
+  "version": "19.89",
+  "basedOn": "V19.88 (GitHub 14375a621e5ae57f9c46f91e2eca8f5207a6f33c + verified patches)",
+  "installedAt": "2026-12-31T08:10:44.815Z",
+  "entries": [
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "originalSha256": "105008511c8c4a1201da3c96fe4b04e6306069ee8d5c7abad91e0244c146c468",
+      "installedSha256": "3f546205e0a665391387c2b9bf76097e72257a3fa910c5927edad790aa8aecc4"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "originalSha256": "fc5f7cc11718593c7b166b90a94cc12c446d0d21ae7df1ffe9c4b2e0dd1bd9e6",
+      "installedSha256": "0a32be5c2bd5e1f34ab7e1bd12c7644776aeb989ca342ec3cef4a557efdc794d"
+    },
+    {
+      "path": "src/features/sales/components/ValleyAdSettings.jsx",
+      "originalSha256": null,
+      "installedSha256": "bd7b127d65c19e65f696c22f4cac4df7bcf26a79eadb8a59a4c7139e547e5413"
+    },
+    {
+      "path": "src/features/sales/components/ValleyAdSettings.css",
+      "originalSha256": null,
+      "installedSha256": "84a3f8b267ae1d9151650bbdbf25255f00e68832bc47b03a7ebfdce85f61ca47"
+    },
+    {
+      "path": "src/features/sales/tests/valleyAdSettingsV1989.test.js",
+      "originalSha256": null,
+      "installedSha256": "4a86c5d651788e577233fd128b3a8dd9989cc44f5124611ca1f16d723aee3919"
+    },
+    {
+      "path": "server/database/featureDb.js",
+      "originalSha256": "eefcf3b034d3339c191ef9a9a45afe34bb6b41e408d707a80851579a49271b06",
+      "installedSha256": "4575cb1fd120f02c95872af0c2a0a5506b584b715b58279c7c6da18e0136b850"
+    },
+    {
+      "path": "server/routes/sales.js",
+      "originalSha256": "f3c04607ac571a7f40db254eac007f5c4df0206ea8b97bacbabdaeb5f48adfed",
+      "installedSha256": "f7436a07f99b52e0d1cec811863e2d0c88160a869e0e32e84fcfde18901e9818"
+    },
+    {
+      "path": "server/routes/valleyAdSettings.js",
+      "originalSha256": null,
+      "installedSha256": "c0ef1ff7c6581562e3ebf6388443690b788521cfaa61c6304fde22388cd16d11"
+    },
+    {
+      "path": "server/services/valleyAdSettings.js",
+      "originalSha256": null,
+      "installedSha256": "043ad99ad6a19f2197f009327afb995eaa18c23c97e90076c4b5c12f54d2bdff"
+    },
+    {
+      "path": "server/tests/valleyAdSettingsV1989.test.js",
+      "originalSha256": null,
+      "installedSha256": "e007bc05a03b43c4b8c04416c468e0321fc4c3d68b599c5683d84271d53e4c79"
+    }
+  ]
+}

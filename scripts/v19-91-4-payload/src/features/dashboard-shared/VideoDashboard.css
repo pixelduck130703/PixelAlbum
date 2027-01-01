@@ -1,0 +1,20 @@
+/* Keep report theme scoped to the shared header, not the original editor. */
+.sd-video-dashboard{display:flex;flex-direction:column;min-width:0;width:100%;}
+.sd-video-dashboard > .sd-video-nav{min-height:0!important;flex:0 0 auto;position:relative;}
+.sd-video-dashboard > .vc-v1951{width:100%!important;min-width:0;}
+.sd-video-dashboard .sd-video-nav .sd-dashboard-topbar{height:auto!important;min-height:76px;}
+@media(min-width:768px){
+  .sd-video-dashboard{height:100dvh;overflow:hidden;}
+  .sd-video-dashboard > .vc-v1951{height:auto!important;min-height:0!important;flex:1 1 0;}
+  /* Base the preview on the editor's remaining available room rather than
+     the full window height, so adding the shared header does not crop it. */
+  .sd-video-dashboard .vc-v1951-stage-wrap{container-type:size;}
+  .sd-video-dashboard .vc-v1951-mockup{
+    height:min(100cqh,calc(100cqw / var(--vc-preview-aspect,.5625)),calc(100dvh - 310px))!important;
+    width:auto!important;aspect-ratio:var(--vc-preview-aspect,.5625);box-sizing:border-box;transition:none!important;
+    max-width:100%;max-height:100%;
+  }
+}
+@media(max-width:767px){
+  .sd-video-dashboard > .vc-v1951{min-height:0!important;}
+}

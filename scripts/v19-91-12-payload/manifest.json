@@ -1,0 +1,48 @@
+{
+  "version": "19.91.12",
+  "basedOn": "V19.91.11 verified source",
+  "entries": [
+    {
+      "path": "src/features/sales/components/ValleyCampaignDialog.jsx",
+      "beforeSha256": [
+        "13888f45654f181c932f6f56abf0e76644046f271f3b5278bfb28eabb13920be"
+      ],
+      "afterSha256": "45cb0abe9e3968b58790cd60eb38ba271888b924f66e1d881eb66ae1f62900d2"
+    },
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "beforeSha256": [
+        "00bd00bc075e0646eced360c4cb975e139a86f683d139e2d1c317e50e81d7e45"
+      ],
+      "afterSha256": "04ae50cb525a983de9429e99cd3f58e417c543ac08f871c089c901bb7a6bc57f"
+    },
+    {
+      "path": "server/services/pancakeSales.js",
+      "beforeSha256": [
+        "0e152d0cb87954c7db93324dfab9c945bf7bf948f26bf652abb238bec03935f9"
+      ],
+      "afterSha256": "010d3542b145b212f88a36f0a0bb4a0945f3f0f84d2b62b1c9cb2dffaa9d0e48"
+    },
+    {
+      "path": "server/services/valleyCampaignRevenue.js",
+      "beforeSha256": [
+        "700d900ed2b068650a3b98b48e102402c31f8aedc652cbeebac95888fab4b001"
+      ],
+      "afterSha256": "d0c09077e20bc05c0ee644bbb5a78bb5f0bd15ed19718e9f6f138e28fc3cf6e6"
+    },
+    {
+      "path": "server/scripts/diagnose-valley-cpds-v19-91-12.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "c0ebbf3560ee77dce86386b9f942ab508e4b9d6a68eb1c243c6c223bd1a4225e"
+    },
+    {
+      "path": "server/tests/valleyCampaignIdRecoveryV19922.test.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "6a5a7314dbe438d86a628f0d02926325ee1cc1b50992a6840a1e1011de760b41"
+    }
+  ]
+}

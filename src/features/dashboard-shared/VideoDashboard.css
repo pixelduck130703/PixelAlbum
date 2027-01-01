@@ -1,0 +1,7 @@
+/* Keep report theme scoped to the shared header, never the original editor.
+   Do not resize or override its preview: the locally customized video
+   editor retains its own viewport, aspect ratios, controls and layout. */
+.sd-video-dashboard{display:flex;flex-direction:column;min-width:0;width:100%;}
+.sd-video-dashboard > .sd-video-nav{min-height:0!important;flex:0 0 auto;position:relative;z-index:1;}
+.sd-video-dashboard .sd-video-nav .sd-dashboard-topbar{height:auto!important;min-height:76px;}
+.sd-video-dashboard > .vc-v1951{flex:0 0 auto;width:100%!important;min-width:0;max-width:100%;}

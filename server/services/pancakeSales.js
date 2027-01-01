@@ -25,7 +25,18 @@ function monthRange(month, now = new Date()) {
   return { first, last, today, end: last < today ? last : today };
 }
 
-async function requestPancake(path, params = [], allowMissingSuccess = false, timeoutMs = 20000) {
+// Preserve exact Facebook IDs even when Pancake serializes them as JSON numbers.
+// Tokenize JSON keys/strings rather than modifying arbitrary text or money fields.
+function parseCampaignJson(raw) {
+  const keys = new Set(['id','ad_id','campaign_id','ad_campaign_id','ad_set_id','account_id','Ads.ad_campaign_id','Ads.ad_id','Ads.ad_set_id','Order.ad_id','Order.ad_account_id']);
+  const normalized = raw.replace(/"(?:\\.|[^"\\])*"(?:\s*:\s*\d{16,}(?=\s*[,}]))?/g, token => {
+    const m = /^("(?:\\.|[^"\\])*")(\s*:\s*)(\d{16,})$/.exec(token);
+    return m && keys.has(JSON.parse(m[1])) ? m[1]+m[2]+'"'+m[3]+'"' : token;
+  });
+  return JSON.parse(normalized);
+}
+
+async function requestPancake(path, params = [], allowMissingSuccess = false, timeoutMs = 20000, preserveAdIds = false) {
   const shop = String(process.env.PANCAKE_SHOP_ID || '').trim();
   const key = String(process.env.PANCAKE_API_KEY || '').trim();
   if (!/^\d+$/.test(shop) || !key) throw new PancakeError('Backend chưa cấu hình PANCAKE_SHOP_ID hoặc PANCAKE_API_KEY.', 503);
@@ -45,7 +56,7 @@ async function requestPancake(path, params = [], allowMissingSuccess = false, ti
     throw new PancakeError(`Pancake trả lỗi HTTP ${response.status}.`);
   }
   let result;
-  try { result = await response.json(); } catch { throw new PancakeError('Pancake trả dữ liệu không phải JSON.'); }
+  try { result = preserveAdIds ? parseCampaignJson(await response.text()) : await response.json(); } catch { throw new PancakeError('Pancake trả dữ liệu không phải JSON.'); }
   if (!Array.isArray(result?.data) || (result.success !== true && !(allowMissingSuccess && result.success === undefined))) throw new PancakeError('Pancake trả dữ liệu không hợp lệ.');
   return result.data;
 }
@@ -318,4 +329,4 @@ async function getMarketingReportEmployeesForMonth(month, now = new Date()) {
 module.exports = { getMarketingReportEmployeesForMonth, PancakeError, monthRange, normalizeEmployees, normalizeEmployeeRecords, normalizeDailySales, normalizeWarehouses, getEmployees, getWarehouses, validateWarehouseId, assertWarehouse, getDailySales, getWarehouseEmployees, getWarehouseEmployeesForRange, selectWarehouseEmployees, validateRankingRange, normalizeRanking, getRanking, getWarehouseReport, getSaleReport };
 
 // V19.17: hàm truy vấn nội bộ, không phải endpoint công khai.
-Object.assign(module.exports, { requestPancakeAnalytics: requestPancake });
+Object.assign(module.exports, { requestPancakeAnalytics: requestPancake, parseCampaignJson });

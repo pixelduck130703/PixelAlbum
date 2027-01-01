@@ -1,0 +1,30 @@
+/* Same Liquid Glass surface and 48px field controls as the existing filterbar. */
+.sd-root .sd-filterbar.sd-valley-ad-settings {
+  grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,.9fr) minmax(135px,1fr);
+  align-items:end;
+  gap:12px;
+}
+.sd-root .sd-valley-ad-settings > .sd-valley-ad-save {
+  box-sizing:border-box;
+  width:100%;
+  height:var(--pxl-report-control-height,48px)!important;
+  min-height:var(--pxl-report-control-height,48px)!important;
+  max-height:var(--pxl-report-control-height,48px)!important;
+  border-radius:var(--pxl-report-control-radius,12px)!important;
+  align-self:end;
+  margin:0;
+  padding:0 8px;
+  font-size:var(--pxl-report-control-font,14px)!important;
+  font-weight:750!important;
+}
+.sd-root .sd-valley-ad-settings .sd-field > input {width:100%;min-width:0;}
+.sd-root .sd-valley-ad-settings .sd-field > input:disabled {opacity:.7;cursor:not-allowed;}
+.sd-root .sd-valley-ad-settings .sd-valley-ad-save:disabled {opacity:.65;cursor:not-allowed;}
+.sd-root .sd-valley-ad-settings > .sd-valley-ad-status {
+  grid-column:1/-1;margin:0;color:var(--sd-muted,#65748a);font-size:12px;line-height:1.4;
+}
+@media(max-width:720px){
+  .sd-root .sd-filterbar.sd-valley-ad-settings {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  .sd-root .sd-valley-ad-settings > .sd-field:first-child {grid-column:1/-1;}
+  .sd-root .sd-valley-ad-settings > .sd-valley-ad-save {grid-column:1/-1;}
+}

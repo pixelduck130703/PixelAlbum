@@ -58,3 +58,17 @@
     white-space: nowrap;
   }
 }
+
+/* V19.88: five shared tabs; keep both Marketing views accessible at narrow widths. */
+@media (min-width:741px) and (max-width:1150px) {
+  .sd-root .sd-dashboard-topbar { column-gap:10px; row-gap:10px; }
+  .sd-root .sd-dashboard-tabs { order:3; width:100%; margin-left:0; justify-content:center; }
+  .sd-root .sd-dashboard-tab { flex:1 1 0; min-width:0; padding-inline:8px; }
+}
+@media (max-width:740px) {
+  .sd-root .sd-dashboard-tabs { display:grid; grid-template-columns:minmax(0,1.16fr) minmax(0,1.45fr) minmax(0,.95fr) minmax(0,.72fr) minmax(0,1.1fr); gap:2px; box-sizing:border-box; }
+  .sd-root .sd-dashboard-tab { min-width:0; padding-inline:3px; font-size:clamp(10px,2.7vw,13px); }
+}
+@media (max-width:480px) {
+  .sd-root .sd-dashboard-tab .sd-tab-icon { display:none; }
+}

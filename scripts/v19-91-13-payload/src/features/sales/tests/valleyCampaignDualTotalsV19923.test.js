@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {campaignMetrics,campaignTotals,campaignPage,filterCampaigns,sortCampaigns,campaignExcelTotal} from '../models/valleyCampaignModel.js';
+const metrics=campaignMetrics(Array.from({length:111},(_,i)=>({id:String(i+1),accountId:i<80?'1':'2',currency:'VND',name:'HUNG '+(i<75?'VCL':'BMS'),spend:(111-i)*1000,budget:{type:'daily',amount:62000},status:i%2?'PAUSED':'ACTIVE',kind:'scale',impressions:1000,clicks:10,messages:2,comments:3,purchases:1,pancakeRevenueThb:1000,results:[]})),750,3);
+test('page and day aggregates are independent; filters update both; page changes only page total',()=>{
+ const filtered=filterCampaigns(metrics,{keywords:['HUNG','VCL']}),sorted=sortCampaigns(filtered,'cost','desc');
+ const all=campaignTotals(filtered),first=campaignPage(sorted,0,50),last=campaignPage(sorted,1,50);
+ assert.equal(filtered.length,75);assert.equal(first.rows.length,50);assert.equal(last.rows.length,25);
+ assert.equal(first.totals.budget.daily,3100000);assert.equal(last.totals.budget.daily,1550000);assert.equal(all.budget.daily,4650000);
+ assert.equal(all.cost,first.totals.cost+last.totals.cost);
+ assert.equal(all.cpds,all.cost/(75*750000));
+ assert.equal(campaignExcelTotal(all).name,'TỔNG NGÀY');
+ assert.equal(campaignExcelTotal(all).cost,all.cost);
+ const limited=filterCampaigns(metrics,{keywords:['BMS'],accountIds:['2'],status:'off'});
+ const page=campaignPage(sortCampaigns(limited,'cost'),0,50);
+ assert.deepEqual(page.totals,campaignTotals(limited));
+});
+test('two labelled totals use exactly the visible and filtered data; sticky footer group; daily budget label removed only in totals',()=>{
+ const source=fs.readFileSync(new URL('../components/ValleyCampaignDialog.jsx',import.meta.url),'utf8');
+ const css=fs.readFileSync(new URL('../components/ValleyCampaignDialog.css',import.meta.url),'utf8');
+ assert.ok(source.includes("all?'TỔNG NGÀY':'TỔNG'"));
+ assert.ok(source.includes("totalCell(totals,key,visibleRows.length)"));
+ assert.ok(source.includes("totalCell(dayTotals,key,filtered.length,'day')"));
+ assert.ok(source.includes("r.budget.type==='daily'?'Hàng ngày':'Trọn đời'"));
+ const footer=source.slice(source.indexOf('function totalCell'),source.indexOf('async function exportExcel'));
+ assert.ok(!footer.includes('Hàng ngày'));
+ assert.ok(footer.includes("'/ngày'")&&footer.includes("'/trọn đời'"));
+ assert.ok(css.includes('.vcd-table tfoot{position:sticky;bottom:0;z-index:3}'));
+ assert.ok(css.includes('.vcd-table tfoot td:first-child{position:sticky;left:0;'));
+});

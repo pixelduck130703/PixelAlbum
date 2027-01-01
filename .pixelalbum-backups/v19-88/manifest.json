@@ -1,0 +1,57 @@
+{
+  "version": "19.88",
+  "basedOn": "V19.87 (GitHub 14375a621e5ae57f9c46f91e2eca8f5207a6f33c + verified patches)",
+  "installedAt": "2026-12-31T07:46:09.249Z",
+  "entries": [
+    {
+      "path": "src/App.jsx",
+      "originalSha256": "b0f8944718408b35f47fcb909af34ab9af3e30207ef81603c2a19fb148f65fd6",
+      "installedSha256": "b1442c447b81b2446a06359321a2bd7a611aaf5027e49ab04c8fe72dd3f3c842"
+    },
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "originalSha256": "26d3f76320bbaf848f698403cb92dad098b746390c2ef6c8c58da2716851ca80",
+      "installedSha256": "105008511c8c4a1201da3c96fe4b04e6306069ee8d5c7abad91e0244c146c468"
+    },
+    {
+      "path": "src/features/dashboard-shared/DashboardHeader.jsx",
+      "originalSha256": "b9b19417c4d2e63f163e5e862fbb40b8c13554179b50e328887280633a0064dd",
+      "installedSha256": "9316d44b1d0aae9ca958c4b76aa5f2c04980953c248aa979318e024c43d9ad0b"
+    },
+    {
+      "path": "src/features/dashboard-shared/DashboardHeader.css",
+      "originalSha256": "4797abc330344a7f9b36a84275677b87f1da3b61f2c0ace50f140c17ae7f2097",
+      "installedSha256": "0e85813d16c888de54cde80ba7a7c08ccc3df425e39a431e4d20e66474e49241"
+    },
+    {
+      "path": "src/features/dashboard-shared/DashboardSystem.jsx",
+      "originalSha256": "21901c4e5d92b15798b77214654bf1d00afef2e6a4d92f30fc747fef2662f29a",
+      "installedSha256": "21b6eb3c7b9aad2ebae29b72c7f0b123c9011c3e890d6aedb2a898c6fe435ebd"
+    },
+    {
+      "path": "src/features/dashboard-shared/systemScope.js",
+      "originalSha256": "1433d231e4095f333ab0e5bd23710a59ffda2f6e0bd8e019524136a280b96de4",
+      "installedSha256": "ef8e6ac8bf8f04e6952ed720bd4e19623faf91307de5be70d0da5acb9b0d5971"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "originalSha256": "9e9b43423eb2293e1ba2e17a9a10a17c5992069eb633ac43645bd2deea0ecf7d",
+      "installedSha256": "fc5f7cc11718593c7b166b90a94cc12c446d0d21ae7df1ffe9c4b2e0dd1bd9e6"
+    },
+    {
+      "path": "src/features/goals/GoalsDashboard.jsx",
+      "originalSha256": "3f67b7393a22111f58b753c88586c3fcbdf2d86cd84c5902a3dcfdd8e1d83d9c",
+      "installedSha256": "56164346a6d2c1b22825221bd7467dfab24bd6fb9c58af986dde17f9ceb8702a"
+    },
+    {
+      "path": "src/features/sales/components/EmployeeTargetManager.jsx",
+      "originalSha256": "138c18df05325b64a6d1644f9040faef8f6e84fbea781023706fa4040a6ba488",
+      "installedSha256": "a5cb3f9fedbb61fc5b0253f6ec1be1af54b6b470784bc3aee39521f1ed81e898"
+    },
+    {
+      "path": "src/features/sales/tests/mktValleyV1988.test.js",
+      "originalSha256": null,
+      "installedSha256": "7f95eb5f748d08dd3fc8290aca1581dd1607e7604f3af723dcd06c374fd1919d"
+    }
+  ]
+}

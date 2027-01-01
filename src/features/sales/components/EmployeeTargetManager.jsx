@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import EmployeeSearch from './EmployeeSearch';
 import DashboardSystemFilter from '../../dashboard-shared/DashboardSystem';
+import { VALLEY_SCOPE } from '../../dashboard-shared/systemScope.js';
 import EmployeeAvatar from './EmployeeAvatar';
 import { DEFAULT_EMPLOYEE_ID, employeeTargetKey, getEmployeeTarget, normalizeEmployeeSearch, parseTargetDraft } from '../models/salesDashboardModel';
 import { SALES_FILTER_KEYS, readTargetFilter, saveSalesFilters } from '../utils/salesFilterStorage';
@@ -12,8 +13,9 @@ const format = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 const rateFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 
 export default function EmployeeTargetManager({ employees, searchEmployees = employees, month, onMonthChange, warehouseId, warehouseOptions, onWarehouseChange, targets, legacyTargets, error, offline = false, canEdit, onSave, rate, team = 'marketing', system = 'all', onSystemChange }) {
-  const targetFiltersKey = team === 'sale' ? 'pixelalbum-sale-target-filters-v1' : SALES_FILTER_KEYS.targets;
-  const [query, setQuery] = useState(() => readTargetFilter(team === 'sale' ? {getItem: () => localStorage.getItem('pixelalbum-sale-target-filters-v1')} : undefined));
+  const valleyOnly = system === VALLEY_SCOPE;
+  const targetFiltersKey = valleyOnly ? 'pixelalbum-mkt-valley-target-filters-v1' : team === 'sale' ? 'pixelalbum-sale-target-filters-v1' : SALES_FILTER_KEYS.targets;
+  const [query, setQuery] = useState(() => readTargetFilter(valleyOnly || team === 'sale' ? {getItem: () => localStorage.getItem(targetFiltersKey)} : undefined));
   const [drafts, setDrafts] = useState({});
   const [notice, setNotice] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -60,7 +62,7 @@ export default function EmployeeTargetManager({ employees, searchEmployees = emp
     <div className={`sd-target-toolbar${onSystemChange ? ' sd-local-system-filters' : ''}`}>
       {onSystemChange && <DashboardSystemFilter system={system} onChange={onSystemChange} ariaLabel="Hệ thống mục tiêu nhân viên"/>}
       <label className="sd-field"><span>THÁNG NHẬP MỤC TIÊU</span><input type="month" value={month} onChange={(event) => event.target.value && onMonthChange(event.target.value)}/></label>
-      <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={onWarehouseChange} label="LỌC NHÂN VIÊN THEO CƠ SỞ" noun="cơ sở" emptyLabel="Tất cả các cơ sở" disabled={saving}/>
+      <EmployeeSearch employees={warehouseOptions} value={warehouseId} onChange={onWarehouseChange} label="LỌC NHÂN VIÊN THEO CƠ SỞ" noun="cơ sở" emptyLabel={valleyOnly ? "VALLEY" : "Tất cả các cơ sở"} disabled={valleyOnly || saving}/>
       <label className="sd-field"><span>TÌM NHÂN VIÊN</span><input type="search" placeholder="Nhập tên nhân viên..." value={query} onChange={(event) => setQuery(event.target.value)}/></label>
     </div>
     {error && (offline ? <TargetOfflineNotice cached={targets !== null}/> : <p className="sd-target-notice sd-target-error" role="alert">{error}{targets ? ' · Đang hiển thị mục tiêu đã tải trước đó.' : ''}</p>)}

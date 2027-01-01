@@ -1,0 +1,37 @@
+{
+  "version": "19.91.7",
+  "basedOn": "V19.91.6 verified source",
+  "installedAt": "2027-01-01T02:07:04.555Z",
+  "entries": [
+    {
+      "path": "src/features/sales/components/ValleyCampaignDialog.jsx",
+      "originalSha256": "70d6867d2b86c4b74562042182785bfb4a73bc25839609017be44dd0566bcbcb",
+      "installedSha256": "ac4020b1159b2af6a4352560e7023e81e688c5b7cac5871bde25696baf6b8ec0"
+    },
+    {
+      "path": "src/features/sales/components/ValleyCampaignDialog.css",
+      "originalSha256": "04835fa3b3c04a13cf41515b11f523ad9292a9cb08d91c903058006e2e82d4e8",
+      "installedSha256": "e7f9f2b284e00cc3fb3f0a7693698bf66f736e3f3f14f24080b7cf0b1bb79d22"
+    },
+    {
+      "path": "src/features/sales/models/valleyCampaignDates.js",
+      "originalSha256": "e7cca1a2edfb5fd979aa556eae4e6f2e9b4edb47453296ec2a06745c9c6aeec9",
+      "installedSha256": "bf886293d50c2b58b3b298777560183a83a361bac27663261e94420b5bd919f1"
+    },
+    {
+      "path": "src/features/sales/models/valleyCampaignModel.js",
+      "originalSha256": "63060efdf596170840aa71ed81b78ffd15a76d31ce558febc73ae91c7f11321c",
+      "installedSha256": "3f782da08a491cf9cacb71020a06f80129886024c6506f685c6e903ad74a2363"
+    },
+    {
+      "path": "src/features/sales/tests/valleyCampaignColumnsV19917.test.js",
+      "originalSha256": null,
+      "installedSha256": "63055337cf432950b69263733087d4144e531b0456d6a8a376c404d7135fb9ac"
+    },
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "originalSha256": "087ad43aaaf13247c5280a9f5f54372692b7cbac1294376899205e60b6e24a2a",
+      "installedSha256": "353d9869ca6238062d8a4debfb5791290f4ae26ee4cddb7503929ba5b54eaa4c"
+    }
+  ]
+}

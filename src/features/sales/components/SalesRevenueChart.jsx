@@ -1,5 +1,6 @@
 import AnimatedNumber from '../../dashboard-shared/AnimatedNumber';
 import { formatChartRevenue } from '../models/salesDashboardModel';
+import { valleyRatioTone } from '../models/valleyAdCostModel';
 import { salesChartHeightPercent } from '../models/salesChartGuides';
 
 const shortWeekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
@@ -25,9 +26,11 @@ function chartGridStyle(weeks) {
   };
 }
 
-export default function SalesRevenueChart({ weekGroups, chartGuides, chartRef, chartVisible, futureForecastDays, canOpenOrders, openDayOrders, rankLabel, weeklyRankLabel, weeklyThb, today }) {
+export default function SalesRevenueChart({ weekGroups, chartGuides, chartRef, chartVisible, futureForecastDays, canOpenOrders, openDayOrders, rankLabel, weeklyRankLabel, weeklyThb, today, valleyOnly=false, adCosts }) {
   const chartHeight = value => salesChartHeightPercent(value, chartGuides.scale);
   const gridStyle = chartGridStyle(weekGroups);
+  const ratioFor = date => adCosts?.days?.get(date)?.ratio;
+  const ratioText = date => Number.isFinite(ratioFor(date)) ? (ratioFor(date)*100).toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2})+'%' : '—';
   return (
     <section className="sd-panel sd-chart-panel" id="sd-chart">
         <div className="sd-section-heading"><div><h2>Biểu đồ doanh số</h2><p className="sd-detail-hint">Nhấn vào <strong>cột</strong> để xem chi tiết đơn hàng theo ngày.</p></div><span className="sd-chart-unit">฿</span></div>
@@ -38,7 +41,7 @@ export default function SalesRevenueChart({ weekGroups, chartGuides, chartRef, c
         </div>
         <p className="sd-mobile-only sd-mobile-chart-hint">Vuốt ngang để xem đủ các ngày trong tháng →</p>
         <div className="sd-chart-scroller" tabIndex={0} role="region" aria-label="Biểu đồ doanh số theo ngày">
-          <div ref={chartRef} className={`sd-chart sd-chart-with-weeks${chartVisible ? ' sd-countup-chart-visible' : ''}`} style={gridStyle} aria-label="Biểu đồ doanh số theo ngày: tổng doanh số cả tuần (thứ Hai–Chủ Nhật) và hạng từng tuần; số đơn và xếp hạng hiển thị khi cột đủ cao">
+          <div ref={chartRef} className={`sd-chart sd-chart-with-weeks${valleyOnly ? ' sd-valley-chart' : ''}${chartVisible ? ' sd-countup-chart-visible' : ''}`} style={gridStyle} aria-label={valleyOnly?"Biểu đồ doanh số theo ngày, tổng tuần và tỷ lệ CP/DS":"Biểu đồ doanh số theo ngày: tổng doanh số cả tuần (thứ Hai–Chủ Nhật) và hạng từng tuần; số đơn và xếp hạng hiển thị khi cột đủ cao"}>
             {weekGroups.map((week, weekIndex) => {
               const totalThb = weeklyThb(week);
               const hasForecast = week.hasForecast;
@@ -51,18 +54,18 @@ export default function SalesRevenueChart({ weekGroups, chartGuides, chartRef, c
                     <span className={`sd-chart-week-name${hasForecast ? ' sd-chart-week-has-forecast' : ''}`}>Tuần {weekIndex + 1}{hasForecast && <span className="sd-chart-week-forecast"> · Dự kiến</span>}</span>
                     <strong>{thb(totalThb)}</strong>
                   </div>
-                  <span className="sd-chart-week-rank" aria-label={`Hạng tuần: ${weeklyRank}`}
-                    title="Hạng tuần theo doanh số gốc Pancake (thứ Hai–Chủ Nhật), không tính chỉnh tạm hoặc dự kiến">{weeklyRank}</span>
+                  {!valleyOnly && <span className="sd-chart-week-rank" aria-label={`Hạng tuần: ${weeklyRank}`}
+                    title="Hạng tuần theo doanh số gốc Pancake (thứ Hai–Chủ Nhật), không tính chỉnh tạm hoặc dự kiến">{weeklyRank}</span>}
                 </div>
               </div>;
             })}
             {weekGroups.flatMap((week, weekIndex) => week.rows.map((r, dayIndex) => (
               <button type="button" key={r.date} onClick={() => openDayOrders(r.date)} disabled={!canOpenOrders}
-                aria-label={`Xem đơn hàng ngày ${r.date}, ${thb(r.revenueThb)}, Số đơn: ${number(r.orders)}, Hạng: ${rankLabel(r.date)}${r.temporaryForecast ? ', dự kiến' : ''}`}
+                aria-label={`Xem đơn hàng ngày ${r.date}, ${thb(r.revenueThb)}, Số đơn: ${number(r.orders)}, Hạng: ${rankLabel(r.date)}${valleyOnly ? ' · CP/DS: '+ratioText(r.date) : ''}${r.temporaryForecast ? ', dự kiến' : ''}`}
                 data-week-number={weekIndex + 1}
                 className={`sd-bar-col ${dayIndex === 0 && weekIndex > 0 ? 'sd-bar-col-week-start' : ''}`}
                 style={{ gridColumn: r.day, '--sd-chart-week-color': WEEK_CHART_COLORS[weekIndex % WEEK_CHART_COLORS.length] }}
-                title={`Tuần ${weekIndex + 1} · ${r.date} (${shortWeekdays[r.weekday]}): ${thb(r.revenueThb)} · Số đơn: ${number(r.orders)} · Hạng: ${rankLabel(r.date)}${r.temporaryForecast ? ' · Dự kiến' : ''}`}>
+                title={`Tuần ${weekIndex + 1} · ${r.date} (${shortWeekdays[r.weekday]}): ${thb(r.revenueThb)} · Số đơn: ${number(r.orders)} · Hạng: ${rankLabel(r.date)}${valleyOnly ? ' · CP/DS: '+ratioText(r.date) : ''}${r.temporaryForecast ? ' · Dự kiến' : ''}`}>
                 <div className="sd-bar-space">
                   <div className={`sd-bar ${r.date === today ? 'sd-bar-current' : ''} ${r.temporaryForecast ? 'sd-bar-forecast' : ''}`}
                     style={{ '--sd-chart-week-color': WEEK_CHART_COLORS[weekIndex % WEEK_CHART_COLORS.length], '--sd-column-order': r.day - 1, height: `${r.recorded && r.revenueThb > 0 ? chartHeight(r.revenueThb) : 0}%` }}>
@@ -74,6 +77,7 @@ export default function SalesRevenueChart({ weekGroups, chartGuides, chartRef, c
                   </div>
                 </div>
                 <small className="sd-chart-day"><span className="sd-chart-day-number">{r.day}</span><span className="sd-chart-weekday">{shortWeekdays[r.weekday]}</span></small>
+                {valleyOnly && <span className={'sd-valley-chart-ratio sd-valley-tone-'+valleyRatioTone(ratioFor(r.date))} title={'CP/DS: '+ratioText(r.date)}><span className="sd-valley-chart-ratio-full">{ratioText(r.date)}</span><span className="sd-valley-chart-ratio-short" aria-hidden="true">{Number.isFinite(ratioFor(r.date))?Math.floor(Math.round(ratioFor(r.date)*10000)/100)+'%':'—'}</span></span>}
               </button>
             )))}
             <div className="sd-chart-reference-overlay" aria-hidden="true">

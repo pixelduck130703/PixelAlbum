@@ -2,7 +2,7 @@ import { TARGET_SYNC_PENDING, isTargetDbUnavailable } from '../sales/models/targ
 import { startVisibleRefresh } from '../dashboard-shared/visibleRefresh';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import {resolveSystemWarehouseIds,systemWarehouseOptions,systemWarehouseChoice} from '../dashboard-shared/systemScope.js';
+import {resolveSystemWarehouseIds,systemWarehouseOptions,systemWarehouseChoice,VALLEY_SCOPE} from '../dashboard-shared/systemScope.js';
 import DashboardHeader from '../dashboard-shared/DashboardHeader';
 import EmployeeTargetManager from '../sales/components/EmployeeTargetManager';
 import SaleTargetManager from '../sale/SaleTargetManager';
@@ -25,13 +25,14 @@ function readRateMode() {
 
 // Marketing dùng API /sales/targets, tách hẳn mục tiêu Sale.
 function MarketingGoals({ month, onMonthChange, rate, refresh, system, onSystemChange }) {
+  const valleyOnly=system===VALLEY_SCOPE;
   const [warehouses, setWarehouses] = useState([]);
   const [warehouseError, setWarehouseError] = useState('');
   const [warehouseChoice, setWarehouseChoice] = useState('');
   const [warehousesLoaded,setWarehousesLoaded]=useState(false);
   const systemIds=useMemo(()=>resolveSystemWarehouseIds(warehouses,system),[warehouses,system]);
-  const warehouseOptions=useMemo(()=>[{id:'',name:'Tất cả các cơ sở'},...systemWarehouseOptions(warehouses,system)],[warehouses,system]);
-  const warehouseId=!warehousesLoaded||systemIds===null?null:systemWarehouseChoice(warehouseChoice,warehouseOptions);
+  const warehouseOptions=useMemo(()=>valleyOnly?systemWarehouseOptions(warehouses,system):[{id:'',name:'Tất cả các cơ sở'},...systemWarehouseOptions(warehouses,system)],[warehouses,system,valleyOnly]);
+  const warehouseId=!warehousesLoaded||systemIds===null?null:valleyOnly?systemIds[0]:systemWarehouseChoice(warehouseChoice,warehouseOptions);
   const employeeWarehouseScope=warehouseId||systemIds||'';
   const [employeeState, setEmployeeState] = useState({ key: '', items: [], error: '' });
   const [targetRetry, setTargetRetry] = useState(0);
@@ -110,7 +111,8 @@ export default function GoalsDashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
   const team = searchParams.get('team') === 'sale' ? 'sale' : 'marketing';
   const [systemByTeam,setSystemByTeam] = useState({marketing:'all',sale:'all'});
-  const system = systemByTeam[team];
+  const valleyOnly = team === 'marketing' && searchParams.get('scope') === 'valley';
+  const system = valleyOnly ? VALLEY_SCOPE : systemByTeam[team];
   const changeSystem = (value) => setSystemByTeam(previous => ({ ...previous, [team]: value }));
   const requestedMonth = searchParams.get('goalMonth');
   const [month, setMonth] = useState(() => MONTH_RE.test(requestedMonth || '') ? requestedMonth : today.slice(0, 7));
@@ -137,6 +139,7 @@ export default function GoalsDashboard() {
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
       next.set('team', value);
+      if (value !== 'marketing') next.delete('scope');
       next.set('goalMonth', month);
       return next;
     });
@@ -161,7 +164,7 @@ export default function GoalsDashboard() {
     <DashboardHeader active="targets" />
     <div className="sd-shell">
       <div className="sd-heading">
-        <div><div className="sd-overline">MỤC TIÊU DOANH SỐ</div><h1>Quản lý mục tiêu nhân viên</h1></div>
+        <div><div className="sd-overline">MỤC TIÊU DOANH SỐ</div><h1>{valleyOnly ? 'Quản lý mục tiêu MKT VALLEY' : 'Quản lý mục tiêu nhân viên'}</h1></div>
         <button type="button" className="sd-primary" onClick={() => setRefresh((n) => n + 1)}>↻ Đồng bộ mục tiêu</button>
       </div>
       <div className="sd-goals-team-tabs" role="group" aria-label="Chọn đội quản lý mục tiêu">
@@ -179,7 +182,7 @@ export default function GoalsDashboard() {
           ? 'Không lấy được tỷ giá trực tuyến; đang tạm quy đổi 750 VND/THB.'
           : ``}</p>
       </div>
-      {system!=='all' && <p className="sd-filter-note">Mục tiêu tháng vẫn lưu một lần cho mỗi nhân viên; lọc theo hệ thống {system} không chia hoặc nhân đôi mục tiêu.</p>}
+      {system!=='all' && <p className="sd-filter-note">Mục tiêu tháng vẫn lưu một lần cho mỗi nhân viên; lọc theo {valleyOnly ? 'cơ sở VALLEY' : 'hệ thống '+system} không chia hoặc nhân đôi mục tiêu.</p>}
       {team === 'marketing'
         ? <MarketingGoals key={'marketing:'+system} system={system} onSystemChange={changeSystem} month={month} onMonthChange={changeMonth} rate={rate} refresh={refresh}/>
         : <SaleTargetManager key={'sale:'+system} system={system} onSystemChange={changeSystem} month={month} onMonthChange={changeMonth} rate={rate} refresh={refresh}/>}

@@ -1,0 +1,42 @@
+{
+  "version": "19.91.4",
+  "basedOn": "V19.91.3 verified source",
+  "installedAt": "2026-12-31T18:26:15.655Z",
+  "entries": [
+    {
+      "path": "src/App.jsx",
+      "originalSha256": "b1442c447b81b2446a06359321a2bd7a611aaf5027e49ab04c8fe72dd3f3c842",
+      "installedSha256": "e0f083e523e1aceb16e271221501453cdeb690ee04c3616b5a906d4c77dc0d33"
+    },
+    {
+      "path": "src/features/dashboard-shared/DashboardHeader.jsx",
+      "originalSha256": "9316d44b1d0aae9ca958c4b76aa5f2c04980953c248aa979318e024c43d9ad0b",
+      "installedSha256": "6618263e5ae91a6cc6f2140463b59806d0ca5875c3de15b92a35f4d3c665bada"
+    },
+    {
+      "path": "src/features/dashboard-shared/VideoDashboard.jsx",
+      "originalSha256": null,
+      "installedSha256": "d5e03cb2a00b463613d3aeabf664aa3bc4d66e383c1fa610eecffcd7f9c06adf"
+    },
+    {
+      "path": "src/features/dashboard-shared/VideoDashboard.css",
+      "originalSha256": null,
+      "installedSha256": "1b324dedf67d2e7955dfd4faeaa1d933b2aaaf9fcf393c0842a8cbcd3d4d8d35"
+    },
+    {
+      "path": "src/features/sales/components/SalesRevenueChart.jsx",
+      "originalSha256": "2790dd7008682ec0eaa8788242e9763e42acbb6f1358c211e3e5646f56310b61",
+      "installedSha256": "2221156a4e24721114b1dc97b27d5347d72af14f26434f5803daac0af491e8c4"
+    },
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "originalSha256": "ff47a1238e92afa99141a7741271da5f95c099082b6f98d4542b44c597ec342a",
+      "installedSha256": "c3568271571ccf3045204a0c42f481513469d72a2534c5bbcb7a21d9ff8203c5"
+    },
+    {
+      "path": "src/features/sales/tests/videoDashboardV19914.test.js",
+      "originalSha256": null,
+      "installedSha256": "4ce5abf4f5f1d526920505dc0508300dfed0da1cf76d31e09c1424b2253e6cac"
+    }
+  ]
+}

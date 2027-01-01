@@ -1,0 +1,92 @@
+{
+  "version": "19.91",
+  "basedOn": "V19.90.2 verified source",
+  "installedAt": "2026-12-31T17:35:59.849Z",
+  "entries": [
+    {
+      "path": "server/routes/sales.js",
+      "originalSha256": "9eaee6f1261583c1ad69eb578f6f365f37839c7697eefe8fd0d03a6475ca5fc3",
+      "installedSha256": "601e271337229a5b0ec1849a37e238ec1e9e1a0bb016f980f818195c6abc34de"
+    },
+    {
+      "path": "server/routes/valleyAdConnection.js",
+      "originalSha256": null,
+      "installedSha256": "5f743e68c585e723a4d2ed73dbaf17c0dffdb83ec46663a7336fce34ec4a4a59"
+    },
+    {
+      "path": "server/routes/valleyAdReport.js",
+      "originalSha256": "7803bd4704073395cb4edbd26b12cfbce6ce83bf2c0daebe5fe86ac1121ac96b",
+      "installedSha256": "72329b3cf2cb81900f65bcc4a24b25f9489a3c42eb17c1a690491f1d6895a9dc"
+    },
+    {
+      "path": "server/services/valleyAdConnection.js",
+      "originalSha256": null,
+      "installedSha256": "10ebbc5e68df730eba2ec9879d36ae008d7af3bd55214e189362b74862cdb366"
+    },
+    {
+      "path": "server/services/valleyAdReport.js",
+      "originalSha256": "ed45f6085d22cd5f7d7428ff3ff7d79dfc105a2f24cb840cf32d28af987c4cc7",
+      "installedSha256": "f9a9f7bf495176da100fc80f22852c9a39b5f7785f3ffe266bcebe3bae621c4d"
+    },
+    {
+      "path": "server/tests/valleyAdConnectionV1991.test.js",
+      "originalSha256": null,
+      "installedSha256": "50146e6cdf6f1588f25c86c6b4b3647e09bb137b6b8aa16cc79513a625e4c877"
+    },
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "originalSha256": "6a2e00d252f41ae5976701135f32a2f72fbd6f5df42a2ce0a63e06a122993f71",
+      "installedSha256": "eaf0f46a903ae4f8ff3378d813c4c12297650610a994b03e9f26862f59ac025c"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "originalSha256": "f046a419421653dd0d166042008772922912e36a0af52c84ec67ff12b65c9fbe",
+      "installedSha256": "eb42df74929c5fd4268200926dc927b8586a65eae22d0ca08fd8df3024e48d67"
+    },
+    {
+      "path": "src/features/sales/components/SalesRevenueChart.jsx",
+      "originalSha256": "89cdc9d6eb98d5f87c7dcb6285cb6aa79ce2109bc50afa5f894d9a1594015af9",
+      "installedSha256": "2790dd7008682ec0eaa8788242e9763e42acbb6f1358c211e3e5646f56310b61"
+    },
+    {
+      "path": "src/features/sales/components/ValleyAdConnection.css",
+      "originalSha256": null,
+      "installedSha256": "9c257de7cc5524cfac7f9f62969ef406d7773aded0726ad69da572955d6f747c"
+    },
+    {
+      "path": "src/features/sales/components/ValleyAdConnection.jsx",
+      "originalSha256": null,
+      "installedSha256": "caebb5e5222dc62704ee7459524313fcff808e6c7ca6ebcebc8a7fc8b4d45531"
+    },
+    {
+      "path": "src/features/sales/components/ValleyAdCost.css",
+      "originalSha256": "016081960e359dcbb8e8096269bfda52179dc5ff5fd384f3dbf77e715be8081c",
+      "installedSha256": "17e8a7ced71fcd5b4ff77a5e95745dee199aa03e30930926e26a961f8598bde4"
+    },
+    {
+      "path": "src/features/sales/components/ValleyAdCost.jsx",
+      "originalSha256": "610a47122b5c2ee24e9960712f813f7dc8fff44ca8850b29479726e0db415f68",
+      "installedSha256": "9c04722e7374ec6a6b319ed246503380d34e236eced82ea314d80416c101a545"
+    },
+    {
+      "path": "src/features/sales/hooks/useValleyAdReport.js",
+      "originalSha256": "d1a06c6ceb4748d0ffb1321156033d3e7262de7a10924b5d49d1d3afa8e28e3d",
+      "installedSha256": "d430dbde16de6032107c18d2b14d57a1e4a2711499677a28061c990dbc8730fc"
+    },
+    {
+      "path": "src/features/sales/models/valleyAdConnectionModel.js",
+      "originalSha256": null,
+      "installedSha256": "90838a71255db08af446ed271cbc03db9d4e242fa1f80da2d4c9dae2c586de35"
+    },
+    {
+      "path": "src/features/sales/tests/mktValleyV1988.test.js",
+      "originalSha256": "7f95eb5f748d08dd3fc8290aca1581dd1607e7604f3af723dcd06c374fd1919d",
+      "installedSha256": "730d2c68456351c0e0c7d76d9266cbad388488e4f51ae5a0b4bab0c2524f0d32"
+    },
+    {
+      "path": "src/features/sales/tests/valleyAdConnectionV1991.test.js",
+      "originalSha256": null,
+      "installedSha256": "03f7702d7d075ef1f43d9e38bbb9ecbc8f976493dabb7cb6fa7b1a619d462aca"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "version": "19.91.4",
+  "basedOn": "V19.91.3 verified source",
+  "entries": [
+    {
+      "path": "src/App.jsx",
+      "beforeSha256": [
+        "e8b6d007fd5c5d837ad9a3e0dbbede38a8bf3ef97fda378e462e1921dc169968"
+      ],
+      "afterSha256": "d20329a85608153b295da95555b388647ed7822f2150772b6624122142785072"
+    },
+    {
+      "path": "src/features/dashboard-shared/DashboardHeader.jsx",
+      "beforeSha256": [
+        "35b5b63a00c4192af9013e5df3eeab7c40f78d7201ea3718b70e400dce54c037"
+      ],
+      "afterSha256": "4a7ee8b5c28ec965ecbac28a7884dca351131a44826bf861c1bb931cd87d402b"
+    },
+    {
+      "path": "src/features/dashboard-shared/VideoDashboard.jsx",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "d5e03cb2a00b463613d3aeabf664aa3bc4d66e383c1fa610eecffcd7f9c06adf"
+    },
+    {
+      "path": "src/features/dashboard-shared/VideoDashboard.css",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "d09b3d0aa771d20648674fda7737fc019de09037e523848732babe1cbb0f54d6"
+    },
+    {
+      "path": "src/pages/VideoCreator.jsx",
+      "beforeSha256": [
+        "e6341756003ea4764326ba8ca37d6013fcadc2fbf1e50dacb707cc9162af2892"
+      ],
+      "afterSha256": "dcc4e1d06372ed3bb41f63f293e507c289e22f16c3cb9e679190ebe6e4ba3daf"
+    },
+    {
+      "path": "src/features/sales/components/SalesRevenueChart.jsx",
+      "beforeSha256": [
+        "2790dd7008682ec0eaa8788242e9763e42acbb6f1358c211e3e5646f56310b61"
+      ],
+      "afterSha256": "2221156a4e24721114b1dc97b27d5347d72af14f26434f5803daac0af491e8c4"
+    },
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "beforeSha256": [
+        "ff47a1238e92afa99141a7741271da5f95c099082b6f98d4542b44c597ec342a"
+      ],
+      "afterSha256": "c3568271571ccf3045204a0c42f481513469d72a2534c5bbcb7a21d9ff8203c5"
+    },
+    {
+      "path": "src/features/sales/tests/videoDashboardV19914.test.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "4ce5abf4f5f1d526920505dc0508300dfed0da1cf76d31e09c1424b2253e6cac"
+    }
+  ]
+}
