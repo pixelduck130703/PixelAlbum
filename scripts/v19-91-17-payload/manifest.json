@@ -1,0 +1,62 @@
+{
+  "version": "19.91.17",
+  "basedOn": "V19.91.16 verified source",
+  "entries": [
+    {
+      "path": "src/features/sales/models/valleyAdCostModel.js",
+      "beforeSha256": [
+        "c2bd63879afb4c620d7ae1129fd3ef75a26dd47853a4469def400da433351542"
+      ],
+      "afterSha256": "e4470f88574faef64eae5fb922fbb4b4840821531492e833a8ce7c4548373f51"
+    },
+    {
+      "path": "src/features/sales/components/ValleyAdCost.jsx",
+      "beforeSha256": [
+        "ad4eb792dcc3b0d0dec35686b86de56af149c99cc9dae83055ea5fec221eb0e3"
+      ],
+      "afterSha256": "85bef960b4919dcc8eae2995e2f7a80fa6a7ed2151617c9ac454f9454efab2ba"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "beforeSha256": [
+        "a4c708a7f5c105eb830fd93ac3ba8e3eecebfb28f2dac5602fe4908f3f4007fa"
+      ],
+      "afterSha256": "bf9718fbfa811deebe87d065ddc721a1789a4d986506535d723ed265b105c78b"
+    },
+    {
+      "path": "src/features/sales/V19_28_Compact_Weekly.css",
+      "beforeSha256": [
+        "c7b82e5bd6f973e234f2f6b1f2fee0f20600bd62b96372b473e8bf833a850c44"
+      ],
+      "afterSha256": "9d071c338da1ccfe5633f0b7aed6652fb5d72354eda01974f101cd4d35c5e3cd"
+    },
+    {
+      "path": "src/features/sales/tests/valleyAdCostV1990.test.js",
+      "beforeSha256": [
+        "e005be24d6d90eda9b3349b39bc19369a4d20bb93a0fd04aeeddd91e8f3a0ec3"
+      ],
+      "afterSha256": "d2d410b4c33cfc90140ad5a20c2b5a23eb1a8d2de062934cb72facfa9f6c2451"
+    },
+    {
+      "path": "src/features/sales/tests/valleyDailyDataV19926.test.js",
+      "beforeSha256": [
+        "efa8772e3a136a095682a45ac44e5074434dc284ef89acade87a86e6976405f8"
+      ],
+      "afterSha256": "c11383f543dc4db39f24add4146931306c3ab06eb3e43cf1d8aef60f08e8f3cc"
+    },
+    {
+      "path": "src/features/sales/tests/valleyDailyOrderV19927.test.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "81ac945cd8ed21064bb5ab229c85858cf625c923a91369a284888e9c40e9039e"
+    },
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "beforeSha256": [
+        "b2c2a0202f1619aa8755d8a58a17291143c9b18aac54df680b71c08157b2eb83"
+      ],
+      "afterSha256": "f8783c6dccaaf080693ecae1515901f9cf898fc85b39e7c5e3da5caea1e108b0"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 // All ad costs are built from verified daily spend in account currency.
 // Current configured fee and chosen THB/VND rate are applied to all report days.
 const fields=['testVnd','testThb','scaleVnd','scaleThb'];
+const validData=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER;
 export function validateValleyAdReport(data,employeeId,month,today){
   if(data?.success!==true||data.employeeId!==employeeId||data.month!==month||typeof data.configured!=='boolean')throw new Error('Báo cáo Facebook chưa hợp lệ.');
   if(!data.configured)return data;
@@ -10,7 +11,7 @@ export function validateValleyAdReport(data,employeeId,month,today){
     !Number.isFinite(data.feePercent)||data.feePercent<0||data.feePercent>100||!Array.isArray(data.days))throw new Error('Báo cáo Facebook chưa đầy đủ.');
   const dates=[];
   for(let t=Date.parse(start+'T00:00:00Z'),lastTime=Date.parse(end+'T00:00:00Z');t<=lastTime;t+=86400000)dates.push(new Date(t).toISOString().slice(0,10));
-  if(data.days.length!==dates.length||data.days.some((d,i)=>d.date!==dates[i]||fields.some(k=>typeof d[k]!=='number'||!Number.isFinite(d[k])||d[k]<0)))throw new Error('Dữ liệu chi phí Facebook thiếu ngày hoặc sai định dạng.');
+  if(data.days.length!==dates.length||data.days.some((d,i)=>d.date!==dates[i]||fields.some(k=>typeof d[k]!=='number'||!Number.isFinite(d[k])||d[k]<0)||(d.data!=null&&!validData(d.data))))throw new Error('Dữ liệu chi phí Facebook thiếu ngày hoặc sai định dạng.');
   return data;
 }
 const ratio=(cost,revenue)=>Number.isFinite(revenue)&&revenue>0?cost/revenue:null;
@@ -24,7 +25,7 @@ export function valleyRatioTone(value){
 export function calculateValleyAdCosts(report,rate,originalRows,hasRevenue){
   if(!report?.configured||!Number.isFinite(rate)||rate<=0)return null;
   const original=new Map(originalRows.map(r=>[r.date,r]));
-  const totals={base:0,fee:0,total:0,test:0,scale:0,ratio:null};
+  const totals={base:0,fee:0,total:0,test:0,scale:0,ratio:null,data:0};
   const days=new Map();
   let revenue=0,revenueDays=0;
   for(const d of report.days){
@@ -39,11 +40,19 @@ export function calculateValleyAdCosts(report,rate,originalRows,hasRevenue){
     const row=original.get(d.date);
     const recorded=hasRevenue&&row?.recorded&&Number.isFinite(row.revenueThb);
     if(recorded){revenue+=row.revenueThb*rate;revenueDays++;}
-    const item={base,fee,total,test,scale,ratio:recorded?ratio(total,row.revenueThb*rate):null};
+    const item={base,fee,total,test,scale,ratio:recorded?ratio(total,row.revenueThb*rate):null,data:validData(d.data)?d.data:null};
     days.set(d.date,item);
+    totals.data=totals.data===null||item.data===null||!validData(totals.data+item.data)?null:totals.data+item.data;
     for(const key of ['base','fee','total','test','scale'])totals[key]+=item[key];
   }
   if(!['base','fee','total','test','scale'].every(k=>Number.isSafeInteger(totals[k])))return null;
   totals.ratio=revenueDays?ratio(totals.total,revenue):null;
   return {days,totals,feePercent:report.feePercent,updatedAt:report.updatedAt,accountCount:report.accountCount,matchedCampaigns:report.matchedCampaigns};
+}
+
+// The first nine CSV fields follow the visible daily table. Keep the original
+// raw spend and fee fields at the end for existing reconciliation workflows.
+export const VALLEY_DAILY_CSV_HEADERS=['Ngày','CP NHÂN gồm phí (VND)','CP TEST gồm phí (VND)','CPQC gồm phí (VND)','DATA','Số đơn','Doanh số THB','Doanh số VND','CP/DS (%)','Chi phí Facebook VND','Phí quảng cáo VND'];
+export function valleyDailyCsvRow(row,ads,rate){
+  return [row.date,ads?.scale??'',ads?.test??'',ads?.total??'',ads?.data??'',row.orders??'',row.revenueThb??'',row.recorded?Math.round(row.revenueThb*rate):'',ads?.ratio==null?'':(ads.ratio*100).toFixed(2),ads?.base??'',ads?.fee??''];
 }

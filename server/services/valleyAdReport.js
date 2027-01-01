@@ -1,7 +1,7 @@
 'use strict';
 // Read-only Meta Marketing API, token kept solely in Authorization header.
 const {createDbReadCache}=require('./dbReadCache');
-const {createCampaignDetails}=require('./valleyCampaignDetails');
+const {createCampaignDetails,actionValue}=require('./valleyCampaignDetails');
 class AdsReportError extends Error {
   constructor(message,status=503,code='ADS_REPORT_UNAVAILABLE'){super(message);this.status=status;this.code=code;}
 }
@@ -99,7 +99,7 @@ function cents(value){
   if(!Number.isSafeInteger(amount))throw new AdsReportError('Chi phí Facebook vượt giới hạn an toàn.');
   return amount;
 }
-function normalizeInsights(rows,account,period){
+function normalizeInsights(rows,account,period,{actionsRequested=true}={}){
   const seen=new Set();
   return rows.map(row=>{
     if(typeof row.campaign_id!=='string'||!/^\d{1,30}$/.test(row.campaign_id)||typeof row.campaign_name!=='string'||
@@ -108,7 +108,13 @@ function normalizeInsights(rows,account,period){
     const key=row.campaign_id+':'+row.date_start;
     if(seen.has(key))throw new AdsReportError('Facebook trả dòng chi phí trùng nhau.');
     seen.add(key);
-    return {date:row.date_start,campaignKey:account.id+':'+row.campaign_id,name:row.campaign_name,currency:account.currency,amount:cents(row.spend)};
+    // With actions explicitly requested, an omitted sparse action list reports no events.
+    // A malformed list or spend-only fallback is unknown, not zero.
+    const actions=actionsRequested?(row.actions===undefined?[]:row.actions):null;
+    const messages=actionValue(actions,['onsite_conversion.messaging_conversation_started_7d','messaging_conversation_started_7d']);
+    const comments=actionValue(actions,['comment']);
+    const data=messages===null||comments===null||messages+comments>Number.MAX_SAFE_INTEGER?null:messages+comments;
+    return {date:row.date_start,campaignKey:account.id+':'+row.campaign_id,name:row.campaign_name,currency:account.currency,amount:cents(row.spend),data};
   });
 }
 function normalizeName(value){return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'D').toUpperCase();}
@@ -125,23 +131,24 @@ function aggregateReport(rows,settings,employeeId,period){
   const test=tokenMatcher(current.testKey);
   const daily=new Map();
   let ambiguous=0;const campaigns=new Set();
-  for(let t=Date.parse(period.start+'T00:00:00Z'),end=Date.parse(period.end+'T00:00:00Z');t<=end;t+=86400000)daily.set(new Date(t).toISOString().slice(0,10),{testVnd:0,testThb:0,scaleVnd:0,scaleThb:0});
+  for(let t=Date.parse(period.start+'T00:00:00Z'),end=Date.parse(period.end+'T00:00:00Z');t<=end;t+=86400000)daily.set(new Date(t).toISOString().slice(0,10),{testVnd:0,testThb:0,scaleVnd:0,scaleThb:0,data:0});
   for(const row of rows){
-    if(!row.amount)continue;
+    if(!row.amount&&row.data===0)continue;
     const name=normalizeName(row.name);
     const matched=matchers.filter(s=>s.match.some(fn=>fn(name)));
     if(!matched.some(s=>s.id===employeeId))continue;
     if(matched.length!==1){ambiguous++;continue;}
-    campaigns.add(row.campaignKey);
+    if(row.amount||row.data>0)campaigns.add(row.campaignKey);
     const key=(test(name)?'test':'scale')+(row.currency==='VND'?'Vnd':'Thb');
     const d=daily.get(row.date);
     d[key]+=row.amount;
+    d.data=d.data===null||row.data==null||d.data+row.data>Number.MAX_SAFE_INTEGER?null:d.data+row.data;
     if(!Number.isSafeInteger(d[key]))throw new AdsReportError('Chi phí Facebook vượt giới hạn an toàn.');
   }
   // Do not present misleading totals if two employees share an alias or a
   // campaign has keys for several people. Preserve Pancake independently.
   if(ambiguous)throw new AdsReportError('Có camp khớp nhiều nhân viên. Kiểm tra lại tên nhận diện trước khi tính chi phí.',409,'ADS_AMBIGUOUS');
-  return {configured:true,feePercent:current.feePercent,matchedCampaigns:campaigns.size,days:[...daily].map(([date,d])=>({date,...Object.fromEntries(Object.entries(d).map(([k,v])=>[k,v/100]))}))};
+  return {configured:true,feePercent:current.feePercent,matchedCampaigns:campaigns.size,days:[...daily].map(([date,d])=>({date,...Object.fromEntries(Object.entries(d).map(([k,v])=>[k,k==='data'?v:v/100]))}))};
 }
 async function mapLimit(items,limit,work){
   const result=new Array(items.length);let cursor=0;
@@ -169,7 +176,20 @@ function createValleyAdReportService({pages=createGraphReader(),getSelection=acc
     try{
       const reports=await mapLimit(accounts,3,async account=>{
         if(controller.signal.aborted)throw new AdsReportError('Quá thời gian tải báo cáo Facebook.');
-        const rows=normalizeInsights(await pages('act_'+account.id+'/insights',{fields:'account_id,account_currency,campaign_id,campaign_name,date_start,date_stop,spend',level:'campaign',time_increment:1,time_range:JSON.stringify({since:period.start,until:period.end}),limit:500},{signal:controller.signal,maxPages:100,maxRows:50000}),account,period);
+        const path='act_'+account.id+'/insights';
+        const fields='account_id,account_currency,campaign_id,campaign_name,date_start,date_stop,spend';
+        const params={fields:fields+',actions',level:'campaign',time_increment:1,time_range:JSON.stringify({since:period.start,until:period.end}),use_unified_attribution_setting:'true',limit:500};
+        const options={signal:controller.signal,maxPages:100,maxRows:50000};
+        let raw,actionsRequested=true;
+        try{raw=await pages(path,params,options);}
+        catch(error){
+          if(error?.code!=='ADS_INVALID_PARAMETER')throw error;
+          actionsRequested=false;
+          // Some accounts may reject action fields; preserve the original spend report.
+          const {use_unified_attribution_setting:unused,...spendParams}=params;
+          raw=await pages(path,{...spendParams,fields},options);
+        }
+        const rows=normalizeInsights(raw,account,period,{actionsRequested});
         count+=rows.length;
         if(count>150000)throw new AdsReportError('Báo cáo Facebook quá lớn. Giới hạn tài khoản quảng cáo.');
         progress.completed++;
@@ -223,7 +243,7 @@ function createValleyAdReportService({pages=createGraphReader(),getSelection=acc
     return {...aggregateReport(raw.rows,settings,employeeId,period),start:period.start,end:period.end,accountCount:raw.accountCount,updatedAt:raw.updatedAt};
   }
   const campaignDetails=createCampaignDetails({pages,listAccounts,getSelection,getSettings,periodFor,resolveAccounts,sameBangkokDay,normalizeName,tokenMatcher,cents,mapLimit,now,cacheNow,AdsReportError,loadRevenue});
-  return {listAccounts,progress,campaignDetails,async prefetch(month){
+  return {listAccounts,progress,campaignDetails,invalidateCampaignMetadata:campaignDetails.invalidateMetadata,async prefetch(month){
     const period=periodFor(month,now());
     if(period.start>period.end)return {configured:false,future:true};
     const selected=getSelection();
@@ -252,4 +272,4 @@ function createValleyAdReportService({pages=createGraphReader(),getSelection=acc
   }};
 }
 const service=createValleyAdReportService();
-module.exports={AdsReportError,periodFor,graphConfig,accountSelection,createGraphReader,inventory,resolveAccounts,sameBangkokDay,normalizeInsights,aggregateReport,createValleyAdReportService,service};
+module.exports={AdsReportError,normalizeName,tokenMatcher,periodFor,graphConfig,accountSelection,createGraphReader,inventory,resolveAccounts,sameBangkokDay,normalizeInsights,aggregateReport,createValleyAdReportService,service};

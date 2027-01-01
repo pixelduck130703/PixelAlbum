@@ -9,7 +9,7 @@ const data={success:true,employeeId:'a',month:'2026-12',configured:true,feePerce
 test('cost, fee, percent and mixed VND/THB use actual Pancake original revenue; monthly adds displayed days',()=>{
  const report=validateValleyAdReport(data,'a','2026-12','2026-12-02');
  const costs=calculateValleyAdCosts(report,750,[{date:'2026-12-01',recorded:true,revenueThb:2000},{date:'2026-12-02',recorded:false,revenueThb:null}],true);
- assert.deepEqual(costs.days.get('2026-12-01'),{base:325000,fee:9750,total:334750,test:103000,scale:231750,ratio:334750/1500000});
+ assert.deepEqual(costs.days.get('2026-12-01'),{base:325000,fee:9750,total:334750,test:103000,scale:231750,ratio:334750/1500000,data:null});
  assert.equal(costs.days.get('2026-12-02').total,0);assert.equal(costs.days.get('2026-12-02').ratio,null);
  assert.equal(costs.totals.total,334750);assert.equal(costs.totals.ratio,334750/1500000);assert.equal(costs.totals.test+costs.totals.scale,costs.totals.total);
  assert.equal(calculateValleyAdCosts(report,780,[],false).totals.base,328000);
@@ -23,17 +23,40 @@ test('actual JSX: only Valley has new daily cost column and monthly cost block; 
    const {default:Sales}=await server.ssrLoadModule('/src/features/sales/SalesDashboard.jsx');
    const render=(props,route)=>renderToStaticMarkup(React.createElement(MemoryRouter,{initialEntries:[route]},React.createElement(Sales,props)));
    const valley=render({valleyOnly:true},'/mkt-valley');
-   for(const label of ['sd-daily-col-ad','sd-daily-col-ratio','sd-daily-col-scale','sd-daily-col-test','Chi phí quảng cáo','CPQC','CP NHÂN','CP TEST','CP/DS','Biểu đồ doanh số'])assert.ok(valley.includes(label),label);
+   for(const label of ['sd-daily-col-data','sd-daily-col-ad','sd-daily-col-ratio','sd-daily-col-scale','sd-daily-col-test','Chi phí quảng cáo','CPQC','CP NHÂN','CP TEST','CP/DS','Biểu đồ doanh số'])assert.ok(valley.includes(label),label);
    const daily=valley.slice(valley.indexOf('id="sd-daily"'),valley.indexOf('id="sd-summary"'));
    assert.doesNotMatch(daily,/sd-daily-col-rank|sd-week-rank|Xếp hạng|Tổng tuần|sd-daily-col-week|sd-week-total/);
    const header=daily.slice(daily.indexOf('<thead>'),daily.indexOf('</thead>'));
-   assert.equal((header.match(/<th(?: |>|$)/g)||[]).length,8);
-   for(const [a,b] of [['>CP NHÂN<','>CP TEST<'],['>CP TEST<','>CPQC (đ)<'],['>CPQC (đ)<','>CP/DS<']])assert.ok(header.indexOf(a)<header.indexOf(b),header);
+   assert.equal((header.match(/<th(?: |>|$)/g)||[]).length,9);
+   for(const [a,b] of [['>Ngày<','>CP NHÂN<'],['>CP NHÂN<','>CP TEST<'],['>CP TEST<','>CPQC<'],['>CPQC<','>DATA<'],['>DATA<','>Số đơn<'],['>Số đơn<','>Doanh số THB<'],['>Doanh số THB<','>Doanh số VND<'],['>Doanh số VND<','>CP/DS<']])assert.ok(header.indexOf(a)<header.indexOf(b),header);
+   assert.doesNotMatch(header,/CPQC \(đ\)/);
+   const cols=[...daily.slice(daily.indexOf('<colgroup>'),daily.indexOf('</colgroup>')).matchAll(/<col class="([^"]+)"/g)].map(m=>m[1].replace('sd-daily-col-',''));
+   assert.deepEqual(cols,['date','scale','test','ad','data','orders','thb','vnd','ratio']);
+   const row=daily.match(/<tbody[^>]*>[\s\S]*?<tr[^>]*>([\s\S]*?)<\/tr>/)?.[1];
+   const footer=daily.match(/<tfoot><tr>([\s\S]*?)<\/tr>/)?.[1];
+   for(const [markup,isFooter] of [[row,false],[footer,true]]){
+     assert.ok(markup,'Missing daily row or footer');
+     const cells=[...markup.matchAll(/<td\b[^>]*>/g)].map(m=>m[0]);
+     assert.equal(cells.length,9);
+     for(const [index,type] of [[1,'scale'],[2,'test'],[3,'qc'],[4,'data'],[8,'ratio']])assert.ok(cells[index].includes('sd-valley-cost-'+type),cells[index]);
+     assert.ok(cells[6].includes(isFooter?'sd-month-thb':'sd-daily-thb'));
+     if(isFooter)assert.ok(cells[7].includes('sd-month-total'));
+   }
+
    assert.doesNotMatch(valley,/sd-valley-cost-breakdown|sd-valley-cost-note/);
    assert.match(valley,/sd-completion sd-valley-stat-ratio sd-valley-tone-neutral/);
-   assert.ok(valley.indexOf('sd-completion')<valley.indexOf('sd-valley-ad-summary'));assert.ok(valley.indexOf('sd-rate-source')<valley.indexOf('sd-valley-ad-summary'));
+   const panel=valley.slice(valley.indexOf('id="sd-summary"'),valley.indexOf('id="sd-summary"')+valley.slice(valley.indexOf('id="sd-summary"')).indexOf('</section>'));
+   assert.match(panel,/Thống kê mục tiêu &amp; chi phí quảng cáo/);
+   assert.equal((panel.match(/class="sd-stats-header"/g)||[]).length,1);
+   assert.equal((panel.match(/class="sd-summary-stats"/g)||[]).length,1);
+   assert.equal((panel.match(/class="sd-stats-row /g)||[]).length,6);
+   assert.ok(panel.indexOf('Tổng doanh số')<panel.indexOf('sd-valley-stat-total'));
+   assert.ok(panel.indexOf('sd-valley-stat-total')<panel.indexOf('Cần thêm'));
+   assert.ok(panel.indexOf('sd-valley-summary-ratios')<panel.indexOf('sd-rate-source'));
+   assert.equal((panel.match(/sd-valley-cost-retry/g)||[]).length,1);
+   assert.doesNotMatch(panel,/sd-valley-ad-summary/);
    assert.doesNotMatch(daily,/sd-table-mobile/);
-   const normal=render({},'/sales-dashboard');assert.doesNotMatch(normal,/sd-valley-report-grid|sd-valley-ad-summary|sd-daily-col-ad/);
+   const normal=render({},'/sales-dashboard');assert.doesNotMatch(normal,/sd-valley-report-grid|sd-valley-summary-merged|sd-daily-col-ad/);
    assert.match(normal,/id="sd-ranking"/);assert.doesNotMatch(valley,/id="sd-ranking"/);assert.match(normal,/Tổng tuần THB \/ VND/);
  }finally{await server.close();}
 });

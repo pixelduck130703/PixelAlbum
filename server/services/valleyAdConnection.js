@@ -39,6 +39,7 @@ async function checkConnection(req,{verifySelection=false,reader=createGraphRead
 function createCredentialReportPool({make=options=>createValleyAdReportService(options),now=Date.now,maxEntries=4,ttlMs=30*60000}={}){
   const entries=new Map();
   return {
+    invalidateCampaignMetadata(accountId){for(const entry of entries.values())entry.instance.invalidateCampaignMetadata?.(accountId);},
     get(req,{create=true}={}){
       const {config,selection}=credentials(req);
       const key=crypto.createHash('sha256').update(JSON.stringify([config,selection])).digest('hex');

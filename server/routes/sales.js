@@ -13,6 +13,7 @@ const { createSalesTargetsRouter } = require('./salesTargets');
 const { getLeaderboard } = require('../services/salesRanking');
 const { registerValleyAdSettingsRoutes } = require('./valleyAdSettings');
 const { registerValleyAdReportRoute } = require('./valleyAdReport');
+const { registerValleyCampaignControlRoute } = require('./valleyCampaignControl');
 const { registerValleyAdConnectionRoutes } = require('./valleyAdConnection');
 
 // Chỉ các endpoint GET báo cáo được phép xem công khai nếu chủ hệ thống chủ động bật.
@@ -81,4 +82,5 @@ router.use(createSaleTargetsRouter(salesReadAccess));
 registerValleyAdSettingsRoutes(router, salesReadAccess);
 registerValleyAdReportRoute(router, salesReadAccess);
 registerValleyAdConnectionRoutes(router, salesReadAccess);
+registerValleyCampaignControlRoute(router);
 module.exports = router;

@@ -24,7 +24,7 @@ export function validateCampaignReport(report,employeeId,month,start,end){
     const key=r?.accountId+':'+r?.id;
     if(typeof r?.id!=='string'||!idPattern.test(r.id)||seen.has(key)||!accounts.has(r.accountId)||accounts.get(r.accountId).currency!==r.currency||typeof r.name!=='string'||!finite(r.spend)||
       !['scale','test'].includes(r.kind)||!['clicks','impressions','messages','comments','purchases'].every(k=>nullable(r[k]))||(r.pancakeRevenueThb!==undefined&&!nullable(r.pancakeRevenueThb))||
-      (r.status!==null&&typeof r.status!=='string')||(r.budget!==null&&(!['daily','lifetime'].includes(r.budget?.type)||!finite(r.budget.amount)))||
+      (r.configuredStatus!=null&&typeof r.configuredStatus!=='string')||(r.status!==null&&typeof r.status!=='string')||(r.budget!==null&&(!['daily','lifetime'].includes(r.budget?.type)||!finite(r.budget.amount)))||
       !Array.isArray(r.results)||r.results.length>20||!r.results.every(v=>typeof v?.indicator==='string'&&nullable(v.value)))throw new Error('Dòng Campaign không hợp lệ.');
     seen.add(key);
   }

@@ -95,10 +95,10 @@ export function ConnectionDialog({connection,onClose,onSaved,adsState}){
   }
   return <dialog ref={dialog} className="sd-valley-connection-dialog" aria-label="Thiết lập kết nối Facebook Ads" onCancel={e=>{e.preventDefault();if(busy!=='saving')onClose();}}>
     <div className="sd-valley-dialog-heading"><div><h2>Thiết lập Facebook Ads</h2><p>Chỉ áp dụng trên trình duyệt này</p></div><button type="button" className="sd-valley-dialog-close" disabled={busy==='saving'} aria-label="Đóng" onClick={onClose}>×</button></div>
-    <div className="sd-valley-connection-state"><strong>{connection?'Đã lưu token trên thiết bị':'Chưa thiết lập Facebook Ads'}</strong><small>{connection?'Không lưu token vào Supabase hay file backend.':'Nhập token để xem CPQC và CP/DS. Anh có thể đóng cửa sổ để xem doanh số trước.'}</small></div>
+    <div className="sd-valley-connection-state"><strong>{connection?'Đã lưu token trên thiết bị':'Chưa thiết lập Facebook Ads'}</strong><small>{connection?'Không lưu token vào Supabase hay file backend.':'Nhập token để xem CPQC và CP/DS. Có thể đóng cửa sổ để xem doanh số trước.'}</small></div>
     <label className="sd-valley-connection-label" htmlFor="sd-valley-token">Facebook Access Token</label>
     <div className="sd-valley-token-row"><input id="sd-valley-token" type={visible?'text':'password'} autoComplete="new-password" spellCheck={false} maxLength={4096} value={token} placeholder="Nhập token Facebook" disabled={Boolean(busy)} onChange={e=>{setToken(e.target.value);setAccounts(null);setAccountQuery('');setMessage('');setSyncAfterSave(false);}}/><button type="button" aria-label={visible?'Ẩn token':'Hiện token'} onClick={()=>setVisible(v=>!v)}>{visible?'Ẩn':'Hiện'}</button></div>
-    <p className="sd-valley-token-note">Chỉ dùng token có quyền đọc quảng cáo. Không lưu trên máy dùng chung; xóa token khi không còn sử dụng.</p>
+    <p className="sd-valley-token-note">Token cần quyền đọc quảng cáo; bật/tắt Camp hoặc chỉnh ngân sách cần thêm quyền ads_management. Không lưu trên máy dùng chung; xóa token khi không còn sử dụng.</p>
     <div className="sd-valley-connection-accounts">
       <div className="sd-valley-connection-account-title"><strong>Tài khoản quảng cáo</strong>{accounts&&<small>{selection==='all'?accounts.length:selection?.length||0}/{accounts.length} tài khoản</small>}</div>
       {accounts?<><div className="sd-valley-account-search">

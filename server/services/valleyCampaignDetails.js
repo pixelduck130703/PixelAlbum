@@ -114,11 +114,11 @@ function createCampaignDetails({pages,listAccounts,getSelection,getSettings,peri
     return metadata.read(account.id,async()=>{
       const rows=await pages('act_'+account.id+'/campaigns',{fields:'id,effective_status,status,daily_budget,lifetime_budget',limit:500},{maxRows:30000,maxPages:65,signal:AbortSignal.any([signal,AbortSignal.timeout(25000)])});
       const map=new Map();
-      for(const r of rows)if(typeof r?.id==='string'&&ID.test(r.id))map.set(r.id,{status:typeof r.effective_status==='string'?r.effective_status:typeof r.status==='string'?r.status:null,budget:budgetFor(r,account.currency)});
+      for(const r of rows)if(typeof r?.id==='string'&&ID.test(r.id))map.set(r.id,{configuredStatus:typeof r.status==='string'?r.status:null,status:typeof r.effective_status==='string'?r.effective_status:typeof r.status==='string'?r.status:null,budget:budgetFor(r,account.currency)});
       return map;
     });
   }
-  return async function details(employeeId,month,start,end,{includePancake=false}={}){
+  async function details(employeeId,month,start,end,{includePancake=false}={}){
     const period=periodFor(month,now());
     if(!validDate(start)||!validDate(end)||end>period.today||start>end||(Date.parse(end)-Date.parse(start))/86400000>=93)
       throw fail('Chọn tối đa 93 ngày, không vượt hôm nay.',400,'ADS_CAMPAIGN_RANGE');
@@ -150,9 +150,11 @@ function createCampaignDetails({pages,listAccounts,getSelection,getSettings,peri
       catch{metadataIncomplete=true;}
     });
     const revenue=attributed?await attributed:{rows:selected};
-    const rows=revenue.rows.map(r=>{const m=byAccount.get(r.accountId)?.get(r.id);if(!m)metadataIncomplete=true;return {...r,status:m?.status??null,budget:m?.budget??null};});
+    const rows=revenue.rows.map(r=>{const m=byAccount.get(r.accountId)?.get(r.id);if(!m)metadataIncomplete=true;return {...r,status:m?.status??null,configuredStatus:m?.configuredStatus??null,budget:m?.budget??null};});
     revenue.rows=rows;
     return {start,end,feePercent:current.feePercent,updatedAt:raw.updatedAt,metadataIncomplete,accounts:accounts.map(({id,name,currency})=>({id,name,currency})),...revenue};
-  };
+  }
+  details.invalidateMetadata=accountId=>metadata.invalidate(accountId);
+  return details;
 }
 module.exports={createCampaignDetails,metric,actionValue,nativeResults,budgetFor};

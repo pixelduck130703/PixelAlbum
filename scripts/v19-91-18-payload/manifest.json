@@ -1,0 +1,48 @@
+{
+  "version": "19.91.18",
+  "basedOn": "V19.91.17 verified source",
+  "entries": [
+    {
+      "path": "src/features/sales/components/ValleyAdCost.jsx",
+      "beforeSha256": [
+        "85bef960b4919dcc8eae2995e2f7a80fa6a7ed2151617c9ac454f9454efab2ba"
+      ],
+      "afterSha256": "cc1c8115eb591945bbbc597607bc9fd8fdaaa4464443b5d1067ed77257b83400"
+    },
+    {
+      "path": "src/features/sales/components/ValleyAdCost.css",
+      "beforeSha256": [
+        "db2ea9f2abc9808f0fc5f8080d43efd3bd74274a26fcf3ae5d281f33f2ef79cc"
+      ],
+      "afterSha256": "b049849806151446b8ea4efc2c4f33235efad0cd0c7c8a1655bd24968a92f239"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "beforeSha256": [
+        "bf9718fbfa811deebe87d065ddc721a1789a4d986506535d723ed265b105c78b"
+      ],
+      "afterSha256": "ed5806608bb22d9906a0fb56bd841177d676357d347cf1d31e6f56093458498d"
+    },
+    {
+      "path": "src/features/sales/tests/valleyAdCostV1990.test.js",
+      "beforeSha256": [
+        "d2d410b4c33cfc90140ad5a20c2b5a23eb1a8d2de062934cb72facfa9f6c2451"
+      ],
+      "afterSha256": "716000c7b74d2c905fe85adac1fbc289ea4bda5edec2f5d7224e381830e5b17a"
+    },
+    {
+      "path": "src/features/sales/tests/valleyMergedSummaryV19928.test.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "5ef83677a4eafed7f84b9af73d3e1fb4673a16f08893030fe1029e3b44e7b2a5"
+    },
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "beforeSha256": [
+        "f8783c6dccaaf080693ecae1515901f9cf898fc85b39e7c5e3da5caea1e108b0"
+      ],
+      "afterSha256": "7aa915c1fd41e39fce93f277d7c12cc3e927564ede536abec4c5c11353f963b1"
+    }
+  ]
+}

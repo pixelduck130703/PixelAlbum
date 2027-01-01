@@ -43,7 +43,7 @@
     color:#215b83; text-align:center; font-variant-numeric:tabular-nums;
   }
   .sd-root .sd-table-desktop td.sd-daily-thb > span { font-weight:800; }
-  .sd-root .sd-table-desktop tfoot td:nth-child(3),
+  .sd-root .sd-table-desktop tfoot td.sd-month-thb,
   .sd-root .sd-table-desktop tfoot td.sd-month-total { font-size:13.5px !important; font-weight:800 !important; }
 }
 /* Thẻ tổng tuần: THB trên VND, hạng tuần bên dưới, không đổi rowspan hay cách tính. */

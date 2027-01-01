@@ -45,7 +45,7 @@ export default function SalesRevenueChart({ weekGroups, chartGuides, chartRef, c
             {weekGroups.map((week, weekIndex) => {
               const totalThb = weeklyThb(week);
               const hasForecast = week.hasForecast;
-              const weeklyRank = weeklyRankLabel(week);
+              const weeklyRank = valleyOnly ? null : weeklyRankLabel(week);
               return <div key={week.rows[0].date} className="sd-chart-week-summary"
                 style={{ gridColumn: `${week.rows[0].day} / span ${week.rows.length}`, '--sd-chart-week-color': WEEK_CHART_COLORS[weekIndex % WEEK_CHART_COLORS.length] }}
                 title={`Tuần ${weekIndex + 1} · ${week.startDate} – ${week.endDate} · Tổng cả tuần: ${thb(totalThb)}${week.pending ? ' (chưa đủ dữ liệu giáp tháng)' : hasForecast ? ' (gồm dự kiến)' : ''}`}>
@@ -61,18 +61,18 @@ export default function SalesRevenueChart({ weekGroups, chartGuides, chartRef, c
             })}
             {weekGroups.flatMap((week, weekIndex) => week.rows.map((r, dayIndex) => (
               <button type="button" key={r.date} onClick={() => openDayOrders(r.date)} disabled={!canOpenOrders}
-                aria-label={`Xem đơn hàng ngày ${r.date}, ${thb(r.revenueThb)}, Số đơn: ${number(r.orders)}, Hạng: ${rankLabel(r.date)}${valleyOnly ? ' · CP/DS: '+ratioText(r.date) : ''}${r.temporaryForecast ? ', dự kiến' : ''}`}
+                aria-label={`Xem đơn hàng ngày ${r.date}, ${thb(r.revenueThb)}, Số đơn: ${number(r.orders)}${valleyOnly ? '' : `, Hạng: ${rankLabel(r.date)}`}${valleyOnly ? ' · CP/DS: '+ratioText(r.date) : ''}${r.temporaryForecast ? ', dự kiến' : ''}`}
                 data-week-number={weekIndex + 1}
                 className={`sd-bar-col ${dayIndex === 0 && weekIndex > 0 ? 'sd-bar-col-week-start' : ''}`}
                 style={{ gridColumn: r.day, '--sd-chart-week-color': WEEK_CHART_COLORS[weekIndex % WEEK_CHART_COLORS.length] }}
-                title={`Tuần ${weekIndex + 1} · ${r.date} (${shortWeekdays[r.weekday]}): ${thb(r.revenueThb)} · Số đơn: ${number(r.orders)} · Hạng: ${rankLabel(r.date)}${valleyOnly ? ' · CP/DS: '+ratioText(r.date) : ''}${r.temporaryForecast ? ' · Dự kiến' : ''}`}>
+                title={`Tuần ${weekIndex + 1} · ${r.date} (${shortWeekdays[r.weekday]}): ${thb(r.revenueThb)} · Số đơn: ${number(r.orders)}${valleyOnly ? '' : ` · Hạng: ${rankLabel(r.date)}`}${valleyOnly ? ' · CP/DS: '+ratioText(r.date) : ''}${r.temporaryForecast ? ' · Dự kiến' : ''}`}>
                 <div className="sd-bar-space">
                   <div className={`sd-bar ${r.date === today ? 'sd-bar-current' : ''} ${r.temporaryForecast ? 'sd-bar-forecast' : ''}`}
                     style={{ '--sd-chart-week-color': WEEK_CHART_COLORS[weekIndex % WEEK_CHART_COLORS.length], '--sd-column-order': r.day - 1, height: `${r.recorded && r.revenueThb > 0 ? chartHeight(r.revenueThb) : 0}%` }}>
                     {r.recorded && <span className="sd-bar-label"><AnimatedNumber value={formatChartRevenue(r.revenueThb)} duration={1000}/></span>}
                     {r.recorded && r.revenueThb > 0 && <span className="sd-bar-stats-v1958" aria-hidden="true">
                       <span className="sd-bar-orders-v1958" title={`Số đơn: ${r.orders ?? 'Chưa có'}`}>{Number.isSafeInteger(r.orders) ? r.orders : '—'}</span>
-                      <span className="sd-bar-rank-v1958" title="Hạng ngày theo doanh số gốc Pancake">{rankLabel(r.date)}</span>
+                      {!valleyOnly && <span className="sd-bar-rank-v1958" title="Hạng ngày theo doanh số gốc Pancake">{rankLabel(r.date)}</span>}
                     </span>}
                   </div>
                 </div>

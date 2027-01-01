@@ -101,7 +101,7 @@ test('JSX dùng cùng scale cho cột và đường; giữ chú giải riêng kh
   assert.match(source, /chartHeight\(chartGuides\.averageThb\)/);
   assert.match(dashboard, /openDayOrders=\{openDayOrders\}/);
   assert.match(source, /onClick=\{\(\) => openDayOrders\(r\.date\)\}/);
-  assert.match(source, /Số đơn: \$\{number\(r\.orders\)\} · Hạng: \$\{rankLabel\(r\.date\)\}/);
+  assert.match(source, /valleyOnly \? '' : ` · Hạng: \$\{rankLabel\(r\.date\)\}`/);
 });
 
 test('CSS đo chiều cao thực: mặc định ẩn cả hai, ngưỡng đầu chỉ số đơn, ngưỡng sau thêm hạng', () => {

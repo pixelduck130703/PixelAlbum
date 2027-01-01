@@ -1,0 +1,34 @@
+{
+  "version": "19.91.19",
+  "basedOn": "V19.91.18 verified source",
+  "entries": [
+    {
+      "path": "src/features/sales/components/ValleyAdCost.css",
+      "beforeSha256": [
+        "b049849806151446b8ea4efc2c4f33235efad0cd0c7c8a1655bd24968a92f239"
+      ],
+      "afterSha256": "29919102d8e64e499741f797261f6a0bce1306187ad6871fa59341a4bd7aedf2"
+    },
+    {
+      "path": "src/features/sales/SalesDashboard.jsx",
+      "beforeSha256": [
+        "ed5806608bb22d9906a0fb56bd841177d676357d347cf1d31e6f56093458498d"
+      ],
+      "afterSha256": "434ac9f1873a8779bcb7041cd7713b2244f092d1d1986e385f305d1087b2c36d"
+    },
+    {
+      "path": "src/features/sales/tests/valleyCompactPanelsV19929.test.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "059a1f49fa31eaa5c22c743de19b5aa349fda4f0b73c2edfd12540af5bbc27c9"
+    },
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "beforeSha256": [
+        "7aa915c1fd41e39fce93f277d7c12cc3e927564ede536abec4c5c11353f963b1"
+      ],
+      "afterSha256": "886c6b084732893c2fc95b21e1703586c029dc80f813a1d4cc47822e8b0f2693"
+    }
+  ]
+}

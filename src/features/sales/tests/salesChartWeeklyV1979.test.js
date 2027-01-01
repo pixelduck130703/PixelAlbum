@@ -79,7 +79,7 @@ test('V19.81 dùng chung hàm tổng và hạng tuần với bảng, không gọ
   assert.doesNotMatch(chart, /chartWeekTotalThb/);
   assert.match(src, /weeklyRanksState\.key === requestKey \? weeklyRanksState\.ranks : \{\}/);
   assert.equal([...src.matchAll(/fetchWeeklyRanks\(/g)].length, 1);
-  assert.match(chart, /const weeklyRank = weeklyRankLabel\(week\)/);
+  assert.match(chart, /const weeklyRank = valleyOnly \? null : weeklyRankLabel\(week\)/);
   assert.doesNotMatch(chart, /fetchWeeklyRanks|fetch\(/);
 });
 

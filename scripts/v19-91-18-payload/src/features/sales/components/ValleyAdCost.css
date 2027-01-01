@@ -1,0 +1,76 @@
+/* V19.90.2: restore the V19.90 two-panel ratio; nine columns, no weekly total. */
+.sd-root .sd-valley-report-grid {grid-template-columns:minmax(0,1.95fr) minmax(310px,1fr);align-items:stretch;}
+.sd-root .sd-valley-report-grid .sd-valley-table {min-width:840px;width:100%;table-layout:fixed;}
+/* All nine columns share the same width; no positional table styles. */
+.sd-root .sd-valley-table colgroup>col {width:calc(100% / 9);}
+.sd-root .sd-valley-table :is(th,td) {padding-inline:5px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.sd-root .sd-valley-table th {font-size:12px;line-height:1.2;white-space:normal;}
+.sd-root .sd-valley-table .sd-date {gap:4px;}
+.sd-root .sd-valley-table .sd-date>span {font-size:11px;}
+.sd-root .sd-valley-table .sd-date>b {width:25px;height:29px;flex-shrink:0;}
+.sd-root .sd-valley-table .sd-valley-cost-cell {font-size:clamp(11px,.77vw,14px);font-weight:750;color:#99551f;letter-spacing:-.17px;}
+.sd-root .sd-valley-table .sd-valley-cost-data {color:#22577a;}
+.sd-root .sd-valley-table .sd-valley-cost-total.sd-valley-cost-data {background:#284963!important;}
+.sd-root .sd-valley-table .sd-valley-cost-scale {color:#2f6c83;}
+.sd-root .sd-valley-table .sd-valley-cost-test {color:#7762a0;}
+.sd-root .sd-valley-table .sd-valley-cost-total {background:#855629!important;color:#fff!important;}
+.sd-root .sd-valley-table .sd-valley-cost-total.sd-valley-cost-ratio {background:#284963!important;}
+.sd-root .sd-valley-table tfoot td {font-size:12px;}
+.sd-root .sd-valley-table tfoot td:first-child {white-space:normal;text-align:left;}
+/* Shared palette for daily ratios, monthly footer and the large monthly card. */
+.sd-root .sd-valley-tone-purple {--sd-valley-ratio-bg:#8754d0;--sd-valley-ratio-fg:#fff;}
+.sd-root .sd-valley-tone-red {--sd-valley-ratio-bg:#d13950;--sd-valley-ratio-fg:#fff;}
+.sd-root .sd-valley-tone-yellow {--sd-valley-ratio-bg:#ffe45e;--sd-valley-ratio-fg:#162638;}
+.sd-root .sd-valley-tone-green {--sd-valley-ratio-bg:#1c8b53;--sd-valley-ratio-fg:#fff;}
+.sd-root .sd-valley-tone-neutral {--sd-valley-ratio-bg:#e6edf3;--sd-valley-ratio-fg:#52677c;}
+.sd-root .sd-valley-ratio-badge {display:inline-flex;justify-content:center;align-items:center;min-width:64px;max-width:100%;padding:5px 7px;border-radius:7px;background:var(--sd-valley-ratio-bg);color:var(--sd-valley-ratio-fg);font-weight:800;letter-spacing:-.2px;white-space:nowrap;}
+.sd-root .sd-valley-stat-ratio {background:var(--sd-valley-ratio-bg)!important;color:var(--sd-valley-ratio-fg)!important;font-variant-numeric:tabular-nums;}
+.sd-root .sd-valley-report-grid .sd-summary-stats {flex:none;}
+/* Target and advertising costs now share a single currency header and table. */
+.sd-root .sd-valley-summary-merged .sd-section-heading {align-items:center;gap:10px;margin-bottom:5px;}
+.sd-root .sd-valley-summary-merged .sd-section-heading>div {min-width:0;}
+.sd-root .sd-valley-summary-merged .sd-section-heading h2 {font-size:clamp(15px,1.1vw,18px);line-height:1.35;overflow-wrap:normal;}
+.sd-root .sd-valley-summary-merged .sd-valley-cost-retry {flex-shrink:0;white-space:nowrap;}
+.sd-root .sd-valley-summary-merged .sd-valley-cost-feedback {min-width:0;margin-bottom:8px;}
+.sd-root .sd-valley-summary-merged .sd-summary-stats {gap:6px;}
+.sd-root .sd-valley-summary-merged .sd-stats-row {min-height:49px;padding-block:10px;}
+.sd-root .sd-valley-summary-ratios {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px;margin-top:12px;}
+.sd-root .sd-valley-summary-ratios .sd-completion {margin:0;min-width:0;min-height:76px;justify-content:center;padding:11px 6px;}
+.sd-root .sd-valley-summary-ratios .sd-completion strong {font-size:clamp(22px,1.8vw,31px);line-height:1.2;white-space:nowrap;}
+.sd-root .sd-valley-summary-ratios .sd-completion span {letter-spacing:.65px;}
+/* Keep long monetary values legible in the narrower, equally divided table. */
+.sd-root .sd-valley-table :is(td.sd-daily-thb,td.sd-daily-vnd,td.sd-month-thb,td.sd-month-total) {font-size:clamp(11px,.8vw,13.5px)!important;}
+.sd-root .sd-valley-table tfoot td {padding-inline:5px;}
+
+.sd-root .sd-valley-cost-retry {min-height:38px!important;padding:6px 10px!important;font-size:12px!important;}
+.sd-root .sd-valley-cost-status {font-size:12px;color:#53687d;margin:8px 0;overflow-wrap:anywhere;}
+.sd-root .sd-valley-cost-status.is-error {color:#a14b38;}
+.sd-root .sd-valley-cost-progress {width:100%;height:7px;accent-color:#2363eb;margin-bottom:8px;}
+.sd-root .sd-valley-table-hint {display:none;font-size:11px;line-height:1.4;color:#60748a;margin:7px 0 9px;}
+@media(min-width:1301px){.sd-root .sd-valley-report-grid .sd-table-wrap {max-height:890px;}}
+@media(max-width:1300px){.sd-root .sd-valley-report-grid {grid-template-columns:minmax(0,1fr);}}
+@media(max-width:900px){
+  .sd-root .sd-valley-table-hint {display:block;}
+  .sd-root .sd-valley-report-grid .sd-table-wrap {overflow:auto;position:relative;max-width:100%;}
+  .sd-root .sd-valley-table :is(th,td):first-child{position:sticky;left:0;z-index:1;background:#e8f2fa;box-shadow:2px 0 5px #31455a18;}
+  .sd-root .sd-valley-table thead th:first-child{z-index:4;}
+  .sd-root .sd-valley-table tfoot td:first-child{z-index:3;background:#284963;}
+}
+@media(max-width:767px){
+  .sd-root .sd-valley-report-grid .sd-valley-table {display:table;}
+  .sd-root .sd-valley-table .sd-date>span {display:inline;}
+  .sd-root .sd-valley-table .sd-date {justify-content:flex-start;}
+  .sd-root .sd-valley-table .sd-revenue-edit-cell {max-width:100%;min-width:0;}
+}
+/* V19.91: Valley keeps its fixed facility but has no redundant system selector. */
+@media(min-width:1301px){.sd-root .sd-filterbar.sd-local-system-filters.sd-valley-filters{grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr) minmax(0,1.4fr) minmax(0,1.3fr) minmax(0,.9fr);}}
+.sd-root .sd-chart.sd-chart-with-weeks.sd-valley-chart{height:calc(333px + var(--sd-chart-week-heading) + var(--sd-chart-week-gap));}
+.sd-root .sd-valley-chart .sd-chart-week-inner{grid-template-columns:minmax(0,1fr);}
+.sd-root .sd-valley-chart .sd-chart-reference-overlay{bottom:67px;}
+.sd-root .sd-valley-chart-ratio{height:22px;flex:0 0 22px;margin:3px 1px 0;border-radius:5px;background:var(--sd-valley-ratio-bg);color:var(--sd-valley-ratio-fg);display:flex;align-items:center;justify-content:center;font-size:clamp(8px,.67vw,12px);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;container-type:inline-size;container-name:sd-valley-ratio;}
+.sd-root .sd-valley-chart-ratio-full{overflow:hidden;text-overflow:ellipsis;}
+.sd-root .sd-valley-chart-ratio-short{display:none;}
+@container sd-valley-ratio (max-width:38px){.sd-root .sd-valley-chart-ratio-full{display:none;}.sd-root .sd-valley-chart-ratio-short{display:inline;font-size:clamp(7px,26cqi,10px);}}
+.sd-root .sd-valley-chart-legend{flex-wrap:wrap;gap:5px;}
+.sd-root .sd-valley-chart-legend i{font-style:normal;font-size:11px;font-weight:750;padding:3px 6px;border-radius:5px;background:var(--sd-valley-ratio-bg);color:var(--sd-valley-ratio-fg);}
+@media(max-width:767px){.sd-root .sd-chart.sd-chart-with-weeks.sd-valley-chart{--sd-chart-day-min:48px;height:calc(265px + var(--sd-chart-week-heading) + var(--sd-chart-week-gap));}.sd-root .sd-valley-chart .sd-chart-reference-overlay{bottom:71px;}.sd-root .sd-valley-chart-ratio{font-size:10px;}}
