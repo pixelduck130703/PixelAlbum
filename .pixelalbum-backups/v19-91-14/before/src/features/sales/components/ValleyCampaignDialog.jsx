@@ -1,0 +1,188 @@
+import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
+import api from '../../../services/api';
+import {valleyConnectionHeaders} from '../models/valleyAdConnectionModel';
+import {CAMPAIGN_COLUMNS,campaignSearchText,validateCampaignReport,campaignMetrics,filterCampaigns,campaignTotals,campaignPage,sortCampaigns,campaignExcelRow,campaignExcelTotal,campaignCoverageLabel,campaignStatusTotals} from '../models/valleyCampaignModel';
+import {valleyRatioTone} from '../models/valleyAdCostModel';
+import './ValleyAdCost.css';
+import './ValleyCampaignDialog.css';
+import ValleyCampaignDatePicker from './ValleyCampaignDatePicker';
+import {defaultCampaignRange,rangeValid} from '../models/valleyCampaignDates';
+const nf=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:2});
+const money=n=>Number.isFinite(n)?Math.round(n).toLocaleString('vi-VN')+' đ':'—';
+const number=n=>Number.isFinite(n)?nf.format(n):'—';
+const percent=n=>Number.isFinite(n)?nf.format(n*100)+'%':'—';
+const PAGE_SIZE=50;
+function AccountPicker({accounts,selected,setSelected}){
+  const ref=useRef(null),[search,setSearch]=useState('');
+  const matches=accounts.filter(a=>campaignSearchText(a.name+' '+a.id+' act_'+a.id).includes(campaignSearchText(search)));
+  const isSelected=id=>selected===null||selected.includes(id);
+  function toggle(id){const ids=selected===null?accounts.map(a=>a.id):selected;setSelected(ids.includes(id)?ids.filter(v=>v!==id):[...ids,id]);}
+  return <details className="vcd-account" ref={ref}>
+    <summary title="Lọc theo ID hoặc tên tài khoản">{selected===null?'Tất cả tài khoản':selected.length+' tài khoản đã chọn'}</summary>
+    <div className="vcd-account-panel">
+      <input aria-label="Tìm tài khoản bằng tên hoặc ID" placeholder="Tìm tên hoặc ID…" value={search} onChange={e=>setSearch(e.target.value)}/>
+      <div className="vcd-account-actions"><button type="button" onClick={()=>setSelected(null)}>Chọn tất cả</button><button type="button" onClick={()=>setSelected([])}>Bỏ chọn tất cả</button></div>
+      <div className="vcd-account-list">{matches.map(a=><label key={a.id}><input type="checkbox" checked={isSelected(a.id)} onChange={()=>toggle(a.id)}/><span>{a.name}<small>{a.id}</small></span></label>)}{!matches.length&&<p>Không tìm thấy tài khoản</p>}</div>
+      <button className="vcd-primary" type="button" onClick={()=>{if(ref.current)ref.current.open=false;}}>Áp dụng</button>
+    </div>
+  </details>;
+}
+function revenueDiagnostic(report){
+  if(!Array.isArray(report?.diagnostics)||(!report.unmatchedOrders&&!report.unmatchedRevenueThb))return '';
+  const groups={'Ads.ad_campaign_id':'Camp','Ads.ad_campaign_id+Order.ad_id':'Camp+Order Ad','Order.ad_id':'Order Ad','Ads.ad_id':'Ads Ad'};
+  const valid=/^(OK|NO_ID|INVALID_REPORT|SCOPE|METRICS|MISSING_DIMENSION|INVALID_ID|DUPLICATE|OVERCOUNT|HTTP_\d{3}|PERMISSION|RATE_LIMIT|CONNECTION|UNAVAILABLE)$/;
+  return report.diagnostics.filter(d=>Object.hasOwn(groups,d?.group)&&valid.test(d?.result)).slice(0,4).map(d=>groups[d.group]+': '+d.result).join(' · ');
+}
+function CampaignRatio({value,note,mark}){
+  if(!Number.isFinite(value))return <span title={note||'Không có tiền hàng Pancake khớp ID hoặc chưa đối soát được'}>—</span>;
+  return <span className={'sd-valley-ratio-badge sd-valley-tone-'+valleyRatioTone(value)} title={note}>{percent(value)}{mark}</span>;
+}
+function Cell({row:r,col,account}){
+  if(col==='name')return <span className="vcd-camp-name" title={r.name+'\n'+(account?.name||'')+' · '+r.accountId}>{r.name}</span>;
+  if(col==='status')return <span className={'vcd-status '+r.distribution.key}>{r.distribution.label}</span>;
+  if(col==='budget')return <>{money(r.budgetVnd)}{r.budget&&<small>{r.budget.type==='daily'?'Hàng ngày':'Trọn đời'}</small>}</>;
+  if(col==='cpds')return <CampaignRatio value={r.cpds} note={Number.isFinite(r.pancakeRevenueVnd)?'Doanh số Pancake: '+money(r.pancakeRevenueVnd)+' · Chi phí gồm phí: '+money(r.cost):undefined}/>;
+  if(col==='ctr')return percent(r.ctr);
+  return ['cost','base','priceData','cpc','cpm'].includes(col)?money(r[col]):number(r[col]);
+}
+function totalCell(t,k,rowCount,scope='page'){
+  const all=scope==='day';
+  if(k==='name')return <span className="vcd-total-lines" title={all?'Tổng mọi Camp khớp bộ lọc trong khoảng ngày đang chọn':'Tổng các Camp ở trang đang xem'}>{all?'TỔNG NGÀY':'TỔNG'}<small>{number(rowCount)} Camp{all?'':' / trang'}</small></span>;
+  if(k==='status'){const lines=campaignStatusTotals(t);return lines.length?<span className="vcd-total-lines">{lines.map(line=><small key={line}>{line}</small>)}</span>:'—';}
+  const note=campaignCoverageLabel(t,k);
+  const mark=note?<sup className="vcd-partial-mark" title={note}>*</sup>:null;
+  if(k==='cpds')return <CampaignRatio value={t.cpds} note={note||'Tổng chi phí gồm phí / tổng tiền hàng Pancake trên các Camp đủ dữ liệu'} mark={mark}/>;
+  if(k==='budget'){
+    const lines=['daily','lifetime'].filter(key=>t.budget?.[key]!=null);
+    const budgetTitle='Ngân sách hiện tại '+(all?'của mọi Camp khớp bộ lọc':'của các Camp trên trang này')+' (kể cả đã tắt). '+(lines.length===2?'Tách ngân sách ngày và trọn đời.':lines[0]==='daily'?'Ngân sách theo ngày.':'Ngân sách trọn đời.');
+    return lines.length?<span className="vcd-total-lines" title={[budgetTitle,note].filter(Boolean).join(' ')}>{lines.map(key=><span key={key}>{money(t.budget[key])}{key==='daily'&&lines.length===2?'/ngày':key==='lifetime'?'/trọn đời':''}{mark}</span>)}</span>:<span title={note||undefined}>—</span>;
+  }
+  const value=k==='ctr'?percent(t.ctr):['cost','base','priceData','cpc','cpm'].includes(k)?money(t[k]):number(t[k]);
+  return <span title={note||undefined}>{value}{Number.isFinite(t[k])?mark:null}</span>;
+}
+async function exportExcel(rows,totals,start,end,accountMap){
+  const mod=await import('exceljs');
+  const ExcelJS=mod.default||mod;
+  const workbook=new ExcelJS.Workbook(),sheet=workbook.addWorksheet('Campaign');
+  sheet.columns=CAMPAIGN_COLUMNS.map(([key,header])=>({header,key,width:key==='name'?54:key==='status'?24:16}));
+  for(const r of rows){const line=sheet.addRow(campaignExcelRow(r));line.getCell('name').note='Tài khoản: '+(accountMap.get(r.accountId)?.name||'')+' · '+r.accountId;line.getCell('cpds').note='Chi phí gồm phí / tiền hàng Pancake cùng ID chiến dịch, cùng kỳ.';if(r.budget)line.getCell('budget').note=r.budget.type==='daily'?'Ngân sách hiện tại hàng ngày':'Ngân sách hiện tại trọn đời';}
+  const total=sheet.addRow(campaignExcelTotal(totals));
+  for(const [key] of CAMPAIGN_COLUMNS){
+    const note=campaignCoverageLabel(totals,key);
+    const budgetNote=key==='budget'?(totals.budget?.daily!=null&&totals.budget?.lifetime!=null?'Hai loại ngân sách được ghi riêng.':totals.budget?.daily!=null?'Ngân sách hàng ngày của các Camp được xuất, kể cả đã tắt.':totals.budget?.lifetime!=null?'Ngân sách trọn đời của các Camp được xuất, kể cả đã tắt.':''):'';
+    const sourceNote=key==='cpds'?'Tổng chi phí gồm phí / tổng tiền hàng Pancake của các Camp có đủ dữ liệu, không cộng doanh số chưa khớp ID.':'';
+    if(note||budgetNote||sourceNote)total.getCell(key).note=[note,budgetNote,sourceNote].filter(Boolean).join(' ');
+  }
+  total.getCell('name').note='Tổng của toàn bộ Camp được xuất trong Excel (mọi trang đã lọc). Tỷ lệ sử dụng các Camp có đủ tử số và mẫu số; không coi dữ liệu thiếu là 0.';
+  for(const k of ['budget','cost','base','priceData','cpc','cpm'])sheet.getColumn(k).numFmt='#,##0" đ"';
+  sheet.getColumn('ctr').numFmt='0.00%';sheet.getColumn('cpds').numFmt='0.00%';sheet.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};sheet.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF244F80'}};total.font={bold:true};sheet.views=[{state:'frozen',ySplit:1}];
+  const buffer=await workbook.xlsx.writeBuffer(),url=URL.createObjectURL(new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  const link=document.createElement('a');link.href=url;link.download='MKT-VALLEY-Campaign-'+start+'_'+end+'.xlsx';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+export default function ValleyCampaignTable({employeeId,employeeName,month,today,rate,connection}){
+  const ref=useRef(null),[range,setRange]=useState(()=>defaultCampaignRange(today)),[tick,setTick]=useState(0),[active,setActive]=useState(false);
+  const [expanded,setExpanded]=useState(false),[placeholderHeight,setPlaceholderHeight]=useState(0);
+  const expandButton=useRef(null),tableRef=useRef(null),scrollMemory=useRef({top:0,left:0}),hasExpanded=useRef(false);
+  const [state,setState]=useState({key:'',status:'idle',report:null,error:''});
+  const [accountIds,setAccountIds]=useState(null),[keywords,setKeywords]=useState([]),[query,setQuery]=useState(''),[kind,setKind]=useState('all'),[status,setStatus]=useState('all');
+  const [sort,setSort]=useState({key:'cost',direction:'desc'}),[page,setPage]=useState(0),[exporting,setExporting]=useState(false),[exportError,setExportError]=useState('');
+  function toggleExpanded(){
+    if(tableRef.current)scrollMemory.current={top:tableRef.current.scrollTop,left:tableRef.current.scrollLeft};
+    if(!expanded){setPlaceholderHeight(ref.current?.offsetHeight||0);hasExpanded.current=true;setActive(true);}
+    setExpanded(v=>!v);
+  }
+  useLayoutEffect(()=>{
+    if(!hasExpanded.current)return;
+    if(tableRef.current){tableRef.current.scrollTop=scrollMemory.current.top;tableRef.current.scrollLeft=scrollMemory.current.left;}
+    expandButton.current?.focus({preventScroll:true});
+    if(!expanded)return;
+    const old= document.body.style.overflow;
+    document.body.style.overflow='hidden';
+    function key(e){
+      if(e.defaultPrevented)return;
+      if(e.key==='Escape'){
+        const menu=ref.current?.querySelector('details[open]');
+        if(menu){menu.open=false;e.preventDefault();return;}
+        e.preventDefault();if(tableRef.current)scrollMemory.current={top:tableRef.current.scrollTop,left:tableRef.current.scrollLeft};
+        setExpanded(false);
+      }else if(e.key==='Tab'){
+        const focusable=[...(ref.current?.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),summary,[tabindex="0"]')||[])].filter(el=>el.getClientRects().length>0);
+        const first=focusable[0],last=focusable.at(-1);
+        if(!first)return;
+        if(e.shiftKey&&(document.activeElement===first||!ref.current?.contains(document.activeElement))){e.preventDefault();last.focus();}
+        else if(!e.shiftKey&&(document.activeElement===last||!ref.current?.contains(document.activeElement))){e.preventDefault();first.focus();}
+      }
+    }
+    window.addEventListener('keydown',key);
+    return()=>{document.body.style.overflow=old;window.removeEventListener('keydown',key);};
+  },[expanded]);
+  const canLoad=Boolean(employeeId&&connection&&Number.isFinite(rate)&&rate>0&&rangeValid(range,today));
+  const requestKey=JSON.stringify([employeeId,month,range.start,range.end,tick]);
+  useEffect(()=>{
+    const node=ref.current;
+    if(!node||active)return;
+    if(typeof IntersectionObserver==='undefined'){setActive(true);return;}
+    const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){setActive(true);observer.disconnect();}},{rootMargin:'450px 0px'});
+    observer.observe(node);return()=>observer.disconnect();
+  },[active]);
+  useEffect(()=>{
+    if(!active||!canLoad)return;
+    const controller=new AbortController();
+    setState({key:requestKey,status:'loading',report:null,error:''});
+    // A quick series of date changes does not launch intermediate API queries.
+    const timer=setTimeout(()=>{
+      api.get('/sales/valley-ad-report',{params:{detail:'1',pancake:'1',employeeId,month,start:range.start,end:range.end},headers:valleyConnectionHeaders(connection.token,connection.selection),signal:controller.signal,timeout:110000})
+        .then(({data})=>{if(!controller.signal.aborted)setState({key:requestKey,status:'ready',report:validateCampaignReport(data,employeeId,month,range.start,range.end),error:''});})
+        .catch(e=>{if(!controller.signal.aborted)setState({key:requestKey,status:'error',report:null,error:e?.response?.data?.message||e?.message||'Không tải được Campaign.'});});
+    },300);
+    return()=>{clearTimeout(timer);controller.abort();};
+  },[active,canLoad,requestKey,employeeId,month,range.start,range.end,connection]);
+  const current=state.key===requestKey?state:null;
+  const viewStatus=!canLoad?'unconfigured':!active?'waiting':current?.status||'loading';
+  const report=canLoad&&current?.status==='ready'?current.report:null, accounts=report?.accounts,accountMap=useMemo(()=>new Map((accounts||[]).map(a=>[a.id,a])),[accounts]);
+  const metrics=useMemo(()=>report?campaignMetrics(report.rows,rate,report.feePercent):[],[report,rate]);
+  const filtered=useMemo(()=>filterCampaigns(metrics,{accountIds,keywords,kind,status}),[metrics,accountIds,keywords,kind,status]);
+  const sorted=useMemo(()=>sortCampaigns(filtered,sort.key,sort.direction),[filtered,sort]);
+  const {pages,currentPage,rows:visibleRows,totals}=useMemo(()=>campaignPage(sorted,page,PAGE_SIZE),[sorted,page]);
+  const dayTotals=useMemo(()=>campaignTotals(filtered),[filtered]);
+  function applyRange(next){if(!rangeValid(next,today))return;setPage(0);setActive(true);setRange(next);}
+  function addKeyword(){const term=query.trim().slice(0,120);if(term&&keywords.length<20&&!keywords.some(k=>campaignSearchText(k)===campaignSearchText(term))){setKeywords(v=>[...v,term]);setPage(0);}setQuery('');}
+  function sortBy(key){setSort(s=>({key,direction:s.key===key&&s.direction==='desc'?'asc':'desc'}));setPage(0);}
+  async function download(){setExporting(true);setExportError('');try{await exportExcel(sorted,dayTotals,range.start,range.end,accountMap);}catch{setExportError('Không xuất được Excel. Vui lòng thử lại.');}finally{setExporting(false);}}
+  const content=<section ref={ref} className="sd-panel vcd-section" data-expanded={expanded} aria-labelledby="vcd-title">
+    <header className="vcd-head"><div><h2 id="vcd-title">Chi tiết chiến dịch</h2>{employeeName&&<p>{employeeName}</p>}</div>
+      <div className="vcd-tools">
+        <ValleyCampaignDatePicker range={range} today={today} month={month} onChange={applyRange} disabled={!employeeId||!connection}/>
+        <button type="button" onClick={()=>{setActive(true);setTick(t=>t+1);}} disabled={!canLoad||viewStatus==='loading'}>Đồng bộ</button>
+        <button ref={expandButton} className="vcd-expand" type="button" aria-pressed={expanded} title={expanded?'Thoát toàn màn hình (Esc)':'Mở rộng toàn màn hình'} onClick={toggleExpanded}>
+          <span aria-hidden="true" className="vcd-expand-icon">{expanded?'↙':'⛶'}</span>{expanded?'Thu nhỏ':'Mở rộng'}
+        </button>
+        <button className="vcd-primary" type="button" disabled={!report||exporting||!sorted.length} title="Xuất toàn bộ Camp đã lọc, gồm các trang khác" onClick={download}>{exporting?'Đang xuất…':'Xuất Excel'}</button>
+      </div>
+    </header>
+    {viewStatus==='unconfigured'?<div className="vcd-message" role="status">{!employeeId?'Chọn nhân viên để xem chiến dịch.':!connection?'Thiết lập Facebook Ads để xem chiến dịch.':'Đang chờ dữ liệu tỷ giá.'}</div>:viewStatus==='waiting'||viewStatus==='loading'?<div className="vcd-message" role="status"><span className="vcd-spinner"/>Đang tải dữ liệu chiến dịch từ Facebook…</div>:viewStatus==='error'?<div className="vcd-message" role="alert">{current.error}<button type="button" onClick={()=>setTick(t=>t+1)}>Thử lại</button></div>:<>
+      <div className="vcd-filters">
+        <AccountPicker accounts={accounts} selected={accountIds} setSelected={v=>{setAccountIds(v);setPage(0);}}/>
+        <div className="vcd-keywords">{keywords.map(k=><span className="vcd-chip" key={k}>Tên chiến dịch chứa <b>{k}</b><button type="button" aria-label={'Xóa từ khóa '+k} onClick={()=>{setKeywords(v=>v.filter(s=>s!==k));setPage(0);}}>×</button></span>)}
+          <input aria-label="Tên chiến dịch" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nhập tên Camp, nhấn Enter" onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();addKeyword();}}}/>
+          <button type="button" disabled={!query.trim()||keywords.length>=20} onClick={addKeyword}>Thêm</button>
+        </div>
+        <select aria-label="Loại Camp" value={kind} onChange={e=>{setKind(e.target.value);setPage(0);}}><option value="all">Tất cả Camp</option><option value="scale">Camp Nhân</option><option value="test">Camp Test</option></select>
+        <select aria-label="Phân phối" value={status} onChange={e=>{setStatus(e.target.value);setPage(0);}}><option value="all">Mọi trạng thái</option><option value="active">Đang hoạt động</option><option value="off">Đã tắt</option><option value="other">Khác / chưa rõ</option></select>
+        <button type="button" onClick={()=>{setAccountIds(null);setKeywords([]);setQuery('');setKind('all');setStatus('all');setPage(0);}}>Xóa bộ lọc</button>
+      </div>
+      <div className="vcd-info"><span><strong>{number(filtered.length)}/{number(metrics.length)} Camp</strong> · Phí {number(report.feePercent)}% · Cập nhật {new Date(report.updatedAt).toLocaleString('vi-VN',{timeZone:'Asia/Bangkok'})}</span><span className="vcd-desktop-note">CP/DS - H = TCT + P / tiền hàng Pancake theo ID Camp. Ngân sách và phân phối là trạng thái hiện tại.</span>{report.pancakeRevenue?.status==='unavailable'||!report.pancakeRevenue?<span className="vcd-partial-info vcd-desktop-note">Chưa lấy được doanh số Pancake theo ID Camp; giữ nguyên chi phí Facebook.</span>:<span className={'vcd-desktop-note '+(report.pancakeRevenue.status==='partial'||report.pancakeRevenue.unmatchedOrders>0?'vcd-partial-info':'')}>Toàn bộ Camp: khớp {number(report.pancakeRevenue.matchedOrders)} đơn · Chưa khớp {number(report.pancakeRevenue.unmatchedOrders)} đơn ({money(report.pancakeRevenue.unmatchedRevenueThb*rate)}). {report.pancakeRevenue.status==='partial'?'Pancake trả nhóm chưa đủ.':''} {report.pancakeRevenue.adFallback==='checked'&&report.pancakeRevenue.unmatchedOrders>0?'Qua Ad ID: '+number(report.pancakeRevenue.noAdIdOrders)+' đơn thiếu ID, '+number(report.pancakeRevenue.unresolvedAdOrders)+' đơn chưa tra được, '+number(report.pancakeRevenue.outsideCampaignOrders)+' đơn ngoài danh sách Camp.':report.pancakeRevenue.adFallback==='unavailable'?'Chưa tải được nhóm Ad ID.':''} {revenueDiagnostic(report.pancakeRevenue)}</span>}{[totals,dayTotals].some(t=>CAMPAIGN_COLUMNS.some(([key])=>campaignCoverageLabel(t,key)))&&<span className="vcd-partial-info vcd-desktop-note">* Tổng theo số liệu hiện có; chỉ số tỷ lệ tính trên các Camp đủ dữ liệu.</span>}{report.metadataIncomplete&&<span>Chưa lấy được đầy đủ ngân sách/trạng thái; vẫn giữ số liệu chi phí.</span>}{exportError&&<span role="alert">{exportError}</span>}</div>
+      <div ref={tableRef} className="vcd-table-scroll" tabIndex={0} aria-label="Bảng chi tiết chiến dịch">
+        <table className="vcd-table"><thead><tr>{CAMPAIGN_COLUMNS.map(([key,label])=><th key={key} aria-sort={sort.key===key?(sort.direction==='asc'?'ascending':'descending'):'none'}><button type="button" onClick={()=>sortBy(key)}>{label}<span>{sort.key===key?(sort.direction==='asc'?'↑':'↓'):'↕'}</span></button></th>)}</tr></thead>
+        <tbody>{visibleRows.map(r=><tr key={r.accountId+':'+r.id}>{CAMPAIGN_COLUMNS.map(([key])=><td key={key} className={'vcd-cell-'+key}><Cell row={r} col={key} account={accountMap.get(r.accountId)}/></td>)}</tr>)}
+        {!sorted.length&&<tr><td colSpan={CAMPAIGN_COLUMNS.length} className="vcd-empty">Không có chiến dịch phù hợp.</td></tr>}</tbody>
+        <tfoot><tr className="vcd-total-page">{CAMPAIGN_COLUMNS.map(([key])=><td key={key}>{totalCell(totals,key,visibleRows.length)}</td>)}</tr>
+          <tr className="vcd-total-day">{CAMPAIGN_COLUMNS.map(([key])=><td key={key}>{totalCell(dayTotals,key,filtered.length,'day')}</td>)}</tr></tfoot></table>
+      </div>
+      <footer className="vcd-footer"><span>{sorted.length?currentPage*PAGE_SIZE+1:0}–{Math.min((currentPage+1)*PAGE_SIZE,sorted.length)} / {sorted.length} Camp</span><div><button type="button" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>‹ Trước</button><span>{currentPage+1}/{pages}</span><button type="button" disabled={currentPage>=pages-1} onClick={()=>setPage(currentPage+1)}>Sau ›</button></div></footer>
+    </>}
+  </section>;
+  if(!expanded)return content;
+  return <><div className="vcd-fullscreen-placeholder" style={{height:placeholderHeight}} aria-hidden="true"/>{createPortal(<div className="sd-root vcd-fullscreen-shell" role="dialog" aria-modal="true" aria-labelledby="vcd-title">{content}</div>,document.body)}</>;
+}

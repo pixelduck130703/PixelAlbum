@@ -1,0 +1,55 @@
+{
+  "version": "19.91.14",
+  "basedOn": "V19.91.13 verified source",
+  "entries": [
+    {
+      "path": "src/features/dashboard-shared/DashboardHeader.css",
+      "beforeSha256": [
+        "0b5aa3010f1aa2258e47b04a2def3ebb4c38a09fdb5d0862b6620e986bda1037"
+      ],
+      "afterSha256": "3a9b841e4c339ffd4df1a19abf52c28c64e4b5e59d1dc629179b3e0b1e78bf23"
+    },
+    {
+      "path": "src/features/sales/components/ValleyCampaignDialog.jsx",
+      "beforeSha256": [
+        "41ad17c425c859dc7e9fbb6a8d7e522d9f5d19659b3c68a2f9b84ecdbbac72f3"
+      ],
+      "afterSha256": "1efa649f6352e63ce19793106fca9c0e797d3252c87fe6e906a81bf51e9f7a5b"
+    },
+    {
+      "path": "src/features/sales/components/ValleyCampaignDialog.css",
+      "beforeSha256": [
+        "8f9c7f2cc4eb7511ae5f7d5d28fea7a9b4282046737c1a85068f9099d0affe92"
+      ],
+      "afterSha256": "1d2fb7440027b0e8521bcf905b8427ad5438e5f7ce17694e429126f1c55bf3fb"
+    },
+    {
+      "path": "src/features/sales/tests/valleyCampaignPageTotalsV19921.test.js",
+      "beforeSha256": [
+        "1fc277b94662ac4abacd49cd9b71a417addd9e47b1a5b0e8a8e52196958a28cb"
+      ],
+      "afterSha256": "25ffc993d121ede3f40d4424569b2ef9deae59fbc35c4cf3a9d4daf0f85a8c4e"
+    },
+    {
+      "path": "src/features/sales/tests/valleyCampaignDualTotalsV19923.test.js",
+      "beforeSha256": [
+        "d7eaf9c80a17096044c15248b065083c93e7b3b6f5d3e2f0a1a0dbe68acf3302"
+      ],
+      "afterSha256": "b3f75fd9f359ac133ae21bb0b9d31308f767370a12829e7aaa7f20e0efe17acb"
+    },
+    {
+      "path": "src/features/sales/tests/mobileHeaderCampaignFooterV19924.test.js",
+      "beforeSha256": [
+        null
+      ],
+      "afterSha256": "3f961805af3cce278645308da80ed659278e8cacf37494a8b02c7228539195c9"
+    },
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "beforeSha256": [
+        "f07c767e57dff2b49964a9eef19f1049a9ebfdfbb62e5ad9c7ca84489f929fc6"
+      ],
+      "afterSha256": "4e1dc25e51a1b844f2e7b824e069984acde119d1d1e4a49866a02a7d5c31e7a4"
+    }
+  ]
+}

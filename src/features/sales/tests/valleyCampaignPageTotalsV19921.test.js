@@ -39,9 +39,10 @@ test('page code and campaign name chips intersect; account, status, sort and emp
 });
 test('footer and tbody share one page, export separately totals every exported filtered row',()=>{
   const component=fs.readFileSync(new URL('../components/ValleyCampaignDialog.jsx',import.meta.url),'utf8');
-  assert.ok(component.includes('rows:visibleRows,totals}=useMemo(()=>campaignPage(sorted,page,PAGE_SIZE)'));
+  assert.ok(component.includes('rows:visibleRows}=useMemo(()=>campaignPage(sorted,page,PAGE_SIZE)'));
   assert.ok(component.includes('<tbody>{visibleRows.map('));
-  assert.ok(component.includes('totalCell(totals,key,visibleRows.length)'));
+  assert.ok(component.includes('totalCell(dayTotals,key,filtered.length)'));
+  assert.ok(!component.includes('vcd-total-page'));
   assert.ok(component.includes('const dayTotals=useMemo(()=>campaignTotals(filtered),[filtered])'));
   assert.ok(component.includes('exportExcel(sorted,dayTotals,'));
   assert.equal(campaignExcelTotal(campaignTotals(sorted)).budget,12840000);

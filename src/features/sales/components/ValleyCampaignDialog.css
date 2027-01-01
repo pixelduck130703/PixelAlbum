@@ -49,7 +49,7 @@
 .vcd-status::before{content:'';width:8px;height:8px;border-radius:50%;background:#8294a3}
 .vcd-status.active::before{background:#19865b}
 .vcd-status.off::before{background:#9a9eaa}
-/* Stick the footer as one block so both totals stay visible without overlapping. */
+/* Keep the single day total visible while the campaign rows scroll. */
 .vcd-table tfoot{position:sticky;bottom:0;z-index:3}
 .vcd-table tfoot td{position:static;background:#244968;color:white;font-weight:800;border:0}
 .vcd-table tfoot .vcd-total-day td{background:#183a53;border-top:1px solid #45637f}
@@ -168,5 +168,5 @@
 /* Hide verbose reconciliation/formula notes on mobile; keep count, table and errors. */
 @media(max-width:767px){.vcd-section .vcd-info .vcd-desktop-note{display:none!important}}
 
-/* The page-local footer count stays aligned with the campaign names. */
+/* The footer count stays aligned with the campaign names. */
 .vcd-section .vcd-table tfoot td:first-child .vcd-total-lines{align-items:flex-start}

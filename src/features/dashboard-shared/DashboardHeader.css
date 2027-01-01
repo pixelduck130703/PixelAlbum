@@ -72,3 +72,35 @@
 @media (max-width:480px) {
   .sd-root .sd-dashboard-tab .sd-tab-icon { display:none; }
 }
+
+/* V19.91.14: the legacy .sd-topbar mobile height could clip the second
+   row of tabs out of the header. Explicit two-row layout reserves its height. */
+@media (max-width:767px) {
+  .sd-root .sd-topbar.sd-dashboard-topbar {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:auto auto;
+    align-items:center;
+    gap:8px 10px;
+    height:auto !important;
+    min-height:0;
+    padding:10px 12px 12px !important;
+  }
+  .sd-root .sd-dashboard-topbar .sd-dashboard-brand {
+    grid-column:1;grid-row:1;min-width:0;
+  }
+  .sd-root .sd-dashboard-topbar .sd-dashboard-back {
+    grid-column:2;grid-row:1;justify-self:end;
+  }
+  .sd-root .sd-dashboard-topbar .sd-dashboard-tabs {
+    grid-column:1 / -1;grid-row:2;
+    display:grid;
+    grid-template-columns:minmax(0,1.16fr) minmax(0,1.45fr) minmax(0,.95fr) minmax(0,.72fr) minmax(0,1.1fr);
+    gap:2px;width:100%;min-width:0;margin:0;padding:4px;box-sizing:border-box;
+  }
+  .sd-root .sd-dashboard-topbar .sd-dashboard-tab {
+    min-width:0;min-height:44px;padding:8px 2px;font-size:clamp(10px,2.7vw,13px);line-height:1.2;
+  }
+  .sd-root .sd-dashboard-topbar .sd-dashboard-desktop-title {display:none}
+  .sd-root .sd-dashboard-topbar .sd-dashboard-mobile-title {display:block;font-size:clamp(12px,3.6vw,16px)!important;white-space:nowrap}
+}

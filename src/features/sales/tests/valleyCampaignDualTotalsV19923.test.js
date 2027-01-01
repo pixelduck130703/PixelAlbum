@@ -16,12 +16,12 @@ test('page and day aggregates are independent; filters update both; page changes
  const page=campaignPage(sortCampaigns(limited,'cost'),0,50);
  assert.deepEqual(page.totals,campaignTotals(limited));
 });
-test('two labelled totals use exactly the visible and filtered data; sticky footer group; daily budget label removed only in totals',()=>{
+test('only day total remains; sticky footer group; daily budget label removed only in totals',()=>{
  const source=fs.readFileSync(new URL('../components/ValleyCampaignDialog.jsx',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../components/ValleyCampaignDialog.css',import.meta.url),'utf8');
- assert.ok(source.includes("all?'TỔNG NGÀY':'TỔNG'"));
- assert.ok(source.includes("totalCell(totals,key,visibleRows.length)"));
- assert.ok(source.includes("totalCell(dayTotals,key,filtered.length,'day')"));
+ assert.ok(source.includes(">TỔNG NGÀY<small>"));
+ assert.ok(!source.includes("vcd-total-page"));
+ assert.ok(source.includes("totalCell(dayTotals,key,filtered.length)"));
  assert.ok(source.includes("r.budget.type==='daily'?'Hàng ngày':'Trọn đời'"));
  const footer=source.slice(source.indexOf('function totalCell'),source.indexOf('async function exportExcel'));
  assert.ok(!footer.includes('Hàng ngày'));
