@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import api from '../../../services/api';
 import {startVisibleRefresh} from '../../dashboard-shared/visibleRefresh';
 import {valleyConnectionHeaders} from '../models/valleyAdConnectionModel';
+import {rememberValleySettingsBackup,valleySettingsBackupHeaders} from '../models/valleySettingsBackup';
 import {validateValleyAdReport} from '../models/valleyAdCostModel';
 
 export function useValleyAdReport({employeeId,month,today,manualRefresh,settingsRevision,connection,warmRequest=0}){
@@ -22,7 +23,7 @@ export function useValleyAdReport({employeeId,month,today,manualRefresh,settings
     if(!employeeId&&!warm)return;
     const warmParams=warm?{warm:'1'}:{};
     const controller=new AbortController();
-    const headers=valleyConnectionHeaders(connection.token,connection.selection);
+    const headers={...valleyConnectionHeaders(connection.token,connection.selection),...valleySettingsBackupHeaders()};
     pending.current=true;
     setState(previous=>({key,status:'loading',report:previous.key===key?previous.report:null,error:'',progress:null}));
     // Fast, optional cached snapshot for a new employee/month or after F5.
@@ -31,6 +32,7 @@ export function useValleyAdReport({employeeId,month,today,manualRefresh,settings
       api.get('/sales/valley-ad-report',{params:{employeeId,month,cached:'1'},headers,signal:controller.signal,timeout:8000}).then(({data})=>{
         if(controller.signal.aborted||data?.cached!==true)return;
         const report=validateValleyAdReport(data,employeeId,month,today);
+        rememberValleySettingsBackup(report);
         if(report.configured)setState(s=>s.key===key&&s.status==='loading'&&!s.report?{...s,report}:s);
       }).catch(()=>{});
     }
@@ -40,7 +42,7 @@ export function useValleyAdReport({employeeId,month,today,manualRefresh,settings
       if(controller.signal.aborted||document.hidden||checking)return;
       checking=true;
       try{
-        const {data}=await api.get('/sales/valley-ad-report',{params:{employeeId,month,progress:'1',...warmParams},headers,signal:controller.signal,timeout:5000});
+        const {data}=await api.get('/sales/valley-ad-report',{params:{employeeId,month,progress:'1',...warmParams},headers:valleyConnectionHeaders(connection.token,connection.selection),signal:controller.signal,timeout:5000});
         const p=data?.progress;
         if(!controller.signal.aborted&&p&&Number.isInteger(p.completed)&&Number.isInteger(p.total)&&p.completed>=0&&p.total>=p.completed&&p.total>0)
           setState(s=>s.key===key&&s.status==='loading'?{...s,progress:p}:s);
@@ -50,6 +52,7 @@ export function useValleyAdReport({employeeId,month,today,manualRefresh,settings
     api.get('/sales/valley-ad-report',{params:{employeeId,month,...warmParams},headers,signal:controller.signal,timeout:95000}).then(({data})=>{
       if(controller.signal.aborted)return;
       const report=validateValleyAdReport(data,employeeId,month,today);
+        rememberValleySettingsBackup(report);
       if(report.configured)displayedKey.current=key;
       if(warm)warmed.current=warmRequest;
       const warmCount=report.warmed&&Number.isInteger(report.accountCount)&&report.accountCount>0?report.accountCount:null;

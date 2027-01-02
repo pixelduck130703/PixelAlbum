@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './DashboardLoadingNotice.css';
 
-// Only an unfinished foreground scope (initial load, changed filter or manual
-// refresh) may show the notice. The periodic refresh does not change scope.
+// A foreground load is only new until it settles. Background refresh, goals,
+// settings and exchange-rate requests never create a new foreground scope.
 export function useForegroundLoading(pending, foregroundKey) {
   const [settledKey, setSettledKey] = useState(null);
   useEffect(() => {
@@ -12,19 +12,22 @@ export function useForegroundLoading(pending, foregroundKey) {
   return Boolean(pending && settledKey !== foregroundKey);
 }
 
-// A non-modal live status: it never steals focus or blocks exiting the page.
-// Errors and version-update prompts keep their existing, higher priority.
+export const DASHBOARD_NOTICE_DELAY=1500;
+// Quiet, delayed status: no dimming/blur or overlay over the current report.
 export default function DashboardLoadingNotice({ active }) {
-  if (!active || typeof document === 'undefined') return null;
+  const [visible,setVisible]=useState(false);
+  useEffect(()=>{
+    setVisible(false);
+    if(!active)return;
+    const timer=setTimeout(()=>setVisible(true),DASHBOARD_NOTICE_DELAY);
+    return()=>clearTimeout(timer);
+  },[active]);
+  if (!active || !visible || typeof document === 'undefined') return null;
   return createPortal(
-    <div className="sd-loading-backdrop">
-      <section className="sd-loading-card" role="status" aria-live="polite" aria-atomic="true">
-        <div className="sd-loading-spinner" aria-hidden="true"/>
-        <h2 className="sd-loading-title">ĐANG TẢI DỮ LIỆU</h2>
-        <p className="sd-loading-description">Đang đồng bộ doanh số từ Pancake POS.<br/>Vui lòng chờ trong giây lát...</p>
-        <div className="sd-loading-progress" aria-hidden="true"><span/></div>
-      </section>
-    </div>,
+    <section className="sd-loading-card" role="status" aria-live="polite" aria-atomic="true">
+      <span className="sd-loading-spinner" aria-hidden="true"/>
+      <span>Đang đồng bộ Pancake POS…</span>
+    </section>,
     document.body,
   );
 }

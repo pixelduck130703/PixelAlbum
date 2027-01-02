@@ -1,7 +1,7 @@
 export const CAMPAIGN_COLUMNS=[
   ['name','Chiến dịch'],['status','Phân phối'],['cost','TCT + P'],['budget','Ngân sách'],
-  ['base','Chi tiêu'],['data','DATA - H'],['priceData','GIÁ DATA - H'],['cpds','CP/DS - H'],
-  ['purchases','Lượt mua'],['cpc','CPC'],['ctr','CTR'],['cpm','CPM']
+  ['base','Chi tiêu'],['data','DATA - H'],['priceData','GIÁ DATA - H'],['purchases','Lượt mua'],
+  ['cpds','CP/DS - H'],['cpc','CPC'],['ctr','CTR'],['cpm','CPM']
 ];
 const idPattern=/^\d{1,30}$/;
 const finite=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
@@ -125,11 +125,11 @@ export function campaignResultLabel(indicator){
 }
 
 export function campaignExcelRow(r){
-  return {name:r.name,status:r.distribution.label,cost:r.cost,budget:r.budgetVnd,base:r.base,data:r.data,priceData:r.priceData,cpds:r.cpds,purchases:r.purchases,cpc:r.cpc,ctr:r.ctr,cpm:r.cpm};
+  return {name:r.name,status:r.distribution.label,cost:r.cost,budget:r.budgetVnd,base:r.base,data:r.data,priceData:r.priceData,purchases:r.purchases,cpds:r.cpds,cpc:r.cpc,ctr:r.ctr,cpm:r.cpm};
 }
 export function campaignExcelTotal(t){
   const budget=t.budget?.daily!=null&&t.budget?.lifetime!=null
     ?Math.round(t.budget.daily).toLocaleString('vi-VN')+' đ/ngày; '+Math.round(t.budget.lifetime).toLocaleString('vi-VN')+' đ/trọn đời'
     :t.budgetVnd;
-  return {name:'TỔNG NGÀY',status:campaignStatusTotals(t).join('; ')||null,cost:t.cost,budget,base:t.base,data:t.data,priceData:t.priceData,cpds:t.cpds,purchases:t.purchases,cpc:t.cpc,ctr:t.ctr,cpm:t.cpm};
+  return {name:'TỔNG NGÀY',status:campaignStatusTotals(t).join('; ')||null,cost:t.cost,budget,base:t.base,data:t.data,priceData:t.priceData,purchases:t.purchases,cpds:t.cpds,cpc:t.cpc,ctr:t.ctr,cpm:t.cpm};
 }

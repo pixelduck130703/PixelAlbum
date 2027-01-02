@@ -6,7 +6,7 @@ const dialog=readFileSync(new URL('../components/ValleyAdConnection.jsx',import.
 test('campaign controls depend on a current Facebook report, not admin login',()=>{
   assert.doesNotMatch(cmp,/adminToken|hasAdminSession|getAdminToken/);
   assert.match(cmp,/const canControl=Boolean\(connection&&report\)/);
-  assert.match(cmp,/state.key===requestKey&&state.connection===connection/);
+  assert.match(cmp,/state.dataKey===dataKey&&state.connection===connection/);
   assert.match(cmp,/onBudget=\{canControl&&!controlLocked/);
   assert.match(cmp,/connectionRef.current!==selected.connection\|\|requestKeyRef.current!==selected.requestKey/);
   assert.match(cmp,/headers:valleyConnectionHeaders\(selected.connection.token,selected.connection.selection\)/);

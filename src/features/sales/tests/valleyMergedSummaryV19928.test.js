@@ -4,10 +4,12 @@ import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {createServer} from 'vite';
 import {readFileSync} from 'node:fs';
-test('all nine Valley columns use one width and paired metrics have equal tracks',()=>{
+test('ten Valley columns use proportional widths and paired metrics have equal tracks',()=>{
  const css=readFileSync(new URL('../components/ValleyAdCost.css',import.meta.url),'utf8');
- assert.match(css,/\.sd-valley-table colgroup>col\s*\{width:calc\(100% \/ 9\);\}/);
- assert.doesNotMatch(css,/\.sd-valley-table \.sd-daily-col-[a-z-]+\s*\{width:/);
+ const widths=Object.fromEntries([...css.matchAll(/\.sd-valley-table \.sd-daily-col-([a-z-]+) \{width:([0-9.]+)%;\}/g)].map(m=>[m[1],Number(m[2])]));
+ assert.equal(Object.keys(widths).length,10);
+ assert.ok(Math.abs(Object.values(widths).reduce((a,b)=>a+b,0)-100)<.001);
+ for(const key of ['data','orders','tlc'])assert.ok(widths[key]<widths.scale&&widths[key]<widths.vnd);
  assert.match(css,/\.sd-valley-summary-ratios\s*\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
 test('merged status, cost row and ratio keep real display, progress, error, and retry controls',async()=>{

@@ -118,11 +118,12 @@ function createCampaignDetails({pages,listAccounts,getSelection,getSettings,peri
       return map;
     });
   }
-  async function details(employeeId,month,start,end,{includePancake=false}={}){
+  async function details(employeeId,month,start,end,{includePancake=false,settingsProvider}={}){
     const period=periodFor(month,now());
     if(!validDate(start)||!validDate(end)||end>period.today||start>end||(Date.parse(end)-Date.parse(start))/86400000>=93)
       throw fail('Chọn tối đa 93 ngày, không vượt hôm nay.',400,'ADS_CAMPAIGN_RANGE');
-    const settings=await getSettings(),current=settings.find(s=>s.employeeId===employeeId);
+    const {settings,...settingsState}=settingsProvider?await settingsProvider():{settings:await getSettings()};
+    const current=settings.find(s=>s.employeeId===employeeId);
     if(!current)throw fail('Lưu tên nhận diện camp và phí của nhân viên trước.',400,'ADS_CAMPAIGN_SETTINGS');
     const accounts=resolveAccounts(await listAccounts(),getSelection()),range={...period,start,end};
     if(accounts.some(a=>!['VND','THB'].includes(a.currency)||!sameBangkokDay(a,range)))throw fail('Chỉ dùng tài khoản VND/THB, múi giờ GMT+7.',400,'ADS_ACCOUNT_SCOPE');
@@ -152,7 +153,7 @@ function createCampaignDetails({pages,listAccounts,getSelection,getSettings,peri
     const revenue=attributed?await attributed:{rows:selected};
     const rows=revenue.rows.map(r=>{const m=byAccount.get(r.accountId)?.get(r.id);if(!m)metadataIncomplete=true;return {...r,status:m?.status??null,configuredStatus:m?.configuredStatus??null,budget:m?.budget??null};});
     revenue.rows=rows;
-    return {start,end,feePercent:current.feePercent,updatedAt:raw.updatedAt,metadataIncomplete,accounts:accounts.map(({id,name,currency})=>({id,name,currency})),...revenue};
+    return {start,end,feePercent:current.feePercent,updatedAt:raw.updatedAt,metadataIncomplete,...settingsState,accounts:accounts.map(({id,name,currency})=>({id,name,currency})),...revenue};
   }
   details.invalidateMetadata=accountId=>metadata.invalidate(accountId);
   return details;

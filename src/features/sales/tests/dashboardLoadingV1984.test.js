@@ -5,25 +5,22 @@ import postcss from 'postcss';
 
 const source = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
-test('one shared non-modal status portal, no fabricated progress percent, centered with reduced-motion support', () => {
-  const jsx = source('../../dashboard-shared/DashboardLoadingNotice.jsx');
-  const css = source('../../dashboard-shared/DashboardLoadingNotice.css');
-  assert.match(jsx, /if \(!active \|\| typeof document === 'undefined'\) return null/);
-  assert.match(jsx, /role="status" aria-live="polite" aria-atomic="true"/);
-  assert.match(jsx, /createPortal\([\s\S]*document\.body/);
-  assert.match(jsx, /ĐANG TẢI DỮ LIỆU/);
-  assert.match(jsx, /sd-loading-progress" aria-hidden="true"/);
-  assert.doesNotMatch(jsx, /aria-valuenow|aria-modal/);
-  const rules = postcss.parse(css);
-  const backdrop = rules.nodes.find(n => n.selector === '.sd-loading-backdrop');
-  const decls = Object.fromEntries(backdrop.nodes.map(n => [n.prop, n.value]));
-  assert.equal(decls.position, 'fixed');
-  assert.equal(decls.inset, '0');
-  assert.equal(decls['place-items'], 'center');
-  assert.equal(decls['pointer-events'], 'none');
-  assert.ok(Number(decls['z-index']) < 10050 && Number(decls['z-index']) > 9999);
-  assert.match(css, /@media \(max-width: 520px\)/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*animation: none/);
+test('one delayed compact non-modal status, no dim overlay, no fabricated progress', () => {
+  const jsx=source('../../dashboard-shared/DashboardLoadingNotice.jsx');
+  const css=source('../../dashboard-shared/DashboardLoadingNotice.css');
+  assert.match(jsx,/DASHBOARD_NOTICE_DELAY=1500/);
+  assert.match(jsx,/if \(!active \|\| !visible \|\| typeof document === 'undefined'\) return null/);
+  assert.match(jsx,/role="status" aria-live="polite" aria-atomic="true"/);
+  assert.match(jsx,/createPortal\([\s\S]*document\.body/);
+  assert.doesNotMatch(jsx,/sd-loading-backdrop|aria-valuenow|aria-modal/);
+  const card=postcss.parse(css).nodes.find(n=>n.selector==='.sd-loading-card');
+  const decls=Object.fromEntries(card.nodes.map(n=>[n.prop,n.value]));
+  assert.equal(decls.position,'fixed');
+  assert.equal(decls['pointer-events'],'none');
+  assert.ok(decls.left&&decls.bottom&&!decls.inset);
+  assert.doesNotMatch(css,/backdrop-filter|sd-loading-backdrop/);
+  assert.match(css,/@media \(max-width: 520px\)/);
+  assert.match(css,/@media \(prefers-reduced-motion: reduce\)[\s\S]*animation: none/);
 });
 
 test('foreground scopes change for user actions, but not periodic refresh or target/FX requests', () => {

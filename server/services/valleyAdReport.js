@@ -251,24 +251,24 @@ function createValleyAdReportService({pages=createGraphReader(),getSelection=acc
     if(raw.end!==period.end)raw=await rawReport(period,selected);
     if(raw.end!==period.end)throw new AdsReportError('Ngày báo cáo vừa thay đổi. Vui lòng thử lại.');
     return {configured:false,warmed:true,accountCount:raw.accountCount,updatedAt:raw.updatedAt};
-  },async cachedReport(employeeId,month){
+  },async cachedReport(employeeId,month,{settingsProvider}={}){
     const period=periodFor(month,now());
     if(period.start>period.end)return {configured:false,future:true};
     const raw=snapshots.get(selectionKey(period,getSelection()))?.value;
     if(!raw||raw.end!==period.end||cacheNow()-raw.loadedAt>OLD_TTL)return {configured:false,cached:false};
-    const settings=await getSettings();
-    if(!settings.some(s=>s.employeeId===employeeId))return {configured:false};
-    return {...resultFor(raw,settings,employeeId,period),cached:true};
-  },async report(employeeId,month){
+    const {settings,...settingsState}=settingsProvider?await settingsProvider():{settings:await getSettings()};
+    if(!settings.some(s=>s.employeeId===employeeId))return {configured:false,...settingsState};
+    return {...resultFor(raw,settings,employeeId,period),...settingsState,cached:true};
+  },async report(employeeId,month,{settingsProvider}={}){
     const period=periodFor(month,now());
     if(period.start>period.end)return {configured:false,future:true};
-    const settings=await getSettings();
-    if(!settings.some(s=>s.employeeId===employeeId))return {configured:false};
+    const {settings,...settingsState}=settingsProvider?await settingsProvider():{settings:await getSettings()};
+    if(!settings.some(s=>s.employeeId===employeeId))return {configured:false,...settingsState};
     const selected=getSelection();
     let raw=await rawReport(period,selected);
     if(raw.end!==period.end)raw=await rawReport(period,selected);
     if(raw.end!==period.end)throw new AdsReportError('Ngày báo cáo vừa thay đổi. Vui lòng thử lại.');
-    return resultFor(raw,settings,employeeId,period);
+    return {...resultFor(raw,settings,employeeId,period),...settingsState};
   }};
 }
 const service=createValleyAdReportService();

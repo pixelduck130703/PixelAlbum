@@ -15,6 +15,13 @@ export function validateValleyAdReport(data,employeeId,month,today){
   return data;
 }
 const ratio=(cost,revenue)=>Number.isFinite(revenue)&&revenue>0?cost/revenue:null;
+// Tỷ lệ chốt (TLC): actual Pancake order count / actual Facebook DATA.
+// Missing counts and a zero denominator must not turn into a fabricated 0%.
+export function valleyClosingRate(orders,data){
+  if(!validData(orders)||!validData(data)||data<=0)return null;
+  const value=orders/data;
+  return Number.isFinite(value)?value:null;
+}
 // Use the exact same rounded basis points as the displayed two-decimal percentage.
 // 30.00% is assigned to purple to close the otherwise undefined boundary.
 export function valleyRatioTone(value){
@@ -50,9 +57,10 @@ export function calculateValleyAdCosts(report,rate,originalRows,hasRevenue){
   return {days,totals,feePercent:report.feePercent,updatedAt:report.updatedAt,accountCount:report.accountCount,matchedCampaigns:report.matchedCampaigns};
 }
 
-// The first nine CSV fields follow the visible daily table. Keep the original
+// The first ten CSV fields follow the visible daily table. Keep the original
 // raw spend and fee fields at the end for existing reconciliation workflows.
-export const VALLEY_DAILY_CSV_HEADERS=['Ngày','CP NHÂN gồm phí (VND)','CP TEST gồm phí (VND)','CPQC gồm phí (VND)','DATA','Số đơn','Doanh số THB','Doanh số VND','CP/DS (%)','Chi phí Facebook VND','Phí quảng cáo VND'];
+export const VALLEY_DAILY_CSV_HEADERS=['Ngày','CP NHÂN gồm phí (VND)','CP TEST gồm phí (VND)','CPQC gồm phí (VND)','DATA','Số đơn','Doanh số THB','Doanh số VND','TLC (%)','CP/DS (%)','Chi phí Facebook VND','Phí quảng cáo VND'];
 export function valleyDailyCsvRow(row,ads,rate){
-  return [row.date,ads?.scale??'',ads?.test??'',ads?.total??'',ads?.data??'',row.orders??'',row.revenueThb??'',row.recorded?Math.round(row.revenueThb*rate):'',ads?.ratio==null?'':(ads.ratio*100).toFixed(2),ads?.base??'',ads?.fee??''];
+  const tlc=valleyClosingRate(row.orders,ads?.data);
+  return [row.date,ads?.scale??'',ads?.test??'',ads?.total??'',ads?.data??'',row.orders??'',row.revenueThb??'',row.recorded?Math.round(row.revenueThb*rate):'',tlc==null?'':(tlc*100).toFixed(2),ads?.ratio==null?'':(ads.ratio*100).toFixed(2),ads?.base??'',ads?.fee??''];
 }

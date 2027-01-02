@@ -1,5 +1,7 @@
 import {useEffect,useState,useRef} from 'react';
 import api from '../../../services/api';
+import {startVisibleRefresh} from '../../dashboard-shared/visibleRefresh';
+import {valleySettingsBackupHeaders} from '../models/valleySettingsBackup';
 import './ValleyAdSettings.css';
 
 const endpoint='/sales/valley-ad-settings';
@@ -19,26 +21,28 @@ export default function ValleyAdSettings({employeeId,lookupMonth,onSaved}){
   const [canEdit,setCanEdit]=useState(false);
   const [message,setMessage]=useState('');
   const [retry,setRetry]=useState(0);
+  const [settingsOffline,setSettingsOffline]=useState(false);
   const alive=useRef(false);
   const saveInFlight=useRef(false);
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;}},[]);
   useEffect(()=>{
-    setBaseline(null);setCanEdit(false);setDraft(initialDraft());setMessage('');
+    setCanEdit(false);setMessage('');
     if(!employeeId){setStatus('idle');return;}
     const controller=new AbortController();
     setStatus('loading');
-    api.get(endpoint,{params:{employeeId},signal:controller.signal,timeout:15000}).then(({data})=>{
+    api.get(endpoint,{params:{employeeId},headers:valleySettingsBackupHeaders(),signal:controller.signal,timeout:15000}).then(({data})=>{
       if(controller.signal.aborted)return;
       const result=parseResponse(data,employeeId);
       const values=fromSettings(result.settings);
-      setDraft(values);setBaseline(result.configured?values:null);setCanEdit(result.canEdit);setStatus('ready');
+      setDraft(values);setBaseline(result.configured?values:null);setCanEdit(result.canEdit);setSettingsOffline(result.settingsOffline===true);setStatus('ready');
     }).catch(error=>{
       if(!controller.signal.aborted){setMessage(error?.response?.status===404?'Backend chưa cập nhật thiết lập Facebook.':errorText(error));setStatus('load-error');}
     });
     return()=>controller.abort();
   },[employeeId,retry]);
 
-  const editable=Boolean(employeeId&&canEdit&&status==='ready');
+  useEffect(()=>{if(!employeeId||(!settingsOffline&&status!=='load-error'))return;return startVisibleRefresh(()=>setRetry(n=>n+1));},[employeeId,settingsOffline,status]);
+  const editable=Boolean(employeeId&&canEdit&&!settingsOffline&&status==='ready');
   const busy=status==='loading'||status==='saving';
   const feeText=draft.feePercent.trim().replace(',','.');
   const fee=Number(feeText);
@@ -72,6 +76,6 @@ export default function ValleyAdSettings({employeeId,lookupMonth,onSaved}){
     <label className="sd-field"><span>KEY TEST</span><input aria-label="Key Test" type="text" maxLength={32} autoComplete="off" spellCheck={false} value={draft.testKey} disabled={!editable} onChange={e=>change('testKey',e.target.value)}/></label>
     <label className="sd-field"><span>PHÍ (%)</span><input aria-label="Phí quảng cáo (%)" aria-invalid={editable&&!validFee} inputMode="decimal" type="text" maxLength={6} value={draft.feePercent} disabled={!editable} onChange={e=>change('feePercent',e.target.value)}/></label>
     {status==='load-error'?<button className="sd-primary sd-valley-ad-save" type="button" onClick={()=>setRetry(n=>n+1)}>Thử lại</button>:<button className="sd-primary sd-valley-ad-save" type="submit" disabled={!editable||!dirty||!valid||busy}>{status==='saving'?'Đang lưu…':status==='loading'?'Đang tải…':baseline&&!dirty?'Đã lưu':'Lưu thiết lập'}</button>}
-    {(!employeeId||message||status==='ready'&&!canEdit||editable&&!validFee)&&<p className="sd-valley-ad-status" role="status">{message||(!employeeId?'Chọn nhân viên để thiết lập Facebook Ads.':!canEdit?'Chưa có quyền sửa thiết lập.':!validFee?'Nhập phí từ 0 đến 100%, tối đa 2 chữ số thập phân.':'')}</p>}
+    {(!employeeId||message||status==='ready'&&!canEdit||editable&&!validFee)&&<p className="sd-valley-ad-status" role="status">{message||(!employeeId?'Chọn nhân viên để thiết lập Facebook Ads.':settingsOffline?'Đang dùng thiết lập dự phòng. Tạm khóa sửa thiết lập; Camp vẫn thao tác qua Facebook.':!canEdit?'Chưa có quyền sửa thiết lập.':!validFee?'Nhập phí từ 0 đến 100%, tối đa 2 chữ số thập phân.':'')}</p>}
   </form>;
 }

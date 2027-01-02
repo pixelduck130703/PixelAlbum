@@ -12,8 +12,8 @@ test('default campaign selection is always only today, report month preset remai
   assert.deepEqual(presets['Hôm nay'],defaultCampaignRange('2027-01-01'));
 });
 test('exact 12 columns with original spend and fee-inclusive spend; no result column',()=>{
-  assert.deepEqual(CAMPAIGN_COLUMNS.map(c=>c[0]),['name','status','cost','budget','base','data','priceData','cpds','purchases','cpc','ctr','cpm']);
-  assert.deepEqual(CAMPAIGN_COLUMNS.map(c=>c[1]),['Chiến dịch','Phân phối','TCT + P','Ngân sách','Chi tiêu','DATA - H','GIÁ DATA - H','CP/DS - H','Lượt mua','CPC','CTR','CPM']);
+  assert.deepEqual(CAMPAIGN_COLUMNS.map(c=>c[0]),['name','status','cost','budget','base','data','priceData','purchases','cpds','cpc','ctr','cpm']);
+  assert.deepEqual(CAMPAIGN_COLUMNS.map(c=>c[1]),['Chiến dịch','Phân phối','TCT + P','Ngân sách','Chi tiêu','DATA - H','GIÁ DATA - H','Lượt mua','CP/DS - H','CPC','CTR','CPM']);
 });
 test('original expenditure VND conversion, totals and sortable raw spend; Excel uses identical order/values',()=>{
   const row={id:'1',accountId:'11',name:'HUNG',currency:'VND',spend:100000,impressions:100,clicks:10,messages:1,comments:1,purchases:0,results:[],budget:{type:'daily',amount:62000},kind:'scale',status:'ACTIVE'};
@@ -26,6 +26,7 @@ test('original expenditure VND conversion, totals and sortable raw spend; Excel 
   assert.deepEqual(Object.keys(campaignExcelRow(rows[0])),CAMPAIGN_COLUMNS.map(c=>c[0]));
   assert.equal(campaignExcelRow(rows[0]).base,100000);assert.equal(campaignExcelRow(rows[2]).base,0);
   assert.equal(campaignExcelTotal(totals).base,175000);
+  assert.deepEqual(Object.keys(campaignExcelTotal(totals)),CAMPAIGN_COLUMNS.map(c=>c[0]));
   assert.equal(Math.round(campaignExcelTotal(totals).cost),180250);
   assert.ok(!('result' in campaignExcelTotal(totals)));
 });

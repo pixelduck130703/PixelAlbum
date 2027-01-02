@@ -26,8 +26,18 @@ function registerValleyAdSettingsRoutes(router,readAccess,{settings=store,author
   router.get(route,readAccess,async(req,res)=>{
     try{
       const id=validateId(req.query.employeeId);
-      const result=await settings.load(id);
-      res.json({success:true,employeeId:id,canEdit:editable(req),...result});
+      try{
+        const result=await settings.load(id);
+        const offline=settings===store&&require('../database/featureDb').databaseIsOffline();
+        res.json({success:true,employeeId:id,canEdit:!offline&&editable(req),...result,...(offline?{settingsOffline:true}:{})});
+      }catch(error){
+        if(settings!==store||error?.code!=='DATABASE_UNAVAILABLE')throw error;
+        const fallback=await require('../services/valleySettingsSnapshot').readReportSettings(req);
+        const selected=fallback.settings.find(s=>s.employeeId===id);
+        const {defaultSettings}=require('../services/valleyAdSettings');
+        const values=selected?{campaignAliases:selected.campaignAliases,testKey:selected.testKey,feePercent:selected.feePercent}:defaultSettings();
+        res.json({success:true,employeeId:id,configured:Boolean(selected),canEdit:false,settings:values,settingsOffline:true});
+      }
     }catch(error){fail(error,res);}
   });
   router.put(route,authorizeWrite,async(req,res)=>{

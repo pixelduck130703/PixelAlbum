@@ -1,11 +1,11 @@
 'use strict';
 // Mutations use only the caller-supplied Facebook credential. Meta enforces
 // ads_management and account access; no persistent credentials or admin JWT.
-const {AdsReportError,normalizeName,tokenMatcher}=require('./valleyAdReport');
+const {AdsReportError}=require('./valleyAdReport');
 const {credentials,credentialReports}=require('./valleyAdConnection');
-const {validateId,store}=require('./valleyAdSettings');
 const {budgetFor}=require('./valleyCampaignDetails');
 const ID=/^\d{1,30}$/;
+const EMPLOYEE_ID=/^[A-Za-z0-9_-]{1,128}$/;
 const controllable=s=>s==='ACTIVE'||s==='PAUSED';
 const fail=(message,status=400,code='ADS_CONTROL_INVALID')=>new AdsReportError(message,status,code);
 function minorUnits(value,currency){
@@ -24,13 +24,14 @@ function graphError(code,http){
   return fail('Facebook chưa xác nhận thao tác. Đồng bộ hoặc kiểm tra Ads Manager trước khi thử lại.',502,'ADS_MUTATION_UNKNOWN');
 }
 const unknown=()=>fail('Chưa xác nhận được thay đổi. Đồng bộ hoặc kiểm tra Ads Manager trước khi thao tác lại.',502,'ADS_MUTATION_UNKNOWN');
-function createCampaignControl({fetchImpl=global.fetch,readCredentials=credentials,getSettings=()=>store.listConfigured(),invalidate=id=>credentialReports.invalidateCampaignMetadata(id),now=Date.now}={}){
+function createCampaignControl({fetchImpl=global.fetch,readCredentials=credentials,invalidate=id=>credentialReports.invalidateCampaignMetadata(id),now=Date.now}={}){
   const locked=new Set(),attempts=[];
   return async function control(req){
     const b=req.body;
     if(!b||typeof b!=='object'||Array.isArray(b))throw fail('Yêu cầu không hợp lệ.');
     const {employeeId,accountId,campaignId,currency,action}=b;
-    validateId(employeeId);
+    // Employee ID is report context, not Facebook authorization. No alias/DB lookup.
+    if(typeof employeeId!=='string'||!EMPLOYEE_ID.test(employeeId)||employeeId==='__unassigned__')throw fail('Mã nhân viên không hợp lệ.');
     if(typeof accountId!=='string'||!ID.test(accountId)||typeof campaignId!=='string'||!ID.test(campaignId)||!['VND','THB'].includes(currency)||!['status','budget'].includes(action))throw fail('ID, tiền tệ hoặc thao tác không hợp lệ.');
     const {config,selection}=readCredentials(req);
     if(selection!=='all'&&!selection.includes(accountId))throw fail('Tài khoản không nằm trong thiết lập Facebook Ads.',403,'ADS_ACCOUNT_SCOPE');
@@ -60,11 +61,8 @@ function createCampaignControl({fetchImpl=global.fetch,readCredentials=credentia
       return j;
     }
     const fields='id,name,account_id,status,effective_status,daily_budget,lifetime_budget';
-    function checkScope(c,settings){
+    function checkScope(c){
       if(c?.id!==campaignId||c.account_id!==accountId||typeof c.name!=='string')throw fail('Không xác minh được Camp thuộc tài khoản đã chọn.',403,'ADS_ACCOUNT_SCOPE');
-      const name=normalizeName(c.name);
-      const matches=settings.filter(s=>s.campaignAliases.split(',').some(x=>tokenMatcher(x.trim())(name)));
-      if(matches.length!==1||matches[0].employeeId!==employeeId)throw fail('Camp không khớp duy nhất tên nhận diện nhân viên đã chọn. Không thay đổi.',403,'ADS_CAMPAIGN_SCOPE');
     }
     function metadata(c){return {id:campaignId,accountId,currency,configuredStatus:c.status,status:typeof c.effective_status==='string'?c.effective_status:null,budget:budgetFor(c,currency)};}
     function currentValue(c){
@@ -75,11 +73,10 @@ function createCampaignControl({fetchImpl=global.fetch,readCredentials=credentia
       const account=await graph('act_'+accountId,'account_id,currency,account_status');
       if(account?.account_id!==accountId||account.currency!==currency)throw fail('Không xác minh được tài khoản và đơn vị tiền.',403,'ADS_ACCOUNT_SCOPE');
       const c=await graph(campaignId,fields);
-      // Authenticate with Meta and verify account/campaign before reading
-      // shared configuration (including for requests with no web session).
-      if(c?.id!==campaignId||c.account_id!==accountId||typeof c.name!=='string')throw fail('Không xác minh được Camp thuộc tài khoản đã chọn.',403,'ADS_ACCOUNT_SCOPE');
-      const settings=await getSettings();
-      checkScope(c,settings);
+      // The caller's own Meta token and selected account are the authorization
+      // boundary. Employee aliases classify reports, not Facebook permissions.
+      // No database or cached classification is consulted for mutations.
+      checkScope(c);
       if(!controllable(c.status)||['ARCHIVED','DELETED'].includes(c.effective_status))throw fail('Camp không hỗ trợ bật/tắt hoặc sửa ngân sách.',409,'ADS_CONTROL_STATUS');
       if(action==='budget'&&(budgetFor(c,currency)?.type!==b.budgetType||Number(c.daily_budget)>0&&Number(c.lifetime_budget)>0))throw fail('Camp không có ngân sách cấp chiến dịch đúng loại. Hãy chỉnh cấp nhóm quảng cáo trong Ads Manager.',409,'ADS_CONTROL_BUDGET');
       if(currentValue(c)!==expected){
@@ -92,7 +89,7 @@ function createCampaignControl({fetchImpl=global.fetch,readCredentials=credentia
       finally{invalidate(accountId);}
       let updated;
       try{
-        updated=await graph(campaignId,fields);checkScope(updated,settings);
+        updated=await graph(campaignId,fields);checkScope(updated);
         if(!controllable(updated.status)||currentValue(updated)!==next||
           (action==='budget'&&budgetFor(updated,currency)?.type!==b.budgetType))throw unknown();
       }catch{throw unknown();}

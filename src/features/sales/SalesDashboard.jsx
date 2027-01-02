@@ -9,7 +9,7 @@ import SalesRanking from './components/SalesRanking';
 import SalesRateField from './components/SalesRateField';
 import ValleyAdSettings from './components/ValleyAdSettings';
 import ValleyAdConnection, { ValleyAdSetupProgress } from './components/ValleyAdConnection';
-import {ValleyAdCostCells,ValleyAdRatioCell,ValleyAdCostSync,ValleyAdCostStatus,ValleyAdCostSummaryRow,ValleyAdCostRatio} from './components/ValleyAdCost';
+import {ValleyAdCostCells,ValleyClosingRateCell,ValleyAdRatioCell,ValleyAdCostSync,ValleyAdCostStatus,ValleyAdCostSummaryRow,ValleyAdCostRatio} from './components/ValleyAdCost';
 import {useValleyAdReport} from './hooks/useValleyAdReport';
 import {readValleyConnection, VALLEY_CONNECTION_KEY} from './models/valleyAdConnectionModel';
 import {calculateValleyAdCosts,VALLEY_DAILY_CSV_HEADERS,valleyDailyCsvRow} from './models/valleyAdCostModel';
@@ -187,7 +187,7 @@ export default function SalesDashboard({ team = 'marketing', valleyOnly = false 
   return <main className="sd-root" ref={setOverlayParent}>
     <DashboardHeader active={valleyOnly ? 'valley' : team}/>
     <DashboardLoadingNotice active={(personalForegroundLoading || rankingForegroundLoading) && !warehouseState.error && !rankingConnectionError}/>
-    <div className="sd-shell">
+    <div className={`sd-shell${valleyOnly?' sd-valley-shell':''}`}>
       <SalesDashboardContent key={team + ':personal:' + personalSystem}
         team={team} system={personalSystem} onSystemChange={setPersonalSystem} overlayParent={overlayParent} valleyOnly={valleyOnly}
         warehouseState={warehouseState} refresh={refresh} manualRefresh={manualRefresh} requestManualRefresh={requestManualRefresh} onForegroundLoadingChange={setPersonalForegroundLoading}
@@ -281,7 +281,7 @@ function SalesDashboardContent({ team, system: selectedSystem, onSystemChange, o
   const error = (listReady ? employeeState.error : '') || activeError || (salesState.requestKey === requestKey ? salesState.error : '');
   const loading = !error && !noEmployees && (warehouseId === null ? !warehouseState.loaded && !warehouseState.error : !listReady || !activeReady || (!!employee && !ready));
   const foregroundKey = JSON.stringify([team, system, warehouseChoice, month, chosenEmployee, manualRefresh]);
-  const foregroundLoading = useForegroundLoading(loading && !warehouseState.error, foregroundKey);
+  const foregroundLoading = useForegroundLoading(loading && !warehouseState.error && !hasCurrentData, foregroundKey);
   useEffect(() => { onForegroundLoadingChange(foregroundLoading); }, [foregroundLoading, onForegroundLoadingChange]);
 
 
@@ -674,7 +674,7 @@ function SalesDashboardContent({ team, system: selectedSystem, onSystemChange, o
 
       <div className={`sd-main-grid${valleyOnly?" sd-valley-report-grid":""}`}>
         <section className="sd-panel sd-table-panel" id="sd-daily">
-          <div className="sd-section-heading sd-revenue-header"><div><h2>Doanh số từng ngày</h2><p className="sd-detail-hint">Nhấn vào <strong>{valleyOnly ? 'dòng ngày' : 'ngày'}</strong> để xem chi tiết đơn hàng.</p>{(isEditingRevenue || adjustedDates > 0) && <small className="sd-temporary-subtitle">{isEditingRevenue ? 'Đang nhập thử · chưa lưu' : `${adjustedDates} ngày đã chỉnh tạm`}</small>}</div>
+          <div className="sd-section-heading sd-revenue-header"><div><h2>Doanh số từng ngày</h2><p className="sd-detail-hint">Nhấn vào <strong>{valleyOnly ? 'dòng ngày' : 'ngày'}</strong> để xem {valleyOnly ? 'đơn hàng.' : 'chi tiết đơn hàng.'}</p>{(isEditingRevenue || adjustedDates > 0) && <small className="sd-temporary-subtitle">{isEditingRevenue ? 'Đang nhập thử · chưa lưu' : `${adjustedDates} ngày đã chỉnh tạm`}</small>}</div>
             <div className="sd-revenue-actions">
               {canEditTemporaryRevenue && (isEditingRevenue ? <>
                 <button type="button" className="sd-primary sd-revenue-save" disabled={normalizedDrafts.invalidDates.length > 0} onClick={saveTemporaryEdits}><Icon type="check" size={16}/> Lưu tạm</button>
@@ -687,7 +687,6 @@ function SalesDashboardContent({ team, system: selectedSystem, onSystemChange, o
           {isEditingRevenue && <p className="sd-revenue-edit-note">Có thể nhập THB cho <strong>mọi ngày trong tháng</strong>, kể cả ngày chưa tới. Ngày tương lai là <strong>dự kiến</strong> và được cộng vào các thống kê tạm; không sửa dữ liệu Pancake. Để trống để bỏ điều chỉnh, nhập 0 để đặt doanh số bằng 0.</p>}
           {isEditingRevenue && normalizedDrafts.invalidDates.length > 0 && <p className="sd-revenue-validation" role="alert">{normalizedDrafts.invalidDates.length} ô THB chưa hợp lệ. Chỉ nhập số nguyên không âm (ví dụ: 10.240).</p>}
           {temporaryNotice?.scope === key && <p className={`sd-revenue-feedback ${temporaryNotice.error ? 'sd-revenue-validation' : ''}`} role="status">{temporaryNotice.message}</p>}
-          {valleyOnly && <p className="sd-valley-table-hint">Vuốt ngang để xem đủ cột.</p>}
           <div className="sd-table-wrap" ref={dailyTableScrollRef}><table className={`sd-table sd-table-desktop${valleyOnly?' sd-valley-table':''}`}>
             <colgroup>
               <col className="sd-daily-col-date" />
@@ -695,16 +694,16 @@ function SalesDashboardContent({ team, system: selectedSystem, onSystemChange, o
               <col className="sd-daily-col-orders" />
               <col className="sd-daily-col-thb" />
               <col className="sd-daily-col-vnd" />
-              {valleyOnly ? <col className="sd-daily-col-ratio"/> : <><col className="sd-daily-col-rank" /><col className="sd-daily-col-week" /></>}
+              {valleyOnly ? <><col className="sd-daily-col-tlc"/><col className="sd-daily-col-ratio"/></> : <><col className="sd-daily-col-rank" /><col className="sd-daily-col-week" /></>}
             </colgroup>
-            <thead><tr><th>Ngày</th>{valleyOnly && <><th scope="col" title="Chi phí camp Nhân đã gồm phí (VND)">CP NHÂN</th><th scope="col" title="Chi phí camp Test đã gồm phí (VND)">CP TEST</th><th scope="col" title="Chi phí quảng cáo gồm phí (VND)">CPQC</th><th scope="col" title="Lượt bắt đầu cuộc trò chuyện + bình luận bài viết">DATA</th></>}<th>Số đơn</th><th>Doanh số THB</th><th>Doanh số VND</th>{valleyOnly ? <th scope="col" title="Chi phí gồm phí / doanh số Pancake gốc">CP/DS</th> : <><th title="Xếp hạng theo doanh số gốc của nhân viên trong ngày">Xếp hạng</th><th>Tổng tuần THB / VND</th></>}</tr></thead>
+            <thead><tr><th>Ngày</th>{valleyOnly && <><th scope="col" title="Chi phí camp Nhân đã gồm phí (VND)">CP NHÂN</th><th scope="col" title="Chi phí camp Test đã gồm phí (VND)">CP TEST</th><th scope="col" title="Chi phí quảng cáo gồm phí (VND)">CPQC</th><th scope="col" title="Lượt bắt đầu cuộc trò chuyện + bình luận bài viết">DATA</th></>}<th>Số đơn</th><th>Doanh số THB</th><th>Doanh số VND</th>{valleyOnly ? <><th scope="col" title="Tỷ lệ chốt = số đơn / DATA × 100%">TLC</th><th scope="col" title="Chi phí gồm phí / doanh số Pancake gốc">CP/DS</th></> : <><th title="Xếp hạng theo doanh số gốc của nhân viên trong ngày">Xếp hạng</th><th>Tổng tuần THB / VND</th></>}</tr></thead>
             {weekGroups.map((week, weekIndex) => <tbody key={week.startDate} className={`sd-week-group ${weekIndex % 2 ? 'sd-week-alt' : ''}`}>
               {week.rows.map((r, index) => <tr key={r.date} data-date={r.date} onClick={valleyOnly && employee && hasCurrentData ? event => handleValleyDayRowClick(event, r.date) : undefined} className={`${valleyOnly && employee && hasCurrentData ? 'sd-valley-day-clickable' : ''} ${r.date === today ? 'sd-today' : ''} ${!r.recorded ? 'sd-future' : ''} ${r.temporaryAdjusted ? 'sd-temp-row' : ''} {r.temporaryForecast ? 'sd-forecast-row' : ''}`}>
                 <td><div className="sd-date"><b><button type="button" className="sd-day-details-btn" disabled={!employee || !hasCurrentData} onClick={() => openDayOrders(r.date)} title={`Xem đơn hàng ngày ${r.date}`} aria-current={valleyOnly && r.date === today ? 'date' : undefined} aria-label={`Xem chi tiết đơn hàng ngày ${r.date}`}>{String(r.day).padStart(2, '0')}</button></b>{valleyOnly ? <span title={dayNames[r.weekday]}>{valleyDayNames[r.weekday]}</span> : <span>{dayNames[r.weekday]}{r.date === today && <small>Hôm nay</small>}</span>}</div></td>
                 {valleyOnly && <ValleyAdCostCells value={adsCosts?.days.get(r.date)}/>}
                 <td className={r.recorded ? 'sd-daily-orders' : ''}>{number(r.orders)}</td>
                 <td className={`sd-daily-thb ${r.temporaryAdjusted ? 'sd-temp-thb-cell' : ''}`}>{renderRevenueCell(r)}</td><td className={r.recorded ? 'sd-daily-vnd' : ''}>{vnd(r.recorded ? r.revenueThb * rate : null)}</td>
-                {valleyOnly ? <ValleyAdRatioCell value={adsCosts?.days.get(r.date)}/> : <td className="sd-daily-rank" title="Hạng theo doanh số Pancake của ngày; không thay đổi khi chỉnh tạm">{rankLabel(r.date)}</td>}
+                {valleyOnly ? <><ValleyClosingRateCell orders={r.orders} data={adsCosts?.days.get(r.date)?.data}/><ValleyAdRatioCell value={adsCosts?.days.get(r.date)}/></> : <td className="sd-daily-rank" title="Hạng theo doanh số Pancake của ngày; không thay đổi khi chỉnh tạm">{rankLabel(r.date)}</td>}
                 {!valleyOnly && index === 0 && <td rowSpan={week.rows.length} className={`sd-week-total ${week.totalVnd == null ? 'sd-week-empty' : ''}`}>
                   <div className="sd-week-content">
                     <small className="sd-week-dates">{shortDate(week.startDate)}{week.startDate !== week.endDate ? ` – ${shortDate(week.endDate)}` : ''}</small>
@@ -715,7 +714,7 @@ function SalesDashboardContent({ team, system: selectedSystem, onSystemChange, o
                 </td>}
               </tr>)}
             </tbody>)}
-          <tfoot><tr><td>TỔNG THÁNG{hasAdjustedRevenue && <small className="sd-total-temporary-label">{futureForecastDays ? 'Có số dự kiến' : 'Đã chỉnh tạm'}</small>}</td>{valleyOnly && <ValleyAdCostCells value={adsCosts?.totals} total/>}<td>{number(summary.orders)}</td><td className="sd-month-thb">{thb(summary.revenueThb)}</td><td className="sd-month-total">{vnd(summary.revenueVnd)}</td>{valleyOnly ? <ValleyAdRatioCell value={adsCosts?.totals} total/> : <><td>—</td><td>—</td></>}</tr></tfoot></table>
+          <tfoot><tr><td>TỔNG THÁNG{hasAdjustedRevenue && <small className="sd-total-temporary-label">{futureForecastDays ? 'Có số dự kiến' : 'Đã chỉnh tạm'}</small>}</td>{valleyOnly && <ValleyAdCostCells value={adsCosts?.totals} total/>}<td>{number(summary.orders)}</td><td className="sd-month-thb">{thb(summary.revenueThb)}</td><td className="sd-month-total">{vnd(summary.revenueVnd)}</td>{valleyOnly ? <><ValleyClosingRateCell orders={originalRows.some(row=>row.recorded&&Number.isFinite(row.orders))?summary.orders:null} data={adsCosts?.totals.data} total/><ValleyAdRatioCell value={adsCosts?.totals} total/></> : <><td>—</td><td>—</td></>}</tr></tfoot></table>
           {!valleyOnly && <table className="sd-table sd-table-mobile sd-mobile-only" aria-label="Doanh số từng ngày trên điện thoại">
             <colgroup><col className="sd-mobile-col-day"/><col className="sd-mobile-col-thb"/><col className="sd-mobile-col-rank"/><col className="sd-mobile-col-week"/></colgroup>
             <thead><tr><th scope="col">Ngày</th><th scope="col">Doanh số THB</th><th scope="col">Xếp hạng</th><th scope="col">Tổng tuần</th></tr></thead>

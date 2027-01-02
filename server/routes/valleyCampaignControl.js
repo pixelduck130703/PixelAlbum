@@ -2,7 +2,6 @@
 const {credentials}=require('../services/valleyAdConnection');
 const {controlCampaign}=require('../services/valleyCampaignControl');
 const {AdsReportError}=require('../services/valleyAdReport');
-const {SettingsError}=require('../services/valleyAdSettings');
 function registerValleyCampaignControlRoute(router,control=controlCampaign){
   router.post('/api/sales/valley-campaign-control',async(req,res)=>{
     res.set('Cache-Control','no-store');res.set('X-Robots-Tag','noindex, nofollow, noarchive');
@@ -14,8 +13,8 @@ function registerValleyCampaignControlRoute(router,control=controlCampaign){
       return res.json({success:true,campaign:await control(req)});
     }
     catch(e){
-      if(e instanceof AdsReportError||e instanceof SettingsError)return res.status(e.status).json({success:false,code:e.code||'ADS_CONTROL_INVALID',message:e.message,...(e.current?{current:e.current}:{})});
-      return res.status(503).json({success:false,code:'ADS_CONTROL_UNAVAILABLE',message:'Không xác minh được thiết lập Camp. Đồng bộ trước khi thử lại.'});
+      if(e instanceof AdsReportError)return res.status(e.status).json({success:false,code:e.code||'ADS_CONTROL_INVALID',message:e.message,...(e.current?{current:e.current}:{})});
+      return res.status(503).json({success:false,code:'ADS_CONTROL_UNAVAILABLE',message:'Không xác minh được chiến dịch trên Facebook. Đồng bộ trước khi thử lại.'});
     }
   });
 }

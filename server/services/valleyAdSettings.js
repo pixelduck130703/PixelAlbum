@@ -28,14 +28,18 @@ function createValleyAdSettingsStore(pool,getShop=()=>process.env.PANCAKE_SHOP_I
     return shop;
   }
   function scope(employeeId){validateId(employeeId);const shop=shopId();return {shop,key:JSON.stringify([shop,employeeId])};}
+  async function reportSnapshot(options){
+    const shop=shopId();
+    return cache.read(JSON.stringify([shop,null]),async()=>{
+      const {rows}=await pool.query(`SELECT employee_id,campaign_aliases,test_key,fee_basis_points FROM ${TABLE} WHERE shop_id=$1`,[shop]);
+      const settings=rows.map(row=>({employeeId:validateId(row.employee_id),...normalizeSettings({campaignAliases:row.campaign_aliases,testKey:row.test_key,feePercent:Number(row.fee_basis_points)/100})}));
+      return {shop,verifiedAt:(cacheOptions?.now||Date.now)(),settings};
+    },options);
+  }
   return {
-    async listConfigured(options){
-      const shop=shopId();
-      return cache.read(JSON.stringify([shop,null]),async()=>{
-        const {rows}=await pool.query(`SELECT employee_id,campaign_aliases,test_key,fee_basis_points FROM ${TABLE} WHERE shop_id=$1`,[shop]);
-        return rows.map(row=>({employeeId:validateId(row.employee_id),...normalizeSettings({campaignAliases:row.campaign_aliases,testKey:row.test_key,feePercent:Number(row.fee_basis_points)/100})}));
-      },options);
-    },
+    async listConfigured(options){return (await reportSnapshot(options)).settings;},
+    reportSnapshot,
+    cachedReportSnapshot(){return cache.peek(JSON.stringify([shopId(),null]));},
     async load(employeeId,options){
       const {shop,key}=scope(employeeId);
       return cache.read(key,async()=>{
@@ -64,7 +68,7 @@ function supabaseStore(){
   if(db.provider!=='supabase')throw new SettingsError('Chưa cấu hình Supabase cho thiết lập Facebook.',503);
   return instance??=createValleyAdSettingsStore(db.pool);
 }
-const store={listConfigured:()=>supabaseStore().listConfigured({force:require('../database/featureDb').shouldProbeDatabase()}),load:(id)=>supabaseStore().load(id,{force:require('../database/featureDb').shouldProbeDatabase()}),save:(...args)=>supabaseStore().save(...args)};
+const store={listConfigured:()=>supabaseStore().listConfigured({force:require('../database/featureDb').shouldProbeDatabase()}),reportSnapshot:()=>supabaseStore().reportSnapshot({force:require('../database/featureDb').shouldProbeDatabase()}),cachedReportSnapshot:()=>supabaseStore().cachedReportSnapshot(),load:(id)=>supabaseStore().load(id,{force:require('../database/featureDb').shouldProbeDatabase()}),save:(...args)=>supabaseStore().save(...args)};
 
 // Verify the employee actually appears in the selected month's VALLEY
 // marketer report before allowing a write. Never trust the client name.

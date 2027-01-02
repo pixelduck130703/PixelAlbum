@@ -57,11 +57,13 @@ function createCredentialReportPool({make=options=>createValleyAdReportService(o
         entry={active:0,lastUsed:clock,instance};
       }
       entry.lastUsed=clock;entries.delete(key);entries.set(key,entry);
+      // Capture only this request; never reuse another browser's backup.
+      const settingsProvider=()=>require('./valleySettingsSnapshot').readReportSettings(req);
       return {
-        async report(...args){entry.active++;try{return await entry.instance.report(...args);}finally{entry.active--;entry.lastUsed=now();}},
-        async campaignDetails(...args){entry.active++;try{return await entry.instance.campaignDetails(...args);}finally{entry.active--;entry.lastUsed=now();}},
+        async report(employeeId,month){entry.active++;try{return await entry.instance.report(employeeId,month,{settingsProvider});}finally{entry.active--;entry.lastUsed=now();}},
+        async campaignDetails(employeeId,month,start,end,options){entry.active++;try{return await entry.instance.campaignDetails(employeeId,month,start,end,{...options,settingsProvider});}finally{entry.active--;entry.lastUsed=now();}},
         async prefetch(...args){entry.active++;try{return await entry.instance.prefetch(...args);}finally{entry.active--;entry.lastUsed=now();}},
-        cachedReport:(...args)=>entry.instance.cachedReport(...args),
+        cachedReport:(employeeId,month)=>entry.instance.cachedReport(employeeId,month,{settingsProvider}),
         progress:(...args)=>entry.instance.progress(...args),
       };
     }

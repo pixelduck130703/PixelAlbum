@@ -1,0 +1,69 @@
+{
+  "version": "19.91.25",
+  "basedOn": "V19.91.24 verified source",
+  "entries": [
+    {
+      "path": "server/services/valleyCampaignControl.js",
+      "beforeSha256": [
+        "5d12b3994ffb2cae1480a147bbdb67385d9628689d160f66fc3f1a3fb24fdd01"
+      ],
+      "afterSha256": "daeede26668c757aacf795dc245d3614f921dff6627ed660b7e3307da3d61c46"
+    },
+    {
+      "path": "server/routes/valleyCampaignControl.js",
+      "beforeSha256": [
+        "0524a21ff6a9b3a39c146dcf7b14123bbaea4872a442f9c9186a6eab7b4b3d87"
+      ],
+      "afterSha256": "a558ceee77f144b859d85eec2375c1877334c553c1482084b40957a1dbb1712c"
+    },
+    {
+      "path": "server/tests/valleyCampaignControlV19925.test.js",
+      "beforeSha256": [
+        "2b50956cbd40460b73b084d259fb9721289757bcc4dd5e0149776a0634bff5c9"
+      ],
+      "afterSha256": "ba44ae256ab3e2040f6d27910ee31ca38d07249ecca86218f136920187209103"
+    },
+    {
+      "path": "server/tests/valleySettingsSnapshotV19934.test.js",
+      "beforeSha256": [
+        "3a978e10f96deaf72b4ecc111b314a72f0b4d2ec7a2eae0b66796d9eab61aa69"
+      ],
+      "afterSha256": "8e8e03aa4bfa9e30466b129e412eae79319ebf01a4c681885f2207ec8698da20"
+    },
+    {
+      "path": "src/features/sales/components/ValleyCampaignDialog.jsx",
+      "beforeSha256": [
+        "2089f8528673bdc4ad2b5f2a6480358f94c85c011eae380703cda14d1a5035e8"
+      ],
+      "afterSha256": "cffb3aec67e2aa3b11227137a3397255e89756ae6b7ce731de098927b22d02d1"
+    },
+    {
+      "path": "src/features/sales/components/ValleyAdCost.jsx",
+      "beforeSha256": [
+        "c97954be37dd7656e82ddd6c86b1e0c3a610805638b85fa2e72cf0d954535cbe"
+      ],
+      "afterSha256": "b75ff4f81f62111bb9a7693896efbdafbd988406080750fb61897e1321bd0ace"
+    },
+    {
+      "path": "src/features/sales/components/ValleyAdSettings.jsx",
+      "beforeSha256": [
+        "d0420c00e404e628e5201cfb97134a48c3a04e03f1200092579069ac5a2fd54a"
+      ],
+      "afterSha256": "73093f130d3b549828bb7eff13e05cdd1d27988a288e8c630dab799d25c326db"
+    },
+    {
+      "path": "src/features/sales/tests/valleyOfflineUIV19934.test.js",
+      "beforeSha256": [
+        "8ec4df71df0541762729cecb16552e335fd983a58c1378692394740003938b59"
+      ],
+      "afterSha256": "a4bb83b976e1a6505c8be8e831af14f0770c9dbc97ccdadb2a0aab55ae915b4d"
+    },
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "beforeSha256": [
+        "cb557a489fea3c59d11fb98d93c59ffbb9d5cc92e10ad9fd55ebd9577e645f4c"
+      ],
+      "afterSha256": "d86d867446497f556f4f1a2d50f1af83da240ed26c3b57a83b2be108a6b9d3ea"
+    }
+  ]
+}

@@ -86,7 +86,7 @@ function WarehouseDashboardContent(){
   const rangeError=dateRangeError(from,to,today);
   const key=`${from}:${to}`;
   const reportReady=report.key===key&&!report.loading&&!report.error;
-  const foregroundLoading=useForegroundLoading(!rangeError && (report.key!==key || report.version!==refresh || report.loading), JSON.stringify([key,manualRefresh]));
+  const foregroundLoading=useForegroundLoading(!rangeError && !(report.key===key&&report.updatedAt) && (report.key!==key || report.version!==refresh || report.loading), JSON.stringify([key,manualRefresh]));
 
   const systemIds=useMemo(()=>resolveSystemWarehouseIds(report.rows.map(r=>({id:r.warehouseId,name:r.name})),system),[report.rows,system]);
   const ready=reportReady&&systemIds!==null;

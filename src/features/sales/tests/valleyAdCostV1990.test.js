@@ -23,22 +23,22 @@ test('actual JSX: only Valley has new daily cost column and monthly cost block; 
    const {default:Sales}=await server.ssrLoadModule('/src/features/sales/SalesDashboard.jsx');
    const render=(props,route)=>renderToStaticMarkup(React.createElement(MemoryRouter,{initialEntries:[route]},React.createElement(Sales,props)));
    const valley=render({valleyOnly:true},'/mkt-valley');
-   for(const label of ['sd-daily-col-data','sd-daily-col-ad','sd-daily-col-ratio','sd-daily-col-scale','sd-daily-col-test','Chi phí quảng cáo','CPQC','CP NHÂN','CP TEST','CP/DS','Biểu đồ doanh số'])assert.ok(valley.includes(label),label);
+   for(const label of ['sd-daily-col-data','sd-daily-col-ad','sd-daily-col-ratio','sd-daily-col-tlc','sd-daily-col-scale','sd-daily-col-test','Chi phí quảng cáo','CPQC','CP NHÂN','CP TEST','TLC','CP/DS','Biểu đồ doanh số'])assert.ok(valley.includes(label),label);
    const daily=valley.slice(valley.indexOf('id="sd-daily"'),valley.indexOf('id="sd-summary"'));
    assert.doesNotMatch(daily,/sd-daily-col-rank|sd-week-rank|Xếp hạng|Tổng tuần|sd-daily-col-week|sd-week-total/);
    const header=daily.slice(daily.indexOf('<thead>'),daily.indexOf('</thead>'));
-   assert.equal((header.match(/<th(?: |>|$)/g)||[]).length,9);
-   for(const [a,b] of [['>Ngày<','>CP NHÂN<'],['>CP NHÂN<','>CP TEST<'],['>CP TEST<','>CPQC<'],['>CPQC<','>DATA<'],['>DATA<','>Số đơn<'],['>Số đơn<','>Doanh số THB<'],['>Doanh số THB<','>Doanh số VND<'],['>Doanh số VND<','>CP/DS<']])assert.ok(header.indexOf(a)<header.indexOf(b),header);
+   assert.equal((header.match(/<th(?: |>|$)/g)||[]).length,10);
+   for(const [a,b] of [['>Ngày<','>CP NHÂN<'],['>CP NHÂN<','>CP TEST<'],['>CP TEST<','>CPQC<'],['>CPQC<','>DATA<'],['>DATA<','>Số đơn<'],['>Số đơn<','>Doanh số THB<'],['>Doanh số THB<','>Doanh số VND<'],['>Doanh số VND<','>TLC<'],['>TLC<','>CP/DS<']])assert.ok(header.indexOf(a)<header.indexOf(b),header);
    assert.doesNotMatch(header,/CPQC \(đ\)/);
    const cols=[...daily.slice(daily.indexOf('<colgroup>'),daily.indexOf('</colgroup>')).matchAll(/<col class="([^"]+)"/g)].map(m=>m[1].replace('sd-daily-col-',''));
-   assert.deepEqual(cols,['date','scale','test','ad','data','orders','thb','vnd','ratio']);
+   assert.deepEqual(cols,['date','scale','test','ad','data','orders','thb','vnd','tlc','ratio']);
    const row=daily.match(/<tbody[^>]*>[\s\S]*?<tr[^>]*>([\s\S]*?)<\/tr>/)?.[1];
    const footer=daily.match(/<tfoot><tr>([\s\S]*?)<\/tr>/)?.[1];
    for(const [markup,isFooter] of [[row,false],[footer,true]]){
      assert.ok(markup,'Missing daily row or footer');
      const cells=[...markup.matchAll(/<td\b[^>]*>/g)].map(m=>m[0]);
-     assert.equal(cells.length,9);
-     for(const [index,type] of [[1,'scale'],[2,'test'],[3,'qc'],[4,'data'],[8,'ratio']])assert.ok(cells[index].includes('sd-valley-cost-'+type),cells[index]);
+     assert.equal(cells.length,10);
+     for(const [index,type] of [[1,'scale'],[2,'test'],[3,'qc'],[4,'data'],[8,'tlc'],[9,'ratio']])assert.ok(cells[index].includes('sd-valley-cost-'+type),cells[index]);
      assert.ok(cells[6].includes(isFooter?'sd-month-thb':'sd-daily-thb'));
      if(isFooter)assert.ok(cells[7].includes('sd-month-total'));
    }
@@ -56,7 +56,7 @@ test('actual JSX: only Valley has new daily cost column and monthly cost block; 
    assert.equal((panel.match(/sd-valley-cost-retry/g)||[]).length,1);
    assert.doesNotMatch(panel,/sd-valley-ad-summary/);
    assert.doesNotMatch(daily,/sd-table-mobile/);
-   const normal=render({},'/sales-dashboard');assert.doesNotMatch(normal,/sd-valley-report-grid|sd-valley-summary-merged|sd-daily-col-ad/);
+   const normal=render({},'/sales-dashboard');assert.doesNotMatch(normal,/sd-valley-report-grid|sd-valley-summary-merged|sd-daily-col-ad|sd-daily-col-tlc|sd-valley-shell/);
    assert.match(normal,/id="sd-ranking"/);assert.doesNotMatch(valley,/id="sd-ranking"/);assert.match(normal,/Tổng tuần THB \/ VND/);
  }finally{await server.close();}
 });

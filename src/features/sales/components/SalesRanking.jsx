@@ -105,7 +105,7 @@ export default function SalesRanking({ warehouseOptions, system='all', systemIds
     [data, activeEmployees, selected]);
   const loading = !invalid && (!employeeReady || report.version !== version);
   const foregroundKey = JSON.stringify([team, system, warehouseChoice, start, end, manualRefresh, retry]);
-  const foregroundLoading = useForegroundLoading(loading && !error && !employeeError && !warehouseError && (!warehousesReady || systemIds !== null), foregroundKey);
+  const foregroundLoading = useForegroundLoading(loading && !data && !error && !employeeError && !warehouseError && (!warehousesReady || systemIds !== null), foregroundKey);
   useEffect(() => { onForegroundLoadingChange?.(foregroundLoading); }, [foregroundLoading, onForegroundLoadingChange]);
 
   // Ưu tiên ảnh từ danh sách nhân viên đã lọc; Sale cũng có thể trả ảnh trong báo cáo.

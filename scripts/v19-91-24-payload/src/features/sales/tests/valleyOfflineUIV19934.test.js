@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {VALLEY_SETTINGS_BACKUP_KEY,valleySettingsBackupHeaders,rememberValleySettingsBackup} from '../models/valleySettingsBackup.js';
+test('local opaque snapshot survives reload, never overwrites newer verified data or renews stale data',()=>{
+ const items=new Map(),storage={getItem:k=>items.get(k),setItem:(k,v)=>items.set(k,v)};
+ assert.deepEqual(valleySettingsBackupHeaders(storage,1000),{});
+ const a={settingsOffline:false,settingsSnapshot:'v1.abc.def.ghi',settingsVerifiedAt:1000};
+ rememberValleySettingsBackup(a,storage,1000);
+ assert.deepEqual(valleySettingsBackupHeaders(storage,1001),{'X-PixelAlbum-Valley-Snapshot':a.settingsSnapshot});
+ const original=items.get(VALLEY_SETTINGS_BACKUP_KEY);
+ rememberValleySettingsBackup({...a,settingsOffline:true,settingsVerifiedAt:1200},storage,1200);
+ rememberValleySettingsBackup({...a,settingsSnapshot:'v1.xxx.yyy.zzz',settingsVerifiedAt:999},storage,1200);
+ assert.equal(items.get(VALLEY_SETTINGS_BACKUP_KEY),original);
+ assert.deepEqual(valleySettingsBackupHeaders(storage,1000+24*60*60*1000+1),{});
+ rememberValleySettingsBackup({...a,settingsVerifiedAt:2000,settingsSnapshot:'v1.xxx.yyy.zzz'},storage,2000);
+ assert.equal(valleySettingsBackupHeaders(storage,2001)['X-PixelAlbum-Valley-Snapshot'],'v1.xxx.yyy.zzz');
+ assert.doesNotThrow(()=>rememberValleySettingsBackup(a,{getItem(){throw Error('denied');},setItem(){throw Error('denied');}},1000));
+});
+test('read-only backup is sent on report reads, controls disabled on stale report, previous data is scoped and retained',()=>{
+ const cmp=readFileSync(new URL('../components/ValleyCampaignDialog.jsx',import.meta.url),'utf8');
+ const hook=readFileSync(new URL('../hooks/useValleyAdReport.js',import.meta.url),'utf8');
+ const settings=readFileSync(new URL('../components/ValleyAdSettings.jsx',import.meta.url),'utf8');
+ assert.match(cmp,/old.dataKey===dataKey&&old.connection===connection\?old.report:null/);
+ assert.match(cmp,/controlLocked=.*viewStatus!=='ready'\|\|Boolean\(report\?\.settingsOffline\)/);
+ assert.match(cmp,/needsAutoRetry=.*ADS_SETTINGS_UNAVAILABLE/);
+ assert.match(cmp,/headers:valleyConnectionHeaders\(selected.connection.token,selected.connection.selection\)/);
+ assert.match(hook,/valleySettingsBackupHeaders\(\)/);
+ assert.match(settings,/!settingsOffline&&status==='ready'/);
+});

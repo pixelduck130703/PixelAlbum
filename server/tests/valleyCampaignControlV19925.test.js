@@ -5,8 +5,8 @@ const token='mock-private-token';
 const base={employeeId:'a',accountId:'11',campaignId:'123456789012345678',currency:'VND',action:'status',expectedStatus:'ACTIVE',nextStatus:'PAUSED'};
 function fixture(opts={}){
   const c={id:base.campaignId,account_id:'11',name:'HUNG VCL NHAN',status:'ACTIVE',effective_status:'ACTIVE',daily_budget:'152000',...opts.campaign};
-  const calls=[],invalidations=[];let settingsReads=0;
-  const control=createCampaignControl({...(opts.realCredentials?{}:{readCredentials:()=>({config:{token,version:'v25.0'},selection:opts.selection??['11']})}),getSettings:async()=>{settingsReads++;return opts.settings??[{employeeId:'a',campaignAliases:'HUNG'}];},invalidate:k=>invalidations.push(k),
+  const calls=[],invalidations=[];
+  const control=createCampaignControl({...(opts.realCredentials?{}:{readCredentials:()=>({config:{token,version:'v25.0'},selection:opts.selection??['11']})}),invalidate:k=>invalidations.push(k),
     fetchImpl:async(url,init)=>{
       const path=url.pathname.split('/').at(-1),form=init.body?Object.fromEntries(init.body):null;
       calls.push({path,method:init.method,form});
@@ -22,7 +22,7 @@ function fixture(opts={}){
       }
       return {ok:true,json:async()=>({...c})};
     }});
-  return {c,calls,invalidations,get settingsReads(){return settingsReads;},run:body=>control({body:{...base,...body}}),control};
+  return {c,calls,invalidations,run:body=>control({body:{...base,...body}}),control};
 }
 const posts=f=>f.calls.filter(c=>c.method==='POST');
 test('only configured state is changed, read-after-write returns actual effective delivery',async()=>{
@@ -39,13 +39,13 @@ test('turn on, VND daily, THB lifetime budget; exact minor units and no fee',asy
   for(const x of ['0','-1','1e5','1.000','NaN',' 2','1,000'])assert.throws(()=>minorUnits(x,'THB'));
   assert.equal(minorUnits('12.1','THB'),'1210');assert.throws(()=>minorUnits('1.1','VND'));
 });
-test('wrong account/employee/currency, conflicting aliases, archive, missing budget, stale data never write',async()=>{
+test('wrong account/campaign/currency, malformed employee context, archive, missing budget, stale data never write',async()=>{
   const cases=[
     [fixture({selection:['22']}),{},'ADS_ACCOUNT_SCOPE'],
     [fixture({campaign:{account_id:'22'}}),{},'ADS_ACCOUNT_SCOPE'],
     [fixture({currency:'THB'}),{},'ADS_ACCOUNT_SCOPE'],
-    [fixture({campaign:{name:'OTHER NHAN'}}),{},'ADS_CAMPAIGN_SCOPE'],
-    [fixture({settings:[{employeeId:'a',campaignAliases:'HUNG'},{employeeId:'b',campaignAliases:'HUNG'}]}),{},'ADS_CAMPAIGN_SCOPE'],
+    [fixture({campaign:{id:'999'}}),{},'ADS_ACCOUNT_SCOPE'],
+    [fixture(),{employeeId:'invalid employee'},'ADS_CONTROL_INVALID'],
     [fixture({campaign:{status:'ARCHIVED'}}),{},'ADS_CONTROL_STATUS'],
     [fixture({campaign:{daily_budget:'0'}}),{action:'budget',budgetType:'daily',expectedAmount:'152000',amount:'162000'},'ADS_CONTROL_BUDGET'],
     [fixture({campaign:{status:'PAUSED'}}),{},'ADS_CONTROL_STALE'],
@@ -87,15 +87,35 @@ test('missing/invalid Facebook token or account selection rejected, even with JW
   const f=fixture({realCredentials:true}),request=routeFixture(f.control);
   const requests=[{}, {authorization:'Bearer admin-jwt'}, {'x-pixelalbum-facebook-token':'bad','x-pixelalbum-facebook-accounts':'11'}, {'x-pixelalbum-facebook-token':token}, {...headers,'x-pixelalbum-facebook-accounts':'12'}];
   for(const h of requests){const r=await request(h);assert.ok(r.status>=400);assert.equal(r.body.success,false);}
-  assert.equal(f.calls.length,0);assert.equal(f.settingsReads,0);
+  assert.equal(f.calls.length,0);
 });
-test('expired/no-account-access token cannot mutate or read shared aliases; read-only token denied by Meta',async()=>{
+test('expired/no-account-access token cannot mutate; read-only token denied by Meta',async()=>{
   for(const options of [{expired:true},{inaccessible:true},{permission:true}]){
     const f=fixture({realCredentials:true,...options}),request=routeFixture(f.control);
     const r=await request(headers);
     assert.equal(r.status,403);assert.equal(r.body.success,false);assert.equal(r.body.code,options.expired?'ADS_TOKEN':'ADS_PERMISSION');
     assert.equal(f.c.status,'ACTIVE');
     assert.equal(posts(f).length,options.permission?1:0);
-    if(!options.permission)assert.equal(f.settingsReads,0);
   }
+});
+
+test('Meta-authorized control works with no database or settings reads, including renamed Camp and multiple changes',async()=>{
+  // Reject even a lazy import of database/setting services on the mutation path.
+  const Module=require('node:module'),load=Module._load;
+  let forbidden=0;
+  Module._load=function(id,...args){
+    if(/(?:featureDb|valleyAdSettings|valleySettingsSnapshot)(?:\.js)?$/.test(id)){
+      forbidden++;throw Object.assign(Error('DB offline'),{code:'DATABASE_UNAVAILABLE'});
+    }
+    return load.call(this,id,...args);
+  };
+  try{
+    const f=fixture({realCredentials:true,campaign:{name:'RENAMED NO ALIAS'}}),request=routeFixture(f.control);
+    const pause=await request(headers);assert.equal(pause.status,200);assert.equal(pause.body.campaign.configuredStatus,'PAUSED');
+    const enable=await request(headers,{...base,expectedStatus:'PAUSED',nextStatus:'ACTIVE'});assert.equal(enable.status,200);assert.equal(enable.body.campaign.configuredStatus,'ACTIVE');
+    const budget=await request(headers,{...base,action:'budget',budgetType:'daily',expectedAmount:'152000',amount:'162000'});assert.equal(budget.status,200);assert.equal(budget.body.campaign.budget.amount,162000);
+    const next=await request(headers,{...base,employeeId:'different-employee',expectedStatus:'ACTIVE',nextStatus:'PAUSED'});assert.equal(next.status,200);
+    assert.equal(forbidden,0);assert.equal(posts(f).length,4);
+    assert.ok(f.calls.every(c=>['act_11',base.campaignId].includes(c.path)));
+  }finally{Module._load=load;}
 });
