@@ -1,7 +1,7 @@
 export const CAMPAIGN_COLUMNS=[
   ['name','Chiến dịch'],['status','Phân phối'],['cost','TCT + P'],['budget','Ngân sách'],
-  ['base','Chi tiêu'],['data','DATA - H'],['priceData','GIÁ DATA - H'],['purchases','Lượt mua'],
-  ['cpds','CP/DS - H'],['cpc','CPC'],['ctr','CTR'],['cpm','CPM']
+  ['base','Chi tiêu'],['data','DATA'],['priceData','GIÁ DATA'],['purchases','Lượt mua'],
+  ['cpds','CP/DS'],['cpc','CPC'],['ctr','CTR'],['cpm','CPM']
 ];
 const idPattern=/^\d{1,30}$/;
 const finite=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
@@ -41,7 +41,7 @@ export function campaignMetrics(rows,rate,feePercent){
   return rows.map(r=>{
     const fx=r.currency==='THB'?rate:1, base=r.spend*fx,cost=base*(1+feePercent/100),data=plus(r.messages,r.comments);
     const pancakeRevenueVnd=finite(r.pancakeRevenueThb)?r.pancakeRevenueThb*rate:null;
-    return {...r,base,cost,data,pancakeRevenueVnd,priceData:ratio(cost,data),cpds:ratio(cost,pancakeRevenueVnd),cpc:ratio(base,r.clicks),ctr:ratio(r.clicks,r.impressions),cpm:ratio(base*1000,r.impressions),
+    return {...r,base,cost,data,pancakeRevenueVnd,priceData:ratio(base,data),cpds:ratio(cost,pancakeRevenueVnd),cpc:ratio(base,r.clicks),ctr:ratio(r.clicks,r.impressions),cpm:ratio(base*1000,r.impressions),
       budgetVnd:r.budget?r.budget.amount*fx:null,result:r.results.length===1?r.results[0].value:null,distribution:distribution(r.status),searchName:normalizeString(r.name)};
   });
 }
@@ -78,7 +78,7 @@ export function campaignTotals(rows){
   const budgetVnd=budget.daily!==null&&budget.lifetime!==null?null:budget.daily??budget.lifetime;
   const indicator=rows[0]?.results?.length===1?rows[0].results[0].indicator:null;
   const result=indicator&&rows.every(r=>r.results.length===1&&r.results[0].indicator===indicator)?sum(rows,'result'):null;
-  return {base,cost,data,priceData:weighted('priceData','cost','data'),purchases,clicks,impressions,
+  return {base,cost,data,priceData:weighted('priceData','base','data'),purchases,clicks,impressions,
     cpc:weighted('cpc','base','clicks'),ctr:weighted('ctr','clicks','impressions'),cpm:weighted('cpm','base','impressions',1000),
     result,resultIndicator:indicator,cpds:weighted('cpds','cost','pancakeRevenueVnd'),budgetVnd,budget,statuses,coverage};
 }

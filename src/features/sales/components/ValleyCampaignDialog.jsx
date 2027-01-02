@@ -10,6 +10,7 @@ import './ValleyAdCost.css';
 import './ValleyCampaignDialog.css';
 import {useCampaignMobile,MobileCampaignFilterSheet,MobileCampaignList,MobileCampaignTotal} from './ValleyCampaignMobile';
 import './ValleyCampaignMobile.css';
+import {startCampaignLandscape} from '../models/valleyCampaignLandscape';
 import ValleyCampaignEditDialog, {BulkConfirm} from './ValleyCampaignEditDialog';
 import {editableStatus,nativeBudget,confirmedMetadata,campaignCommand} from '../models/valleyCampaignControlModel';
 import ValleyCampaignDatePicker from './ValleyCampaignDatePicker';
@@ -45,10 +46,10 @@ function CampaignRatio({value,note,mark}){
   if(!Number.isFinite(value))return <span title={note||'Không có tiền hàng Pancake khớp ID hoặc chưa đối soát được'}>—</span>;
   return <span className={'sd-valley-ratio-badge sd-valley-tone-'+valleyRatioTone(value)} title={note}>{percent(value)}{mark}</span>;
 }
-function Cell({row:r,col,account,onBudget}){
+function Cell({row:r,col,account,onBudget,hideDailyBudgetLabel=false}){
   if(col==='name')return <span className="vcd-camp-name" title={r.name+'\n'+(account?.name||'')+' · '+r.accountId}>{r.name}</span>;
   if(col==='status')return <span className={'vcd-status '+r.distribution.key}>{r.distribution.label}</span>;
-  if(col==='budget')return <>{onBudget&&editableStatus(r.configuredStatus)&&nativeBudget(r)&&!['ARCHIVED','DELETED'].includes(r.status)?<button className="vcd-budget-edit" type="button" title="Sửa ngân sách cấp chiến dịch" aria-label={'Sửa ngân sách '+r.name} onClick={()=>onBudget(r)}>{money(r.budgetVnd)} <span aria-hidden="true">✎</span></button>:money(r.budgetVnd)}{r.budget&&<small>{r.budget.type==='daily'?'Hàng ngày':'Trọn đời'}</small>}</>;
+  if(col==='budget')return <>{onBudget&&editableStatus(r.configuredStatus)&&nativeBudget(r)&&!['ARCHIVED','DELETED'].includes(r.status)?<button className="vcd-budget-edit" type="button" title="Sửa ngân sách cấp chiến dịch" aria-label={'Sửa ngân sách '+r.name} onClick={()=>onBudget(r)}>{money(r.budgetVnd)} <span aria-hidden="true">✎</span></button>:money(r.budgetVnd)}{r.budget&&(!hideDailyBudgetLabel||r.budget.type!=='daily')&&<small>{r.budget.type==='daily'?'Hàng ngày':'Trọn đời'}</small>}</>;
   if(col==='cpds')return <CampaignRatio value={r.cpds} note={Number.isFinite(r.pancakeRevenueVnd)?'Doanh số Pancake: '+money(r.pancakeRevenueVnd)+' · Chi phí gồm phí: '+money(r.cost):undefined}/>;
   if(col==='ctr')return percent(r.ctr);
   return ['cost','base','priceData','cpc','cpm'].includes(col)?money(r[col]):number(r[col]);
@@ -95,6 +96,13 @@ export default function ValleyCampaignTable({employeeId,employeeName,month,today
   useEffect(()=>{if(!mobile)setFilterOpen(false);},[mobile]);
   const expandButton=useRef(null),tableRef=useRef(null),scrollMemory=useRef({top:0,left:0}),hasExpanded=useRef(false);
   const mobileScroll=useRef({compact:{top:0,left:0},full:{top:0,left:0}});
+  const landscapeRef=useRef(null);
+  function stopNativeLandscape(){
+    const session=landscapeRef.current;
+    if(session)void session.stop().finally(()=>{if(landscapeRef.current===session)landscapeRef.current=null;});
+  }
+  useLayoutEffect(()=>{if(expanded)return stopNativeLandscape;},[expanded]);
+  useLayoutEffect(()=>{if(expanded&&!mobile)setExpanded(false);},[expanded,mobile]);
   const [state,setState]=useState({key:'',status:'idle',report:null,error:''});
   const [accountIds,setAccountIds]=useState(null),[keywords,setKeywords]=useState([]),[query,setQuery]=useState(''),[kind,setKind]=useState('all'),[status,setStatus]=useState('all');
   const [sort,setSort]=useState({key:'cost',direction:'desc'}),[page,setPage]=useState(0),[exporting,setExporting]=useState(false),[exportError,setExportError]=useState('');
@@ -115,7 +123,11 @@ export default function ValleyCampaignTable({employeeId,employeeName,month,today
   }
   function toggleExpanded(){
     rememberScroll();
-    if(!expanded){setPlaceholderHeight(ref.current?.offsetHeight||0);hasExpanded.current=true;setActive(true);}
+    if(!expanded){
+      if(!mobile)return;
+      setPlaceholderHeight(ref.current?.offsetHeight||0);hasExpanded.current=true;setActive(true);
+      if(!landscapeRef.current)landscapeRef.current=startCampaignLandscape(document,window.screen);
+    }
     setExpanded(v=>!v);
   }
   useLayoutEffect(()=>{
@@ -284,7 +296,7 @@ export default function ValleyCampaignTable({employeeId,employeeName,month,today
   function sortBy(key){setSort(s=>({key,direction:s.key===key&&s.direction==='desc'?'asc':'desc'}));setPage(0);}
   async function download(){setExporting(true);setExportError('');try{await exportExcel(sorted,dayTotals,range.start,range.end,accountMap);}catch{setExportError('Không xuất được Excel. Vui lòng thử lại.');}finally{setExporting(false);}}
   // Both presentations use the same page, selection, metric and verified Meta handlers.
-  const renderCell=(r,key)=><Cell row={r} col={key} account={accountMap.get(r.accountId)} onBudget={canControl&&!controlLocked?row=>openEdit(row,'budget'):undefined}/>;
+  const renderCell=(r,key)=><Cell row={r} col={key} hideDailyBudgetLabel={mobile} account={accountMap.get(r.accountId)} onBudget={canControl&&!controlLocked?row=>openEdit(row,'budget'):undefined}/>;
   const renderSelectAll=()=><input ref={selectAllRef} type="checkbox" className="vcd-camp-check" aria-label="Chọn tất cả Camp có thể chỉnh sửa trên trang này" title="Chọn tất cả Camp trên trang này" checked={allSelected} disabled={controlLocked||!selectable.length} onChange={e=>selectAll(e.target.checked)}/>;
   const renderSelect=r=><input type="checkbox" className="vcd-camp-check" aria-label={'Chọn '+r.name} title="Chọn Camp; giữ Shift để chọn một dãy" checked={selectedSet.has(campaignSelectionKey(r))} disabled={controlLocked||!canControlCampaign(r)} onChange={e=>selectRow(r,e)}/>;
   const renderSwitch=r=><button type="button" role="switch" className="vcd-camp-switch" aria-checked={r.configuredStatus==='ACTIVE'} aria-busy={activating===r.accountId+':'+r.id||bulk?.activeKey===campaignSelectionKey(r)} aria-label={'Bật/Tắt '+r.name} title={!editableStatus(r.configuredStatus)?'Chưa có trạng thái cấu hình có thể sửa':r.configuredStatus==='ACTIVE'?'Tắt chiến dịch':'Bật chiến dịch'} disabled={controlLocked||!editableStatus(r.configuredStatus)||['ARCHIVED','DELETED'].includes(r.status)} onClick={()=>openEdit(r,'status')}><span/></button>;
@@ -315,12 +327,13 @@ export default function ValleyCampaignTable({employeeId,employeeName,month,today
         <ValleyCampaignDatePicker range={range} today={today} month={month} onChange={applyRange} disabled={!employeeId||!connection||bulkBusy}/>
         <button type="button" className="vcd-sync-button" aria-label="Đồng bộ" title="Đồng bộ chiến dịch" onClick={()=>{setActive(true);setTick(t=>t+1);}} disabled={!canLoad||viewStatus==='loading'||Boolean(activating)||bulkBusy}><span className="vcd-sync-icon" aria-hidden="true">↻</span><span className="vcd-sync-label">Đồng bộ</span></button>
         {!compactMobile&&bulkActions}
-        <button ref={expandButton} className="vcd-expand" type="button" aria-pressed={expanded} aria-label={expanded?'Thu nhỏ':'Mở rộng'} title={expanded?'Thoát toàn màn hình (Esc)':'Mở rộng toàn màn hình'} onClick={toggleExpanded}>
+        {(mobile||expanded)&&<button ref={expandButton} className="vcd-expand" type="button" aria-pressed={expanded} aria-label={expanded?'Thu nhỏ':'Mở rộng'} title={expanded?'Thoát toàn màn hình (Esc)':'Mở rộng toàn màn hình'} onClick={toggleExpanded}>
           <span aria-hidden="true" className="vcd-expand-icon">{expanded?'↙':'⛶'}</span><span className="vcd-expand-label">{expanded?'Thu nhỏ':'Mở rộng'}</span>
-        </button>
-        <button className="vcd-primary vcd-export-excel" type="button" disabled={!report||exporting||!sorted.length||bulkBusy} title="Xuất toàn bộ Camp đã lọc, gồm các trang khác" onClick={download}>{exporting?'Đang xuất…':'Xuất Excel'}</button>
+        </button>}
+        {!mobile&&<button className="vcd-primary vcd-export-excel" type="button" disabled={!report||exporting||!sorted.length||bulkBusy} title="Xuất toàn bộ Camp đã lọc, gồm các trang khác" onClick={download}>{exporting?'Đang xuất…':'Xuất Excel'}</button>}
       </div>
     </header>
+    {expanded&&mobile&&<p className="vcd-landscape-hint">Xoay ngang điện thoại để xem được nhiều cột hơn.</p>}
     {viewStatus==='unconfigured'?<div className="vcd-message" role="status">{!employeeId?'Chọn nhân viên để xem chiến dịch.':!connection?'Thiết lập Facebook Ads để xem chiến dịch.':'Đang chờ dữ liệu tỷ giá.'}</div>:(viewStatus==='waiting'||viewStatus==='loading')&&!report?<div className="vcd-message" role="status"><span className="vcd-spinner"/>Đang tải dữ liệu chiến dịch từ Facebook…</div>:viewStatus==='error'&&!report?<div className="vcd-message" role="alert">{current.error}<button type="button" onClick={()=>setTick(t=>t+1)}>Thử lại</button></div>:<>
       {report&&(viewStatus==='loading'||viewStatus==='error'||report.settingsOffline)&&<div className="vcd-control-notice" role="status">{viewStatus==='loading'?'Đang đồng bộ · Giữ số liệu đang xem.':viewStatus==='error'?'Giữ số liệu lần trước · '+(settingsReadFailed?'Chưa tải được thiết lập. Thao tác Camp xác minh trực tiếp với Facebook.':current.error):'Đang dùng thiết lập dự phòng · Camp vẫn thao tác trực tiếp qua Facebook.'}</div>}
       {mobile?<><div className="vcd-mobile-filter-tools">
@@ -328,13 +341,13 @@ export default function ValleyCampaignTable({employeeId,employeeName,month,today
         <select aria-label="Sắp xếp Camp" value={sort.key} disabled={bulkBusy} onChange={e=>{setSort({key:e.target.value,direction:'desc'});setPage(0);}}>{CAMPAIGN_COLUMNS.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select>
         <button className="vcd-mobile-sort-direction" type="button" title={sort.direction==='desc'?'Đang giảm dần, đổi sang tăng dần':'Đang tăng dần, đổi sang giảm dần'} aria-label={sort.direction==='desc'?'Đổi sang tăng dần':'Đổi sang giảm dần'} onClick={()=>sortBy(sort.key)} disabled={bulkBusy}>{sort.direction==='desc'?'↓':'↑'}</button>
       </div>{filterOpen&&<MobileCampaignFilterSheet triggerRef={filterTrigger} onClose={()=>setFilterOpen(false)}>{filters}</MobileCampaignFilterSheet>}</>:filters}
-      <div className="vcd-info"><span><strong>{number(filtered.length)}/{number(metrics.length)} Camp</strong> · Phí {number(report.feePercent)}% · Cập nhật {new Date(report.updatedAt).toLocaleString('vi-VN',{timeZone:'Asia/Bangkok'})}</span><span className="vcd-desktop-note">CP/DS - H = TCT + P / tiền hàng Pancake theo ID Camp. Ngân sách và phân phối là trạng thái hiện tại.</span>{report.pancakeRevenue?.status==='unavailable'||!report.pancakeRevenue?<span className="vcd-partial-info vcd-desktop-note">Chưa lấy được doanh số Pancake theo ID Camp; giữ nguyên chi phí Facebook.</span>:<span className={'vcd-desktop-note '+(report.pancakeRevenue.status==='partial'||report.pancakeRevenue.unmatchedOrders>0?'vcd-partial-info':'')}>Toàn bộ Camp: khớp {number(report.pancakeRevenue.matchedOrders)} đơn · Chưa khớp {number(report.pancakeRevenue.unmatchedOrders)} đơn ({money(report.pancakeRevenue.unmatchedRevenueThb*rate)}). {report.pancakeRevenue.status==='partial'?'Pancake trả nhóm chưa đủ.':''} {report.pancakeRevenue.adFallback==='checked'&&report.pancakeRevenue.unmatchedOrders>0?'Qua Ad ID: '+number(report.pancakeRevenue.noAdIdOrders)+' đơn thiếu ID, '+number(report.pancakeRevenue.unresolvedAdOrders)+' đơn chưa tra được, '+number(report.pancakeRevenue.outsideCampaignOrders)+' đơn ngoài danh sách Camp.':report.pancakeRevenue.adFallback==='unavailable'?'Chưa tải được nhóm Ad ID.':''} {revenueDiagnostic(report.pancakeRevenue)}</span>}{CAMPAIGN_COLUMNS.some(([key])=>campaignCoverageLabel(dayTotals,key))&&<span className="vcd-partial-info vcd-desktop-note">* Tổng theo số liệu hiện có; chỉ số tỷ lệ tính trên các Camp đủ dữ liệu.</span>}{report.metadataIncomplete&&<span>Chưa lấy được đầy đủ ngân sách/trạng thái; vẫn giữ số liệu chi phí.</span>}{exportError&&<span role="alert">{exportError}</span>}</div>
+      <div className="vcd-info"><span><strong>{number(filtered.length)}/{number(metrics.length)} Camp</strong> · Phí {number(report.feePercent)}% · Cập nhật {new Date(report.updatedAt).toLocaleString('vi-VN',{timeZone:'Asia/Bangkok'})}</span><span className="vcd-desktop-note">CP/DS = TCT + P / tiền hàng Pancake theo ID Camp. Ngân sách và phân phối là trạng thái hiện tại.</span>{report.pancakeRevenue?.status==='unavailable'||!report.pancakeRevenue?<span className="vcd-partial-info vcd-desktop-note">Chưa lấy được doanh số Pancake theo ID Camp; giữ nguyên chi phí Facebook.</span>:<span className={'vcd-desktop-note '+(report.pancakeRevenue.status==='partial'||report.pancakeRevenue.unmatchedOrders>0?'vcd-partial-info':'')}>Toàn bộ Camp: khớp {number(report.pancakeRevenue.matchedOrders)} đơn · Chưa khớp {number(report.pancakeRevenue.unmatchedOrders)} đơn ({money(report.pancakeRevenue.unmatchedRevenueThb*rate)}). {report.pancakeRevenue.status==='partial'?'Pancake trả nhóm chưa đủ.':''} {report.pancakeRevenue.adFallback==='checked'&&report.pancakeRevenue.unmatchedOrders>0?'Qua Ad ID: '+number(report.pancakeRevenue.noAdIdOrders)+' đơn thiếu ID, '+number(report.pancakeRevenue.unresolvedAdOrders)+' đơn chưa tra được, '+number(report.pancakeRevenue.outsideCampaignOrders)+' đơn ngoài danh sách Camp.':report.pancakeRevenue.adFallback==='unavailable'?'Chưa tải được nhóm Ad ID.':''} {revenueDiagnostic(report.pancakeRevenue)}</span>}{CAMPAIGN_COLUMNS.some(([key])=>campaignCoverageLabel(dayTotals,key))&&<span className="vcd-partial-info vcd-desktop-note">* Tổng theo số liệu hiện có; chỉ số tỷ lệ tính trên các Camp đủ dữ liệu.</span>}{report.metadataIncomplete&&<span>Chưa lấy được đầy đủ ngân sách/trạng thái; vẫn giữ số liệu chi phí.</span>}{exportError&&<span role="alert">{exportError}</span>}</div>
       {controlNotice&&<div className={"vcd-control-notice"+(controlError?" vcd-control-error":"")} role={controlError?"alert":"status"}>{controlNotice}<button type="button" aria-label="Đóng thông báo" onClick={()=>setControlNotice('')}>×</button></div>}
       {compactMobile?<><MobileCampaignList rows={visibleRows} selectedSet={selectedSet} accountMap={accountMap} renderCell={renderCell} renderSelect={renderSelect} renderSwitch={renderSwitch} renderSelectAll={renderSelectAll} canControl={canControl} scrollRef={tableRef}/>
-      <MobileCampaignTotal count={filtered.length} renderTotal={key=>totalCell(dayTotals,key,filtered.length)} statusLines={campaignStatusTotals(dayTotals)} partial={CAMPAIGN_COLUMNS.some(([key])=>campaignCoverageLabel(dayTotals,key))}/></>:<>
+      <MobileCampaignTotal count={filtered.length} renderTotal={key=>totalCell(dayTotals,key,filtered.length)} statusLines={campaignStatusTotals(dayTotals)}/></>:<>
       <div ref={tableRef} className="vcd-table-scroll" tabIndex={0} aria-label="Bảng chi tiết chiến dịch">
         <table className={"vcd-table"+(canControl?" vcd-controls-table":"")}><colgroup>{canControl&&<><col className="vcd-col-select"/><col className="vcd-col-switch"/></>}{CAMPAIGN_COLUMNS.map(([key])=><col key={key} className={key==='name'?'vcd-col-name':'vcd-col-metric'}/>)}</colgroup><thead><tr>{canControl&&<><th scope="col" className="vcd-select-cell">{renderSelectAll()}</th><th scope="col">Bật/Tắt</th></>}{CAMPAIGN_COLUMNS.map(([key,label])=><th key={key} aria-sort={sort.key===key?(sort.direction==='asc'?'ascending':'descending'):'none'}><button type="button" onClick={()=>sortBy(key)} disabled={bulkBusy}>{label}<span>{sort.key===key?(sort.direction==='asc'?'↑':'↓'):'↕'}</span></button></th>)}</tr></thead>
-        <tbody>{visibleRows.map(r=><tr key={r.accountId+':'+r.id} className={selectedSet.has(campaignSelectionKey(r))?'vcd-camp-selected':undefined}>{canControl&&<><td className="vcd-select-cell">{renderSelect(r)}</td><td className="vcd-control-cell">{renderSwitch(r)}</td></>}{CAMPAIGN_COLUMNS.map(([key])=><td key={key} className={'vcd-cell-'+key}><Cell row={r} col={key} account={accountMap.get(r.accountId)} onBudget={canControl&&!controlLocked?row=>openEdit(row,'budget'):undefined}/></td>)}</tr>)}
+        <tbody>{visibleRows.map(r=><tr key={r.accountId+':'+r.id} className={selectedSet.has(campaignSelectionKey(r))?'vcd-camp-selected':undefined}>{canControl&&<><td className="vcd-select-cell">{renderSelect(r)}</td><td className="vcd-control-cell">{renderSwitch(r)}</td></>}{CAMPAIGN_COLUMNS.map(([key])=><td key={key} className={'vcd-cell-'+key}>{renderCell(r,key)}</td>)}</tr>)}
         {!sorted.length&&<tr><td colSpan={CAMPAIGN_COLUMNS.length+(canControl?2:0)} className="vcd-empty">Không có chiến dịch phù hợp.</td></tr>}</tbody>
         <tfoot><tr className="vcd-total-day">{canControl&&<><td aria-hidden="true">—</td><td aria-hidden="true">—</td></>}{CAMPAIGN_COLUMNS.map(([key])=><td key={key}>{totalCell(dayTotals,key,filtered.length)}</td>)}</tr></tfoot></table>
       </div>

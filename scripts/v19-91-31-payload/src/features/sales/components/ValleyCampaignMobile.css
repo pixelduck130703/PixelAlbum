@@ -1,0 +1,141 @@
+/* Compact mobile-only campaign presentation. The desktop table is not altered. */
+.vcd-section .vcd-sync-icon{display:none}
+@media(max-width:767px), (max-width:1100px) and (orientation:landscape) and (hover:none) and (pointer:coarse){
+  .sd-root .vcd-section[data-mobile]{padding:12px;min-width:0}
+  .vcd-section[data-mobile] .vcd-head{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding-bottom:9px}
+  .vcd-section[data-mobile] .vcd-head h2{font-size:18px}
+  .vcd-section[data-mobile] .vcd-head p{font-size:11px;margin:2px 0 0;overflow-wrap:anywhere}
+  .vcd-section[data-mobile] .vcd-tools{display:flex;gap:6px;justify-content:flex-start;width:100%}
+  .vcd-section[data-mobile] .vcd-range-picker{flex:1 0 100%;width:100%;min-width:0}
+  .sd-root .vcd-section[data-mobile] .vcd-tools>button,
+  .sd-root .vcd-section[data-mobile] .vcd-tools .vcd-range-trigger{min-height:40px;height:40px;max-height:40px;font-size:12px;padding:0 10px;border-radius:9px}
+  .vcd-section[data-mobile] .vcd-tools>button{flex:1 1 auto}
+  .vcd-section[data-mobile] .vcd-range-trigger{width:100%;justify-content:flex-start}
+  .vcd-section[data-mobile-compact] .vcd-tools{display:grid;grid-template-columns:minmax(0,1fr) 40px 40px;position:relative;align-items:center}
+  .vcd-section[data-mobile-compact] .vcd-range-picker{position:static;width:100%;min-width:0}
+  .vcd-section[data-mobile-compact] .vcd-tools .vcd-range-panel{left:0;right:0;width:100%;max-width:100%}
+  .vcd-section[data-mobile-compact] .vcd-tools .vcd-range-trigger{gap:6px;padding-inline:7px}
+  .vcd-section[data-mobile-compact] .vcd-tools .vcd-range-trigger>span:nth-child(2){flex:1;min-width:0;text-align:left}
+  .vcd-section[data-mobile-compact] .vcd-tools>button:not(.vcd-export-excel){padding:0;width:40px}
+  .vcd-section[data-mobile-compact] :is(.vcd-sync-label,.vcd-expand-label){display:none}
+  .vcd-section[data-mobile-compact] .vcd-sync-icon{display:inline-block;font-size:21px;line-height:1}
+  .vcd-section[data-mobile-compact] .vcd-expand-icon{font-size:20px}
+
+  .vcd-section[data-mobile] .vcd-range-panel{width:100%;grid-template-columns:1fr;max-height:72dvh;overflow:auto}
+  .vcd-section[data-mobile] .vcd-presets{border-right:0;border-bottom:1px solid #d6e3ee;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:148px}
+  .vcd-section[data-mobile] .vcd-calendars{grid-template-columns:minmax(0,1fr)}
+  .vcd-section[data-mobile] .vcd-calendar.right{display:none}
+  .vcd-section[data-mobile] .vcd-calendar-area{padding:8px}
+  .vcd-section[data-mobile] .vcd-days button{aspect-ratio:1.35}
+  .vcd-mobile-filter-tools{display:grid;grid-template-columns:auto minmax(0,1fr) 40px;gap:6px;margin-top:9px;min-width:0;align-items:center;flex-shrink:0}
+  .vcd-section[data-mobile] .vcd-mobile-filter-tools :is(button,select){height:40px;min-width:0;max-width:100%;padding:6px 9px;border-radius:8px;font-size:12px}
+  .vcd-section[data-mobile] .vcd-mobile-sort-direction{font-size:18px;line-height:1;padding:0}
+  .vcd-section[data-mobile] .vcd-mobile-filter-tools select{text-overflow:ellipsis}
+  .vcd-section[data-mobile] .vcd-info{font-size:11px;padding:7px 0 8px;gap:4px}
+  .vcd-section[data-mobile] .vcd-control-notice{font-size:12px;overflow-wrap:anywhere}
+  .vcd-section[data-mobile] .vcd-control-notice button{flex-shrink:0}
+  .vcd-mobile-page-select{display:flex;align-items:center;justify-content:flex-end;margin:0 0 4px;font-size:12px;color:#34546e}
+  .vcd-mobile-page-select label{display:flex;align-items:center;gap:7px;min-height:34px;padding:0 5px;font-weight:650}
+  .vcd-mobile-list{display:flex;flex-direction:column;gap:7px;min-width:0;min-height:0;max-height:min(57dvh,580px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;overscroll-behavior-x:contain;scroll-padding-block:8px}
+  .vcd-mobile-camp{flex-shrink:0;min-width:0;border:1px solid #cadbe8;border-radius:10px;background:rgba(252,254,255,.84);color:#244662;padding:7px;display:grid;gap:5px}
+  .vcd-mobile-camp.is-selected{background:#dfedff;border-color:#7ca9e5;box-shadow:inset 0 0 0 1px #7ca9e5}
+  .vcd-mobile-camp-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:7px;align-items:center;min-width:0}
+  .vcd-mobile-camp-head:has(.vcd-mobile-identity:only-child){grid-template-columns:minmax(0,1fr)}
+  .vcd-mobile-check-target,.vcd-mobile-switch-target{display:grid;place-items:center;min-height:36px}
+  .vcd-mobile-check-target{min-width:31px}
+  .vcd-mobile-switch-target{min-width:44px}
+  .vcd-mobile-identity{min-width:0;display:grid;gap:3px}
+  .vcd-mobile-identity .vcd-camp-name{font-size:13px;color:#1e5b94;font-weight:750;line-height:1.25;overflow-wrap:anywhere}
+  .vcd-mobile-identity .vcd-status{font-size:11px;gap:5px;line-height:1.25;color:#60758a;white-space:normal}
+  .vcd-mobile-identity .vcd-status::before{flex:0 0 7px;width:7px;height:7px}
+  .vcd-section .vcd-mobile-camp button.vcd-camp-switch{width:44px;height:29px;padding:4px;flex-shrink:0}
+  .vcd-section .vcd-mobile-camp button.vcd-camp-switch span{width:19px;height:19px}
+  .vcd-mobile-metrics{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 5px;align-items:start}
+  .vcd-mobile-metric{min-width:0;display:grid;gap:2px;text-align:center;line-height:1.2}
+  .vcd-mobile-metric dt{font-size:10px;font-weight:600;color:#62768a;line-height:1.2;overflow-wrap:anywhere}
+  .vcd-mobile-metric dd{margin:0;font-size:13px;font-weight:750;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+  .vcd-mobile-metric dd small{display:block;font-size:10px;color:#667a8d;font-weight:500;margin-top:2px}
+  .vcd-section .vcd-mobile-metric .vcd-budget-edit{font-size:inherit;white-space:normal;overflow-wrap:anywhere;max-width:100%;padding:0 1px;min-height:22px;text-decoration:underline;text-underline-offset:3px;text-decoration-style:dotted}
+  .vcd-section .vcd-mobile-metric .sd-valley-ratio-badge{min-width:0;max-width:100%;white-space:normal;font-size:12px;line-height:1.2;padding:3px 6px;border-radius:6px}
+  .vcd-mobile-extra{min-width:0}
+  .vcd-mobile-extra>summary{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;min-height:24px;color:#315d84;font-size:11px;font-weight:650;list-style:none;border-top:1px solid #dde8f0;padding-top:3px}
+  .vcd-mobile-extra>summary::-webkit-details-marker{display:none}
+  .vcd-mobile-extra>summary::after{content:'';width:6px;height:6px;border-bottom:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px)}
+  .vcd-mobile-extra[open]>summary::after{transform:rotate(225deg)}
+  .vcd-mobile-extra[open]>.vcd-mobile-metrics{padding:6px 0 2px}
+  .vcd-mobile-account{font-size:10px;color:#687e92;text-align:center;margin:2px 0 7px;overflow-wrap:anywhere}
+  .vcd-mobile-empty{margin:0;padding:22px 10px;color:#60758a;font-size:13px;text-align:center}
+  .vcd-mobile-total{min-width:0;margin-top:8px;padding:9px 8px 5px;border-radius:10px;background:#204561;color:#f5fbff}
+  .vcd-mobile-total header{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;margin-bottom:7px}
+  .vcd-mobile-total header span{font-size:11px;color:#e2edf5}
+  .vcd-mobile-total .vcd-mobile-metric,.vcd-mobile-total .vcd-mobile-metric dd{color:white}
+  .vcd-mobile-total .vcd-mobile-metric dt{color:#c7dfef}
+  .vcd-mobile-total .vcd-mobile-extra>summary{border-color:#4a687e;color:#e5f0fa;margin-top:5px}
+  .vcd-mobile-total .vcd-total-lines>span{white-space:normal;overflow-wrap:anywhere}
+  .vcd-mobile-total-status{font-size:10px;color:#f4d58c;line-height:1.35;margin:5px 0 2px;text-align:center}
+  .vcd-section[data-mobile] .vcd-footer{flex-wrap:wrap;font-size:11px;padding-top:8px}
+  .vcd-section[data-mobile] .vcd-footer>div{margin-left:auto;gap:5px}
+  .vcd-section[data-mobile] .vcd-footer button{padding:6px 8px;min-height:36px;font-size:12px}
+  .sd-root .vcd-section[data-mobile-selection]{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+  /* Native dialog is top-layer, so no clipped dropdown or overlay behind the campaign panel. */
+  .vcd-section .vcd-mobile-filter-sheet{box-sizing:border-box;position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,540px);max-width:100%;max-height:calc(100dvh - 12px);border:1px solid #c4d6e5;border-radius:17px 17px 0 0;padding:0;background:#f6fbff;color:#244662;box-shadow:0 -10px 36px #173b6035;overflow:hidden;font:inherit}
+  .vcd-mobile-filter-sheet::backdrop{background:#112b4880}
+  .vcd-mobile-sheet-inner{display:flex;flex-direction:column;max-height:calc(100dvh - 12px);padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));gap:8px;min-width:0}
+  .vcd-mobile-sheet-inner>header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0}
+  .vcd-mobile-sheet-inner h3{margin:0;font-size:18px}
+  .vcd-section .vcd-mobile-sheet-inner>header button{width:40px;height:40px;padding:0;font-size:21px;line-height:1}
+  .vcd-mobile-sheet-body{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  .vcd-section .vcd-mobile-filter-sheet .vcd-filters{display:grid;grid-template-columns:minmax(0,1fr);padding:0;gap:9px;min-width:0}
+  .vcd-section .vcd-mobile-filter-sheet .vcd-account-panel{position:static;width:100%;max-width:100%;box-shadow:none;margin-top:5px}
+  .vcd-section .vcd-mobile-filter-sheet .vcd-account-list{max-height:180px}
+  .vcd-section .vcd-mobile-filter-sheet .vcd-filters input:not([type=checkbox]),.vcd-section .vcd-mobile-filter-sheet select{font-size:16px;min-height:40px}
+  .vcd-section .vcd-mobile-filter-sheet .vcd-keywords{min-width:0}
+  .vcd-section .vcd-mobile-filter-sheet .vcd-keywords input{flex:1 1 115px}
+  .vcd-section .vcd-mobile-filter-done{width:100%;min-height:44px;flex-shrink:0}
+  /* Portal to body: fixed bar isn't affected by the panel's glass backdrop. */
+  .vcd-mobile-bulk-bar{position:fixed;z-index:2147481500;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,540px);box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 10px calc(9px + env(safe-area-inset-bottom,0px));border:1px solid #bad0e3;border-radius:13px 13px 0 0;background:#f8fcff;box-shadow:0 -5px 20px #244f7730;color:#244b70;font:inherit}
+  .vcd-mobile-bulk-bar button{flex:1 1 0;min-width:0;min-height:44px;padding:6px 5px;border:1px solid #c0d3e4;border-radius:9px;background:#f1f6fc;color:#244b70;font:inherit;font-size:12px;font-weight:750;white-space:nowrap;cursor:pointer}
+  .vcd-mobile-bulk-bar .vcd-bulk-enable{background:#e2f5e9;color:#176744;border-color:#aed7bd}
+  .vcd-mobile-bulk-bar .vcd-bulk-pause{background:#fff0ee;color:#9b3339;border-color:#e8c0c2}
+  .vcd-mobile-bulk-bar button:disabled{opacity:.48;cursor:not-allowed}
+  .vcd-mobile-bulk-bar .vcd-selection-count{flex:1 1 auto;font-size:12px;font-weight:750}
+  .vcd-mobile-bulk-bar .vcd-bulk-stop{flex:0 0 90px}
+}
+
+
+/* Keep the table usable in landscape, including phones wider than 767px.
+   No transform tricks: the browser actually rotates the viewport. */
+.vcd-section[data-mobile] .vcd-desktop-note{display:none!important}
+.vcd-landscape-hint{margin:6px 0 0;font-size:11px;color:#536f85;text-align:center;flex-shrink:0}
+@media(orientation:landscape){
+  .vcd-landscape-hint{display:none}
+  .sd-root.vcd-fullscreen-shell:has(.vcd-section[data-mobile]){
+    padding:max(3px,env(safe-area-inset-top,0px)) max(3px,env(safe-area-inset-right,0px)) max(3px,env(safe-area-inset-bottom,0px)) max(3px,env(safe-area-inset-left,0px))
+  }
+  .sd-root.vcd-fullscreen-shell .vcd-section[data-mobile]{padding:7px;border-radius:9px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-head{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:5px 10px;padding:0 0 5px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-head h2{font-size:15px;white-space:nowrap}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-head p{display:none}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-tools{width:auto;flex:1 1 auto;justify-content:flex-end;flex-wrap:wrap;gap:5px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-range-picker{flex:0 1 auto;width:auto;min-width:0;position:relative}
+  .sd-root.vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-tools>button,
+  .sd-root.vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-tools .vcd-range-trigger{height:34px;min-height:34px;max-height:34px;padding-inline:8px;font-size:11px;flex:0 0 auto}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-range-trigger{width:auto;max-width:100%}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-range-panel{position:fixed;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));top:48px;bottom:auto;width:auto;max-width:none;max-height:calc(100dvh - 56px)!important;grid-template-columns:minmax(115px,1fr) minmax(0,3fr);overflow:auto}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-presets{display:flex;flex-direction:column;max-height:none;border-bottom:0;border-right:1px solid #d6e3ee}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-mobile-filter-tools{margin-top:5px;grid-template-columns:auto minmax(0,190px) 34px;justify-content:start;gap:5px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-mobile-filter-tools :is(button,select){height:32px;font-size:11px;padding:3px 7px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-info{padding:3px 0 5px;font-size:10px;gap:3px}
+  .sd-root.vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-table-scroll{flex:1 1 0;min-height:100px;border-radius:7px;overscroll-behavior:contain}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-table{--vcd-name-width:180px;--vcd-metric-min:1000px;font-size:12px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-controls-table{--vcd-select-width:32px;--vcd-switch-width:52px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-table :is(th,td){padding:5px 6px;line-height:1.25}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-table th button{font-size:11px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-status{font-size:11px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-table .vcd-camp-switch{width:39px;height:25px;padding:3px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-table .vcd-camp-switch span{width:17px;height:17px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-table .sd-valley-ratio-badge{min-width:0;font-size:11px;padding:4px 6px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-footer{padding:4px 0 0;font-size:11px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-footer button{min-height:29px;padding:3px 8px;font-size:11px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-message{min-height:120px}
+}

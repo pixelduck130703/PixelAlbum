@@ -6,6 +6,8 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {createServer} from 'vite';
 import {campaignMetrics,campaignTotals} from '../models/valleyCampaignModel.js';
 
+const mainSource=()=>readFileSync(new URL('../components/ValleyCampaignDialog.jsx',import.meta.url),'utf8');
+
 test('mobile cards use the same filtered campaign rows, edit controls and total as the full table',()=>{
   const main=readFileSync(new URL('../components/ValleyCampaignDialog.jsx',import.meta.url),'utf8');
   const css=readFileSync(new URL('../components/ValleyCampaignMobile.css',import.meta.url),'utf8');
@@ -40,10 +42,17 @@ test('mobile render shows six primary metrics and all secondary metrics, respect
     assert.match(markup,/Camp ID: 2/);
     assert.match(markup,/data-metric="data"><dt>DATA<\/dt><dd>—<\/dd>/);
     const totals=campaignTotals(rows);
-    const totalMarkup=renderToStaticMarkup(React.createElement(MobileCampaignTotal,{count:rows.length,renderTotal:k=>k==='budget'?totals.budgetVnd??'—':totals[k]??'—',statusLines:['1 hoạt động','1 đã tắt'],partial:true}));
+    const totalMarkup=renderToStaticMarkup(React.createElement(MobileCampaignTotal,{count:rows.length,renderTotal:k=>k==='budget'?totals.budgetVnd??'—':totals[k]??'—',statusLines:['1 hoạt động','1 đã tắt'],}));
     assert.equal((totalMarkup.match(/TỔNG NGÀY/g)||[]).length,1);
     assert.match(totalMarkup,/2 Camp/);
-    assert.match(totalMarkup,/Số liệu hiện có/);
+    const totalPrimary=totalMarkup.slice(totalMarkup.indexOf('vcd-mobile-metrics'),totalMarkup.indexOf('vcd-mobile-extra'));
+    assert.deepEqual([...totalPrimary.matchAll(/data-metric="([^"]+)"/g)].map(m=>m[1]),['cost','purchases','cpds']);
+    assert.match(totalMarkup.slice(totalMarkup.indexOf('vcd-mobile-extra')), /data-metric="data"/);
+    assert.doesNotMatch(totalMarkup.slice(totalMarkup.indexOf('vcd-mobile-extra')), /data-metric="purchases"/);
+    assert.doesNotMatch(totalMarkup,/Chỉ cộng|Số liệu hiện có/);
+    assert.match(mainSource(),/hideDailyBudgetLabel=\{mobile\}/);
+    assert.match(mainSource(),/!hideDailyBudgetLabel\|\|r.budget.type!=='daily'/);
+    assert.match(mainSource(),/campaignCoverageLabel\(t,k\)/);
     assert.match(totalMarkup,/data-metric="cost"><dt>TCT \+ P<\/dt><dd>103000<\/dd>/);
   }finally{await server.close();}
 });

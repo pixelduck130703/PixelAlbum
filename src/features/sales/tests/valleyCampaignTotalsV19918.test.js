@@ -7,7 +7,7 @@ test('null measurements do not erase known totals or silently turn into zero; ma
  const rows=campaignMetrics([row,{...row,id:'2',spend:200000,impressions:2000,clicks:10,messages:1,comments:0,purchases:2},{...row,id:'3',spend:200,impressions:100,clicks:null,messages:null,comments:null,purchases:null,budget:null,status:'PAUSED'},{...row,id:'4',spend:0,impressions:null,clicks:null,messages:null,comments:null,purchases:null,budget:null,status:null}],750,3);
  const t=campaignTotals(rows);
  assert.equal(t.base,300200);assert.equal(Math.round(t.cost),309206);
- assert.equal(t.data,6);assert.equal(t.purchases,3);assert.equal(t.priceData,309000/6);
+ assert.equal(t.data,6);assert.equal(t.purchases,3);assert.equal(t.priceData,300000/6);
  assert.equal(t.cpc,300000/60);assert.equal(t.ctr,60/3000);assert.equal(t.cpm,300200*1000/3100);
  assert.deepEqual(t.coverage.data,{known:2,total:4});assert.deepEqual(t.coverage.ctr,{known:2,total:4});assert.deepEqual(t.coverage.cpm,{known:3,total:4});
  assert.match(campaignCoverageLabel(t,'data'),/2\/4/);assert.equal(campaignCoverageLabel(t,'base'),'');

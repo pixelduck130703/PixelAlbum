@@ -1,6 +1,6 @@
 /* Compact mobile-only campaign presentation. The desktop table is not altered. */
 .vcd-section .vcd-sync-icon{display:none}
-@media(max-width:767px){
+@media(max-width:767px), (max-width:1100px) and (orientation:landscape) and (hover:none) and (pointer:coarse){
   .sd-root .vcd-section[data-mobile]{padding:12px;min-width:0}
   .vcd-section[data-mobile] .vcd-head{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding-bottom:9px}
   .vcd-section[data-mobile] .vcd-head h2{font-size:18px}
@@ -72,8 +72,7 @@
   .vcd-mobile-total .vcd-mobile-metric dt{color:#c7dfef}
   .vcd-mobile-total .vcd-mobile-extra>summary{border-color:#4a687e;color:#e5f0fa;margin-top:5px}
   .vcd-mobile-total .vcd-total-lines>span{white-space:normal;overflow-wrap:anywhere}
-  .vcd-mobile-total-status,.vcd-mobile-coverage{font-size:10px;color:#f4d58c;line-height:1.35;margin:5px 0 2px;text-align:center}
-  .vcd-mobile-coverage-short{display:block}
+  .vcd-mobile-total-status{font-size:10px;color:#f4d58c;line-height:1.35;margin:5px 0 2px;text-align:center}
   .vcd-section[data-mobile] .vcd-footer{flex-wrap:wrap;font-size:11px;padding-top:8px}
   .vcd-section[data-mobile] .vcd-footer>div{margin-left:auto;gap:5px}
   .vcd-section[data-mobile] .vcd-footer button{padding:6px 8px;min-height:36px;font-size:12px}
@@ -101,4 +100,42 @@
   .vcd-mobile-bulk-bar button:disabled{opacity:.48;cursor:not-allowed}
   .vcd-mobile-bulk-bar .vcd-selection-count{flex:1 1 auto;font-size:12px;font-weight:750}
   .vcd-mobile-bulk-bar .vcd-bulk-stop{flex:0 0 90px}
+}
+
+
+/* Keep the table usable in landscape, including phones wider than 767px.
+   No transform tricks: the browser actually rotates the viewport. */
+.vcd-section[data-mobile] .vcd-desktop-note{display:none!important}
+.vcd-landscape-hint{margin:6px 0 0;font-size:11px;color:#536f85;text-align:center;flex-shrink:0}
+@media(orientation:landscape){
+  .vcd-landscape-hint{display:none}
+  .sd-root.vcd-fullscreen-shell:has(.vcd-section[data-mobile]){
+    padding:max(3px,env(safe-area-inset-top,0px)) max(3px,env(safe-area-inset-right,0px)) max(3px,env(safe-area-inset-bottom,0px)) max(3px,env(safe-area-inset-left,0px))
+  }
+  .sd-root.vcd-fullscreen-shell .vcd-section[data-mobile]{padding:7px;border-radius:9px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-head{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:5px 10px;padding:0 0 5px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-head h2{font-size:15px;white-space:nowrap}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-head p{display:none}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-tools{width:auto;flex:1 1 auto;justify-content:flex-end;flex-wrap:wrap;gap:5px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-range-picker{flex:0 1 auto;width:auto;min-width:0;position:relative}
+  .sd-root.vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-tools>button,
+  .sd-root.vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-tools .vcd-range-trigger{height:34px;min-height:34px;max-height:34px;padding-inline:8px;font-size:11px;flex:0 0 auto}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-range-trigger{width:auto;max-width:100%}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-range-panel{position:fixed;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));top:48px;bottom:auto;width:auto;max-width:none;max-height:calc(100dvh - 56px)!important;grid-template-columns:minmax(115px,1fr) minmax(0,3fr);overflow:auto}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-presets{display:flex;flex-direction:column;max-height:none;border-bottom:0;border-right:1px solid #d6e3ee}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-mobile-filter-tools{margin-top:5px;grid-template-columns:auto minmax(0,190px) 34px;justify-content:start;gap:5px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-mobile-filter-tools :is(button,select){height:32px;font-size:11px;padding:3px 7px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-info{padding:3px 0 5px;font-size:10px;gap:3px}
+  .sd-root.vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-table-scroll{flex:1 1 0;min-height:100px;border-radius:7px;overscroll-behavior:contain}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-table{--vcd-name-width:180px;--vcd-metric-min:1000px;font-size:12px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-controls-table{--vcd-select-width:32px;--vcd-switch-width:52px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-table :is(th,td){padding:5px 6px;line-height:1.25}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-table th button{font-size:11px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-status{font-size:11px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-table .vcd-camp-switch{width:39px;height:25px;padding:3px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-table .vcd-camp-switch span{width:17px;height:17px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-table .sd-valley-ratio-badge{min-width:0;font-size:11px;padding:4px 6px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-footer{padding:4px 0 0;font-size:11px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-footer button{min-height:29px;padding:3px 8px;font-size:11px}
+  .vcd-fullscreen-shell .vcd-section[data-mobile] .vcd-message{min-height:120px}
 }

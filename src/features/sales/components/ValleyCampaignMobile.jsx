@@ -1,7 +1,7 @@
 import {useEffect,useRef,useSyncExternalStore} from 'react';
 import {campaignSelectionKey} from '../models/valleyCampaignBulkModel';
 
-const MOBILE_QUERY='(max-width: 767px)';
+import {CAMPAIGN_MOBILE_QUERY as MOBILE_QUERY} from '../models/valleyCampaignLandscape';
 function subscribeMobile(onChange){
   const media=window.matchMedia(MOBILE_QUERY);
   if(media.addEventListener){media.addEventListener('change',onChange);return()=>media.removeEventListener('change',onChange);}
@@ -30,8 +30,8 @@ export function MobileCampaignFilterSheet({children,onClose,triggerRef}){
 
 const MAIN_METRICS=[['cost','TCT + P'],['budget','Ngân sách'],['data','DATA'],['priceData','Giá DATA'],['purchases','Lượt mua'],['cpds','CP/DS']];
 const EXTRA_METRICS=[['base','Chi tiêu gốc'],['cpc','CPC'],['ctr','CTR'],['cpm','CPM']];
-const TOTAL_MAIN=[['cost','TCT + P'],['data','DATA'],['cpds','CP/DS']];
-const TOTAL_EXTRA=[['budget','Ngân sách'],['priceData','Giá DATA'],['purchases','Lượt mua'],...EXTRA_METRICS];
+const TOTAL_MAIN=[['cost','TCT + P'],['purchases','Lượt mua'],['cpds','CP/DS']];
+const TOTAL_EXTRA=[['budget','Ngân sách'],['priceData','Giá DATA'],['data','DATA'],...EXTRA_METRICS];
 function Metrics({fields,render}){
   return <dl className="vcd-mobile-metrics">{fields.map(([key,label])=><div key={key} className={'vcd-mobile-metric vcd-cell-'+key} data-metric={key}><dt>{label}</dt><dd>{render(key)}</dd></div>)}</dl>;
 }
@@ -60,15 +60,13 @@ export function MobileCampaignList({rows,selectedSet,accountMap,renderCell,rende
   </>;
 }
 
-export function MobileCampaignTotal({count,renderTotal,statusLines,partial}){
+export function MobileCampaignTotal({count,renderTotal,statusLines}){
   return <section className="vcd-mobile-total" aria-label="Tổng ngày theo bộ lọc">
     <header><strong>TỔNG NGÀY</strong><span>{count.toLocaleString('vi-VN')} Camp</span></header>
     <Metrics fields={TOTAL_MAIN} render={renderTotal}/>
     <details className="vcd-mobile-extra"><summary>Tổng chi tiết</summary>
       {!!statusLines.length&&<p className="vcd-mobile-total-status">{statusLines.join(' · ')}</p>}
       <Metrics fields={TOTAL_EXTRA} render={renderTotal}/>
-      {partial&&<p className="vcd-mobile-coverage">* Chỉ cộng / tính tỷ lệ trên Camp có đủ dữ liệu.</p>}
     </details>
-    {partial&&<span className="vcd-mobile-coverage vcd-mobile-coverage-short">* Số liệu hiện có</span>}
   </section>;
 }

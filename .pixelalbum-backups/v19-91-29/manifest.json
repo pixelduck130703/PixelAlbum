@@ -1,0 +1,47 @@
+{
+  "version": "19.91.29",
+  "basedOn": "V19.91.28 verified source",
+  "installedAt": "2027-01-02T06:47:52.505Z",
+  "entries": [
+    {
+      "path": "src/features/sales/components/ValleyCampaignDialog.jsx",
+      "originalSha256": "9d1e1f32b5e46ea3de819d479b5010b9591d68ed45df69611c97ba4b09f2094f",
+      "installedSha256": "b12e2e0ba429abac3f00b16ea4386d145d9a8ebb5544ea50479b34e896697579"
+    },
+    {
+      "path": "src/features/sales/components/ValleyCampaignMobile.jsx",
+      "originalSha256": "09184ac9dc4c2c62334a4c3d47205f66d37ac27e609dcf2e6952eaa6b7fdc4f4",
+      "installedSha256": "37bbfd81112173ecd9566da1139efd6c7e6d9a3089b76780f42469f12cc5a0a8"
+    },
+    {
+      "path": "src/features/sales/components/ValleyCampaignMobile.css",
+      "originalSha256": "f23070b8eab2b4d96ca0ff34c954ccc5f497f8ef5996d6527515275764f59077",
+      "installedSha256": "b4adee354671221baa13a09efd227dcfc7e4535771e1a6c1e6508dd649d909e7"
+    },
+    {
+      "path": "src/features/sales/models/valleyCampaignModel.js",
+      "originalSha256": "56399a94383fdbabb0d74681f954838ea4ba5d6565f92665d2772672ef57ed50",
+      "installedSha256": "c3fe19e73e402efb06cf14ad7593e2c53b07509f55eb88b706fdc519fd8602d4"
+    },
+    {
+      "path": "src/features/sales/tests/valleyCampaignMobileV19938.test.js",
+      "originalSha256": "5bd7ab82d0a7b9a87d36668d151db20d020b29db93b092946f7b43bf8b306be8",
+      "installedSha256": "9d24e169abee93d23a2cd63ff394c8723d5986e649248cbb75ead88e074569fd"
+    },
+    {
+      "path": "src/features/sales/tests/valleyCampaignColumnsV19917.test.js",
+      "originalSha256": "b4bc004a49c0b669da2fc19f5466c2878c0ac968db8b547c5c8414a03a23df36",
+      "installedSha256": "f2bf19fa09a728b0f8771d23f4444cde30a82640d9134a49718bc5eb51ae0768"
+    },
+    {
+      "path": "src/features/sales/tests/valleyCampaignMobileNotesV19920.test.js",
+      "originalSha256": "41b028645f637df4d616f7343237bab07919cd356e312beb8959cb0df449bae3",
+      "installedSha256": "b4f4ec663ba0aadda07eaaa89f6e25f987f06b618e26d1dee67b2f6cd7e34dad"
+    },
+    {
+      "path": "src/features/app-update/releaseVersion.js",
+      "originalSha256": "ff6d790ab9cdb92ee4026810a46184abbb4d318078712ac56958bbd08bbe7df6",
+      "installedSha256": "92ec0390750c308922d144da2c32cbc3038345741194b2ac30a698bfc3a828cf"
+    }
+  ]
+}
